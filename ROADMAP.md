@@ -2,6 +2,8 @@
 
 All eleven courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
+On the finish-line camera, a group within two marble diameters of the running leader can trigger a photo finish. At least two marbles must be within 0.9 seconds of the stripe, with projected nose crossings no more than 0.15 seconds apart. An upstream camera shows the group at 30% speed through the crossing. The course soundtrack slows to match and returns to its normal tempo as the shot ends. Distinct ElevenLabs cues mark entry and exit. Race timing and placing use the usual fixed physics steps. Check two-marble Prism heats with seeds 34 (photo finish) and 1 (clear gap), plus six-marble seed 2 for a second close group after the winner. Checkpoint and obstacle views always run at normal speed.
+
 | Course | Status | Setting | Signature section | Target heat |
 | --- | --- | --- | --- | --- |
 | Wireworks Drop | Playable | Metalworking exhibit | Wire descent followed by two competing routes | 40–55 seconds |

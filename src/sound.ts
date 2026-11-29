@@ -1,14 +1,18 @@
 import type { CourseId } from './courses/catalog';
 
-const clips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell'] as const;
+const clips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell',
+  'slow-motion-enter', 'slow-motion-exit'] as const;
 type Clip = typeof clips[number];
 type RollClip = Extract<Clip, `roll-${string}`>;
+type Cue = Exclude<Clip, RollClip>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode }
 
 // The scores are mastered to the same loudness. Keep them around 19 dB below
 // that level, with further momentary headroom for gate, impact and finish cues.
 const MUSIC_GAIN = 0.1125;
 const MASTER_GAIN = 0.72;
+// The felt brush is quiet at the source. Keep both transitions below the finish bell.
+const cueTrim: Partial<Record<Cue, number>> = { 'slow-motion-enter': 2.9, 'slow-motion-exit': 1.4 };
 // Match quieter recordings of wood, ice and wire to the lacquer bed.
 const rollingSurfaces: { clip: RollClip; trim: number }[] = [
   { clip: 'roll-lacquer', trim: 1 },
@@ -29,6 +33,7 @@ export class RaceSound {
   private music?: Loop;
   private musicLoad?: { course: CourseId; buffer: Promise<AudioBuffer> };
   private musicRequest = 0;
+  private musicRate = 1;
 
   private async load(name: string, context: AudioContext) {
     const response = await fetch(import.meta.env.BASE_URL + 'audio/' + name + '.mp3');
@@ -81,7 +86,16 @@ export class RaceSound {
   startMusic(course: CourseId) {
     this.stopMusicSource();
     this.course = course;
+    this.musicRate = 1;
     void this.syncMusic();
+  }
+
+  setMusicRate(rate: number) {
+    this.musicRate = rate;
+    if (this.context && this.music) {
+      // Smooth the pitch change over about 140 ms of audible time.
+      this.music.source.playbackRate.setTargetAtTime(rate, this.context.currentTime, 0.035);
+    }
   }
 
   stopMusic() {
@@ -119,6 +133,7 @@ export class RaceSound {
     const gain = context.createGain();
     source.buffer = buffer;
     source.loop = true;
+    source.playbackRate.value = this.musicRate;
     source.connect(gain).connect(output);
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(MUSIC_GAIN, context.currentTime, 0.06);
@@ -127,7 +142,7 @@ export class RaceSound {
     this.music = { source, gain };
   }
 
-  play(clip: 'contact' | 'gate' | 'bell', volume = 1) {
+  play(clip: Cue, volume = 1) {
     const context = this.context;
     const buffer = this.buffers.get(clip);
     if (!this.enabled || this.paused || !context || !buffer || !this.output) return;
@@ -146,7 +161,7 @@ export class RaceSound {
     const gain = context.createGain();
     source.buffer = buffer;
     source.playbackRate.value = clip === 'contact' ? 0.92 + Math.random() * 0.18 : 1;
-    gain.gain.value = Math.min(1, volume);
+    gain.gain.value = Math.min(1, volume) * (cueTrim[clip] ?? 1);
     source.connect(gain).connect(this.output);
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();

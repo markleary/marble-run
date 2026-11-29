@@ -19,7 +19,9 @@ const clips = [
   ['roll-ice', 4, true, 'Close foley of a glass marble gliding smoothly over a clear frozen ice rink, a light fine crystalline sliding hiss and soft rolling whirr with steady pitch. Quiet, continuous and uniform throughout for a small tabletop racing game. No impacts, cracking, wind, music or voices.'],
   ['roll-wire', 4, true, 'Dry close-miked tabletop foley of a single small glass marble rolling on two thin steel wire rails. Delicate, sustained wire buzz with a light metallic bearing rattle at steady speed. Continuous texture with no distinct hits, voices or music.'],
   ['contact', 0.6, false, 'Two small hard glass marbles tapping against each other once. A short bright glass tick with immediate onset in a quiet room.'],
-  ['bell', 1.7, false, 'Single light tap on a small brass counter bell at a tabletop marble race. A sweet clear high ding with a short natural decay.']
+  ['bell', 1.7, false, 'Single light tap on a small brass counter bell at a tabletop marble race. A sweet clear high ding with a short natural decay.'],
+  ['slow-motion-enter', 0.7, false, 'One quiet pass of a soft felt brush across a velvet-covered tabletop. A small, close airy shuff with fine cloth texture, a feathered onset and a gentle taper to silence. Dry, unpitched studio foley. No scrape, tap, motor, pitch sweep, reverb, music or voice.'],
+  ['slow-motion-exit', 0.65, false, 'A single miniature glass flywheel spinning back up to full speed. A short close airy whirr sweeps upward in pitch with a tight clean cutoff, like a tiny race broadcast snapping back into real time. Immediate onset, light and crisp. No bell, impact, music, or speech.'],
 ];
 await mkdir(directory, { recursive: true });
 for (const [name, duration, loop, prompt] of scoreOnly ? [] : clips) {

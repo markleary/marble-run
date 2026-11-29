@@ -533,7 +533,12 @@ export class RaceBroadcast {
   race() { this.mode = 'race'; this.gateRaised = true; }
   podium() { this.mode = 'podium'; }
 
-  update(marbles: MarbleState[], alpha: number, dt: number, elapsed: number, gates?: readonly RaceCheckpoint[]) {
+  get isFinishLineView() {
+    return this.mode === 'race' && (this.featureShot === 'finish-line' || this.featureShot === 'photo-finish');
+  }
+
+  update(marbles: MarbleState[], alpha: number, dt: number, elapsed: number,
+    gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
     const displayTime = this.mode === 'race' ? Math.max(0, elapsed - (1 - alpha) * FIXED_DT) : elapsed;
     this.scenery?.updateStations?.(gates, displayTime);
     this.scenery?.setRaceTime?.(displayTime + this.sceneryCue);
@@ -552,7 +557,7 @@ export class RaceBroadcast {
       this.marker.position.y += this.track.radius * 2.5;
     }
     if (this.mode === 'race') {
-      this.racingShot(marbles, elapsed, gates);
+      this.racingShot(marbles, elapsed, gates, contenderIds);
       this.trails?.update(marbles, this.balls, displayTime);
     }
     if (this.mode === 'podium') {
@@ -578,12 +583,16 @@ export class RaceBroadcast {
     this.renderer.render(this.scene, this.camera);
   }
 
-  private racingShot(marbles: MarbleState[], elapsed: number, gates?: readonly RaceCheckpoint[]) {
+  private racingShot(marbles: MarbleState[], elapsed: number, gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
     const distances = this.displayDistances;
-    const running = marbles.filter(marble => marble.finishTime === null && marble.cutAt === undefined).sort((a, b) => distances[b.id] - distances[a.id]);
-    if (!running.length) return;
-    const lead = distances[running[0].id];
-    const pack = running.filter(m => lead - distances[m.id] < 9);
+    // Keep both sides of a close crossing in frame while the contenders roll over the stripe.
+    const finishGroup = this.isFinishLineView ? contenderIds : undefined;
+    const racers = marbles.filter(marble => marble.cutAt === undefined
+      && (finishGroup?.length ? finishGroup.includes(marble.id) : marble.finishTime === null));
+    racers.sort((a, b) => distances[b.id] - distances[a.id]);
+    if (!racers.length) return;
+    const lead = distances[racers[0].id];
+    const pack = racers.filter(m => lead - distances[m.id] < 9);
     const tail = distances[pack[pack.length - 1].id];
     const center = (lead + tail) / 2;
     const spread = lead - tail;
@@ -594,7 +603,7 @@ export class RaceBroadcast {
     const finishShot = this.track.sections.length;
     const next = finish ? finishShot : Math.max(0, id);
     const old = this.shot;
-    if (next !== old && (elapsed - this.previousCut > 2.4 || finish)) {
+    if (next !== old && (elapsed - this.previousCut > 2.4 || finish || old === finishShot)) {
       this.shot = next; this.previousCut = elapsed;
     }
     const opening = this.track.id === 'spectral' && (this.shot === 0 || this.shot === 1);
@@ -610,7 +619,7 @@ export class RaceBroadcast {
     const board = this.track.id === 'crux' && cruxObstacleBoards.find(b => lead >= b.start - 2 && center <= b.end + 1.3);
     const split = this.track.id === 'spectral' && gates?.find(g => !g.cut && lead >= g.entryS - 9 && lead <= g.entryS + 4.8);
     const fanRiders = this.fanView && lead >= spectralFan.startS - 3 && lead <= spectralFan.endS + spectralFan.runoutLength
-      ? running.filter(m => distances[m.id] >= spectralFan.startS - 3 && distances[m.id] <= spectralFan.endS + 2)
+      ? racers.filter(m => distances[m.id] >= spectralFan.startS - 3 && distances[m.id] <= spectralFan.endS + 2)
       : undefined;
     if (station) {
       feature = 'gate-' + station.number;
@@ -686,8 +695,18 @@ export class RaceBroadcast {
       const line = this.track.sample(this.track.finishS - 0.35);
       const lock = THREE.MathUtils.smoothstep(center, this.track.finishS - 7.5, this.track.finishS - 1.8);
       this.focusGoal.lerp(this.relative.set(line.x, line.y + 0.4, line.z), lock);
-      offset = this.track.id === 'spectral' ? [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz]
-        : [1.8 * line.tx, 5.5, 10.4];
+      if (finishGroup?.length) {
+        feature = 'photo-finish';
+        // Look downstream so the overhead sign appears beyond the approaching marbles.
+        // Center the longer portrait sightline between the metal frames on Crux and Orrery.
+        const portraitSide = this.track.id === 'crux' || this.track.id === 'orrery' ? .8 : 2.2;
+        const side = this.camera.aspect < .8 ? portraitSide : 4.5;
+        offset = [-8.8 * line.tx + side * line.rx, 5.7, -8.8 * line.tz + side * line.rz];
+      } else {
+        feature = 'finish-line';
+        offset = this.track.id === 'spectral' ? [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz]
+          : [1.8 * line.tx, 5.5, 10.4];
+      }
     } else {
       const shot = shots[this.track.id][Math.max(0, this.shot)];
       if (shot.fixed) this.focusGoal.copy(this.sectionAnchors[this.shot]);

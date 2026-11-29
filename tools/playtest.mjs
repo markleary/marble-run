@@ -278,6 +278,11 @@ async function assertMarked(list, slot) {
   assert.equal(await markedRows.count(), 1);
   assert.ok((await markedRows.textContent()).includes(entrants[slot].name));
 }
+
+async function waitForMusicRate(rate) {
+  await page.waitForFunction(target => Math.abs(window.playtestMusicSource?.playbackRate.value - target) < .01,
+    rate, { timeout: 10000 });
+}
 try {
   await mkdir(output, { recursive: true });
   await page.addInitScript(() => {
@@ -294,11 +299,35 @@ try {
       }
       return values;
     };
-    // Music is the only looping buffer longer than the four-second rolling sounds.
+    // Follow the two cue files through decoding so the test counts actual playback.
+    const cueNames = new WeakMap();
+    const read = Response.prototype.arrayBuffer;
+    Response.prototype.arrayBuffer = async function () {
+      const bytes = await read.call(this);
+      const match = this.url.match(/\/audio\/slow-motion-(enter|exit)\.mp3$/);
+      if (match) cueNames.set(bytes, match[1]);
+      return bytes;
+    };
+    const decode = AudioContext.prototype.decodeAudioData;
+    AudioContext.prototype.decodeAudioData = async function (bytes, ...args) {
+      const buffer = await decode.call(this, bytes, ...args);
+      if (cueNames.has(bytes)) cueNames.set(buffer, cueNames.get(bytes));
+      return buffer;
+    };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args);
-      if (this.loop && this.buffer?.duration > 10) window.playtestMusicSeconds = this.buffer.duration;
+      const cue = cueNames.get(this.buffer);
+      if (cue) window.playtestFinish?.cues.push(cue);
+      // Music is the only looping buffer longer than the four-second rolling sounds.
+      if (this.loop && this.buffer?.duration > 10) {
+        window.playtestMusicSeconds = this.buffer.duration;
+        window.playtestMusicSource = this;
+        this.addEventListener('ended', () => {
+          if (window.playtestMusicSource === this) window.playtestMusicSource = undefined;
+        }, { once: true });
+        window.playtestFinish?.musicStarts.push(this.playbackRate.value);
+      }
     };
   });
   // Keep the fixed physics steps. Fast runs take several per frame, and a
@@ -319,6 +348,7 @@ try {
           } else if (clock >= approach) step = clock >= target ? 0 : Math.min(step, 1000 / 60);
         }
         gameTime += step;
+        if (window.playtestFinish) window.playtestFinish.wall += Math.min(step, 400) / 1000;
         lastFrame = time;
       }
       callback(gameTime);
@@ -432,18 +462,79 @@ try {
   assert.equal(await trackButton('Prism Speedway').getAttribute('aria-pressed'), 'true');
   await capture('prism-setup');
   console.log('Captured setup', output);
+  await page.evaluate(() => {
+    window.playtestNextSeed = 1;
+    window.playtestFinish = { wall: 0, changes: [], cues: [], musicStarts: [] };
+    const badge = document.querySelector('.on-air');
+    new MutationObserver(() => {
+      const probe = window.playtestFinish;
+      if (probe) probe.changes.push({
+        label: badge.textContent.trim(), clock: document.querySelector('.race-clock').textContent, wall: probe.wall
+      });
+    }).observe(badge, { subtree: true, childList: true, characterData: true });
+  });
   if (mobile) await startButton.tap();
   else await startButton.click();
   await page.waitForSelector('body[data-view="race"]', { timeout: 30000, state: 'attached' });
   await page.waitForFunction(() => document.querySelector('.race-clock')?.textContent >= '0:07.00');
+  await waitForMusicRate(1);
   await assertRacers('.running-order', entrants.slice(0, fieldSize));
   await assertMarked('.running-order', marked);
   await capture('racing');
   const tally = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('marble-run:finish:v1:')).length);
   assert.equal(await tally(), 0);
+  // On the phone the two racers are five seconds apart. Watch the leader cross at full speed.
+  if (mobile) {
+    await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= '0:36.00', undefined, { timeout: 90000 });
+    await page.getByRole('button', { name: 'Mute sound' }).click();
+  }
+  const firstRun = await page.evaluate(() => window.playtestFinish);
+  assert.ok(!firstRun.changes.some(change => change.label === 'Slow-mo'));
+  assert.deepEqual(firstRun.cues, []);
+  await page.evaluate(({ seed, target }) => {
+    window.playtestNextSeed = seed;
+    window.playtestFinish.changes.length = 0;
+    window.playtestFinish.musicStarts.length = 0;
+    // Hold a frame with both marbles still upstream of the stripe.
+    window.playtestActionShot = { approach: '0:34.00', target };
+  }, { seed: mobile ? 34 : 2, target: mobile ? '0:35.85' : '0:35.65' });
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.waitForSelector('body[data-view="countdown"]', { state: 'attached' });
+  await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= window.playtestActionShot.target,
+    undefined, { timeout: 90000 });
+  assert.equal((await page.locator('.on-air').textContent()).trim(), 'Slow-mo');
+  await capture('prism-photo-finish');
+  if (mobile) await page.getByRole('button', { name: 'Enable sound' }).click();
+  await waitForMusicRate(.3);
+  if (mobile) {
+    // The resumed score must begin at slow speed. Keep both transition cues muted in this heat.
+    await page.getByRole('button', { name: 'Mute sound' }).click();
+  } else {
+    // Measure the current rate between the two packs and again on the second approach.
+    for (const [target, label, rate] of [['0:37.50', 'Racing', 1], ['0:39.95', 'Slow-mo', .3]]) {
+      await page.evaluate(target => { window.playtestActionShot = { approach: target, target }; }, target);
+      await page.waitForFunction(target => document.querySelector('.race-clock').textContent >= target, target);
+      assert.equal((await page.locator('.on-air').textContent()).trim(), label);
+      await waitForMusicRate(rate);
+    }
+  }
+  await page.evaluate(() => { delete window.playtestActionShot; });
   await verifyResults('Prism Speedway', fieldSize, marked);
+  const finish = await page.evaluate(() => { const probe = window.playtestFinish; delete window.playtestFinish; return probe; });
+  const changes = finish.changes.filter(change => change.label !== 'On grid');
+  const expected = mobile ? ['Racing', 'Slow-mo', 'Racing'] : ['Racing', 'Slow-mo', 'Racing', 'Slow-mo', 'Racing'];
+  assert.deepEqual(changes.map(change => change.label), expected);
+  assert.deepEqual(finish.cues, mobile ? [] : ['enter', 'exit', 'enter', 'exit']);
+  assert.deepEqual(finish.musicStarts.map(rate => +rate.toFixed(2)), mobile ? [.3] : [1]);
+  for (let i = 1; i < changes.length; i++) {
+    const from = changes[i - 1], to = changes[i];
+    const rate = (clockSeconds(to.clock) - clockSeconds(from.clock)) / (to.wall - from.wall);
+    if (from.label === 'Slow-mo') assert.ok(rate > .12 && rate < .5, 'Photo finish clock rate: ' + rate);
+    else assert.ok(rate > .85 && rate < 1.15, 'Normal race clock rate: ' + rate);
+  }
+  const firstPair = await page.locator('.finish-time').evaluateAll(rows => rows.slice(0, 2).map(row => row.firstChild.textContent));
+  assert.deepEqual(firstPair, mobile ? ['0:36.35', '0:36.36'] : ['0:35.90', '0:35.99']);
+  if (mobile) await page.getByRole('button', { name: 'Enable sound' }).click();
   if (canFullscreen) {
     await enterFullscreen.click();
     await assertFullscreen(true);

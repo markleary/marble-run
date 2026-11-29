@@ -182,7 +182,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     </div>
     <main class="side-panel"></main>
     <section class="race-hud" aria-label="Live standings" hidden>
-      <div class="hud-title"><span class="on-air"><i></i> Racing</span><time class="race-clock">0:00.00</time>
+      <div class="hud-title"><span class="on-air"><i></i><span role="status">Racing</span></span><time class="race-clock">0:00.00</time>
         <button class="order-toggle" type="button" aria-label="Full running order" aria-controls="running-order" aria-expanded="false">${icon('chevron')}</button>
       </div>
       <ol class="running-order" id="running-order"></ol>
@@ -206,6 +206,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   const hud = element<HTMLElement>('.race-hud');
   const runningOrder = element<HTMLOListElement>('.running-order');
   const time = element<HTMLElement>('.race-clock');
+  const broadcastStatus = element<HTMLElement>('.on-air span');
   const checkpointStatus = element<HTMLElement>('.checkpoint-status');
   const checkpointSteps = element<HTMLElement>('.checkpoint-steps');
   const countdown = element<HTMLElement>('.countdown-overlay');
@@ -435,16 +436,20 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   function showCountdown(n: number) {
     if (view !== 'countdown') {
       setView('countdown');
-      element<HTMLElement>('.on-air').innerHTML = '<i></i> On grid';
+      broadcastStatus.textContent = 'On grid';
       updateRace(0, racers);
     }
     const value = n > 0 ? String(n) : 'Go!';
     if (countdownValue.textContent !== value) countdownValue.textContent = value;
   }
 
+  function setSlowMotion(active: boolean) {
+    broadcastStatus.textContent = active ? 'Slow-mo' : 'Racing';
+  }
+
   function showRace() {
     setView('race');
-    element<HTMLElement>('.on-air').innerHTML = '<i></i> Racing';
+    setSlowMotion(false);
     status.textContent = 'Race started.';
   }
 
@@ -513,5 +518,5 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   showSetup();
   setupInstall(installButton, element<HTMLDialogElement>('#install-help'));
 
-  return { previewRacers, showSetup, showCountdown, showRace, updateRace, showResults, showFailure, setReady, soundEnabled: () => sound };
+  return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady, soundEnabled: () => sound };
 }
