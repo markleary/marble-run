@@ -387,6 +387,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
 
   function updateCheckpoint(seconds: number, gates?: readonly RaceCheckpoint[]) {
     const showSectors = config.course === 'spectral';
+    const knockout = config.format === 'knockout';
     checkpointStatus.hidden = !gates;
     checkpointSteps.hidden = !gates || !showSectors;
     if (!gates) return;
@@ -409,11 +410,17 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     } else if (released) {
       message = released.name + ' · ' + (released.field - 1) + ' released · ' + racers[released.arrivals[released.field - 1].id].name + ' out';
     } else if (split) {
-      message = split.name + ' · ' + racers[split.arrivals[0].id].name
+      message = split.name + (knockout ? ' · Timing split' : '') + ' · ' + racers[split.arrivals[0].id].name
         + (showSectors ? ' · ' + clock(split.arrivals[0].time) : ' leads');
     } else if (next) {
-      message = showSectors && !next.cut ? 'Checkpoint ' + next.number + ' of ' + gates.length + ' ahead'
-        : next.name + ' · ' + (next.cut ? (next.field - 1) + ' places' : 'Open gate');
+      if (next.cut) message = next.name + ' · ' + (next.field - 1) + ' places';
+      else if (knockout) message = next.name + ' · Timing split';
+      else message = showSectors ? 'Checkpoint ' + next.number + ' of ' + gates.length + ' ahead' : next.name + ' · Open gate';
+    }
+    if (knockout && (next || split)) {
+      const firstCut = gates.find(gate => gate.cut);
+      if (!firstCut) message += '\nNo eliminations';
+      else if (firstCut.phase === 'ready') message += '\nFirst elimination at ' + firstCut.name;
     }
     if (checkpointStatus.textContent !== message) checkpointStatus.textContent = message;
   }
