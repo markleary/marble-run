@@ -628,11 +628,15 @@ try {
   ]) {
     await trackButton(title).click();
     if (id === 'crux') {
+      await fieldButton(2).click();
+      await startButton.click();
+      await page.getByText('CP 1 · Timing split No eliminations', { exact: true }).waitFor();
+      await page.reload();
       // With three entrants the first three stations record open splits before the cut at CP 4.
       await fieldButton(3).click();
       await startButton.click();
-      await page.getByText('CP 1 · Open gate', { exact: true }).waitFor();
-      await page.getByText(/^CP 1 · .+ leads$/).waitFor({ timeout: 90000 });
+      await page.getByText('CP 1 · Timing split First elimination at CP 4', { exact: true }).waitFor();
+      await page.getByText(/^CP 1 · Timing split · .+ leads\s+First elimination at CP 4$/).waitFor({ timeout: 90000 });
       await page.reload();
     }
     await fieldButton(6).click();
@@ -734,11 +738,18 @@ try {
       await page.evaluate(seed => { window.playtestNextSeed = seed; }, seeds[id]);
       await startButton.click();
       if (other === 'knockout') {
-        const release = 'CP ' + (checkpointTracks[title] - 3) + ' · 5 released';
+        const firstCut = checkpointTracks[title] - 3;
+        const firstGate = firstCut === 1 ? 'CP 1 · 5 places' : 'CP 1 · Timing split';
+        await page.getByText(firstGate + ' First elimination at CP ' + firstCut, { exact: true }).waitFor();
+        if (id === 'spectral') {
+          await page.getByText(/^CP 1 · Timing split · .+ · \d+:\d{2}\.\d{2}\s+First elimination at CP 2$/).waitFor({ timeout: 90000 });
+        }
+        const release = 'CP ' + firstCut + ' · 5 released';
         await page.evaluate(release => { window.playtestActionShot = { release }; }, release);
         await page.waitForFunction(release => document.querySelector('.checkpoint-status')?.textContent.startsWith(release),
           release, { timeout: 90000 });
         assert.equal(await page.locator('.running-order .cut-row').count(), 1);
+        assert.doesNotMatch(await page.locator('.checkpoint-status').innerText(), /First elimination/);
         await capture(id + '-gate-release');
         await page.evaluate(() => { delete window.playtestActionShot; });
       }

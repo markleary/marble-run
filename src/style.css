@@ -143,7 +143,7 @@ body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper
 .order-badges { display: inline-flex; align-items: center; gap: 4px; }
 .running-order .cut-row { color: #bdc6bc; }
 .running-order .cut-badge { color: #ffc499; }
-.checkpoint-status { padding: 7px 10px; border-top: 1px solid #ffffff30; background: #273733; color: #ffdd86; font: 600 13px/1.2 var(--sans); overflow-wrap: anywhere; }
+.checkpoint-status { padding: 7px 10px; border-top: 1px solid #ffffff30; background: #273733; color: #ffdd86; font: 600 13px/1.2 var(--sans); white-space: pre-line; overflow-wrap: anywhere; }
 .checkpoint-steps { display: flex; gap: 4px; padding: 8px 10px 0; background: #12182b; }
 .checkpoint-steps span { flex: 1; text-align: center; padding: 3px 0; border-top: 2px solid var(--signal); background: #242c42; color: #ccd4e2; font: 500 10px/1.1 var(--mono); }
 .checkpoint-steps .cleared { background: var(--signal); color: #12182b; }
