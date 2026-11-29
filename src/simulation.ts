@@ -164,6 +164,24 @@ export class RaceSimulation {
     this.racing = true;
   }
 
+  /** A positive contact impulse distinguishes a physical hit from a nearby kinematic collider. */
+  hitMovingObstacle(marble: MarbleState): boolean {
+    const ball = this.bodies[marble.id].collider(0);
+    let hit = false;
+    this.world.contactPairsWith(ball, other => {
+      if (hit || !other.parent()?.isKinematic()) return;
+      this.world.contactPair(ball, other, manifold => {
+        for (let i = 0; i < manifold.numContacts(); i++) {
+          if (manifold.contactImpulse(i) > 0) {
+            hit = true;
+            break;
+          }
+        }
+      });
+    });
+    return hit;
+  }
+
   rollingSurface(marble: MarbleState, contact: 'any' | 'support' = 'any'): CourseSurface | undefined {
     const ball = this.bodies[marble.id].collider(0);
     const preferred = this.track.surfaceAt(marble.distance);

@@ -8,7 +8,7 @@
   "laneCount": 6,
   "halfWidth": 4.2,
   "startS": 1.1,
-  "finishS": 400.2212253330794,
+  "finishS": 403.2212253330794,
   "sections": [
     {
       "name": "Dial-In Grid",
@@ -43,7 +43,7 @@
     {
       "name": "Sign-Off Sprint",
       "start": 357.2212253330794,
-      "end": 406.2212253330794
+      "end": 409.2212253330794
     }
   ],
   "runs": [
@@ -84,7 +84,7 @@
       "curvature": 0
     },
     {
-      "length": 6,
+      "length": 9,
       "curvature": 0
     }
   ],
@@ -124,6 +124,15 @@
       "travel": 1.28,
       "period": 3.7,
       "phase": 0.916396360935333
+    },
+    {
+      "s": 397.2212253330794,
+      "radius": 0.44,
+      "height": 0.76,
+      "center": 0,
+      "travel": 1.15,
+      "period": 3.7,
+      "phase": 2.796396360935333
     }
   ],
   "bridgeScale": 0.37,

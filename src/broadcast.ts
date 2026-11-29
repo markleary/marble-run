@@ -125,7 +125,8 @@ const shots: Record<CourseId, Shot[]> = {
     { offset: [-7.5, 3.1, 0], portraitOffset: [6.4, 1.65, -.3], trackRelative: true },
     { offset: [-4.8, 8.5, -5.5], portraitOffset: [-6.1, 7.4, -3.5], trackRelative: true },
     { offset: [6.2, 4.5, -2.8], portraitOffset: [5.9, 3.6, -1.65], trackRelative: true },
-    { offset: [-4.3, 5.5, -5.1], portraitOffset: [-6.2, 3.3, -.1], trackRelative: true },
+    // Look down both crossfader slots as the finalists leave the last rack.
+    { offset: [-7.8, 7.3, 4.0], portraitOffset: [-6.2, 3.3, -.1], trackRelative: true },
   ],
 };
 
@@ -702,7 +703,8 @@ export class RaceBroadcast {
         // Look downstream so the overhead sign appears beyond the approaching marbles.
         // Center the longer portrait sightline between the metal frames on Crux and Orrery.
         const portraitSide = this.track.id === 'crux' || this.track.id === 'orrery' ? .8 : 2.2;
-        const side = this.camera.aspect < .8 ? portraitSide : 4.5;
+        // Afterglow's tall sprint guards can hide a finalist riding the outside lane.
+        const side = this.track.id === 'afterglow' ? 0 : this.camera.aspect < .8 ? portraitSide : 4.5;
         offset = [-8.8 * line.tx + side * line.rx, 5.7, -8.8 * line.tz + side * line.rz];
       } else {
         feature = 'finish-line';

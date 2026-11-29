@@ -55,7 +55,7 @@ export const courses = {
   },
   afterglow: {
     title: 'Afterglow FM',
-    averageSeconds: 79.2,
+    averageSeconds: 79.5,
     features: ['60–90 sec Endurance', 'Crossfader pucks', 'Carrier spiral', 'Mono bridge', 'Knockout gates'],
   },
 } as const;
