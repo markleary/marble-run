@@ -1,0 +1,43 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository. `AGENTS.md` is a symlink to this file, so other coding agents read the same instructions.
+
+Read [ROADMAP.md](ROADMAP.md) for the playable course designs, camera coverage and acceptance criteria. Update it when a course changes status or a design decision changes its route, camera coverage or acceptance criteria.
+
+## Commands
+
+Use Node 24 and `npm ci`.
+
+- `npm run dev`: Vite dev server on 127.0.0.1, using Vite's default port 5173 (or the next free port).
+- `npm run build`: `tsc --noEmit` then `vite build`, producing the static site in `dist/`. There is no separate lint step; the type check is the gate.
+- `npm run test:physics -- <heats> <firstSeed> <courseId>`: headless Rapier soak (`tools/soak.ts`). With no arguments it runs 100 seeded heats at each field size from two through six on every course. For a short reproduction use `npm run test:physics -- 1 23 frostline` (one seed starting at 23 on Frostline Rally). CI runs `npm run test:physics -- 4` after the build on every PR and push to `main`.
+- `npm run test:browser` (`-- --mobile` for a phone viewport): Playwright playtest (`tools/playtest.mjs`). Run it after building. Install Chromium with `npx playwright install chromium` or point `MARBLE_CHROME` at an existing Chrome executable. Set `MARBLE_URL` to exercise an existing preview or the live site.
+- `npm run track:generate`: rebuilds the versioned layouts (`src/courses/*-layout.json`) from their design seeds in `tools/generate-*.mjs`. Each generator can also be run alone with `node tools/generate-<course>.mjs`.
+- `npm run audio:generate`: optional. Uses the local ElevenLabs key in `.env` to create missing effects and per-course instrumental loops under `public/audio/`; music generation uses FFmpeg to trim, crossfade and level the loops. The browser and CI only use the committed audio files.
+
+## Architecture
+
+The game is a static Vite + TypeScript site: Rapier (WASM) runs the race, Three.js renders it, and plain DOM handles UI. `src/main.ts` owns the race state machine (setup, countdown, race, results), the fixed-step accumulator and the render loop.
+
+**Course pipeline.** Each course flows through the same layers:
+
+1. `tools/generate-<course>.mjs` uses a fixed seed to produce `src/courses/<course>-layout.json` (path runs with curvature, named sections, lane count, start/finish distances, course-specific parameters). Treat the JSON as generated output; change the generator and regenerate.
+2. `src/courses/<course>.ts` (or the inline profiles for Prism and Frostline in `src/track.ts`) supplies a `Profile`: height as a function of arc length `s` and `lateral` offset, surface spans, dividers, deflectors and optional width or lateral shifts. Complex courses (Wireworks, Orrery, Crux, Spectral, Santa, Afterglow) extend `CourseTrack` with extra samplers and collision meshes.
+3. `buildCourse` in `src/courseGeometry.ts` integrates the path pieces and returns a `CourseTrack` whose `sample(s, lateral)` and `locate(x, z, hint, y)` are the single source of truth. Course sampling is shared by the collision mesh, visible raceway, progress tracking and camera direction.
+4. `src/track.ts` maps each `CourseId` to its builder. `src/courses/catalog.ts` holds titles, features and `averageSeconds` (mean last-finisher time over seeds 1-100), which orders the track picker; checkpoint courses are listed last.
+
+**Simulation** (`src/simulation.ts`). Keep Rapier timing and race rules in the simulation. `RaceSimulation` builds a Rapier world from `track.collisions` and `track.deflectors` with per-surface friction (`ice`, `wood`, `lacquer`, `wire`, `glass`, `alloy`), steps at `FIXED_DT = 1/60`, shuffles starting slots from a seeded PRNG and owns all race rules: progress, finish crossings (`raceTiming.ts`), stall and timeout failures, and checkpoint knockouts. Moving obstacles are kinematic bodies driven from the race clock by `*Drive.ts` modules (`orreryDrive`, `santaDrive`, `afterglowDrive`, `spectralFanDrive`, `checkpointRackDrive`) so a seed replays deterministically. Keep this module free of Three.js; it also runs in Node for the soak test.
+
+**Checkpoint races.** Crux, Spectral and Afterglow define entry stations in `src/courses/checkpoints.ts` (section name plus fraction and offset). `hasCheckpoints(id)` drives the Knockout/Endurance format choice, picker grouping, `checkpointRace.ts` rules, the shared rack geometry (`courses/checkpointRack.ts`), and the station scenery (`checkpointStations.ts`, `checkpointRejectChute.ts`).
+
+**Rendering** (`src/broadcast.ts`). Let Three.js interpolate the physics poses for display: `RaceBroadcast` blends each marble between its previous and current simulation pose. It also owns the renderer, lighting, and a per-course `shots` table of camera coverage (fixed shots and follow shots, with separate framing for landscape and portrait). Course-specific visuals live in `<course>Scenery.ts` (plus helpers such as `santaVillage.ts`, `keplerSky.ts`), dispatched from `createCourseScenery` in `src/scenery.ts` and built with the batching and texture helpers in `src/sceneryKit.ts`.
+
+**Verification tooling.** `tools/soak.ts` imports the real track builders and `RaceSimulation`, then runs per-course checks from `tools/check-*.ts` (Wireworks branch contacts, Prism banks, Orrery crossing, jump airtime via `check-jumps.ts`, Kepler receiver, Spectral fan, Santa obstacles, checkpoint knockouts). After changes to course geometry, inspect the starting-slot and winning-slot reports, the Wireworks and Tideglass branch reports, and the Orrery and Kepler jump airtimes. Kepler also reports the first finisher's time in each field size. Acceptance numbers in ROADMAP.md come from these reports; refresh them when geometry changes.
+
+**Audio, storage and offline.** `src/sound.ts` mixes committed MP3s from `public/audio/` (per-course `music-<course>.mp3`, per-surface roll loops, gate, bell, contact). `src/standings.ts` keeps points in `localStorage`. The Vite build plugin in `vite.config.ts` writes `dist/sw.js` from `tools/offline-worker.js` with a hashed asset list so the PWA works offline.
+
+**Deployment.** GitHub Actions (`.github/workflows/pages.yml`) builds and deploys the default branch to GitHub Pages. Keep asset URLs compatible with the repository subpath; `base: './'` in `vite.config.ts` handles this for bundled assets.
+
+## Adding or changing a course
+
+A new course touches: a generator in `tools/` and the `track:generate` script, a layout JSON and builder in `src/courses/`, the `builders` map in `src/track.ts`, `courses` in `catalog.ts`, a `shots` entry in `broadcast.ts`, scenery wired into `scenery.ts`, a music loop in `public/audio/`, a row in README.md, and a section plus status row in ROADMAP.md with acceptance criteria backed by soak results.
