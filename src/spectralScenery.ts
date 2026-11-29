@@ -148,7 +148,7 @@ export function createSpectralScenery(track: CourseTrack) {
       batch.strip(hull, start, end, (s, k) => at(s, edge, k ? .11 : -.57), .68)
       batch.strip(nickel, start, end, (s, k) => at(s, side * (w + .018), k ? -.13 : -.19), .06)
       batch.strip(rail, start, end, (s, k) => at(s, side * (w + .025), k ? -.31 : -.44), .13)
-      if ([2, 4, 6, 8].includes(index)) {
+      if ([2, 4, 6, 8, 10].includes(index)) {
         batch.strip(shield, start, end, (s, k) => at(s, edge, k ? track.wallHeight(s) - .1 : .08), 4.8)
       }
       batch.strip(hull, start, end, (s, k) => at(s, edge, track.wallHeight(s) - (k ? .14 : .014)), .13)

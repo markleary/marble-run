@@ -100,6 +100,8 @@ const shots: Record<CourseId, Shot[]> = {
     { offset: [-6.7, 6.9, 6.3], trackRelative: true },
     { offset: [-6.5, 8.8, -6.3], trackRelative: true },
     { offset: [-6.6, 5.5, 6.4], trackRelative: true },
+    // Look down the center of the reversal so neither raised outer rail crosses the finalists.
+    { offset: [-5.5, 16, 0], portraitOffset: [-4.5, 10, 0], trackRelative: true },
   ],
   kepler: [
     { offset: [4, 5.5, 10], trackRelative: true },

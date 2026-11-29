@@ -42,11 +42,15 @@ section('Flywheel Bend', arc(25, -180))
 section('Polarity Inverter', line(88))
 section('Diffraction Esses', arc(22, 65), line(18), arc(24, -130), line(18), arc(22, 65))
 section('Terminal Sprint', line(122))
+section('Phase Return', arc(21, 75), line(12), arc(23, -65), line(31))
 
 const fields = [3, 7].map((index, i) => ({
   start: sections[index].start + 8, end: sections[index].end - 6,
   pitch: i ? 20 : 27, phase: random() * 2 * Math.PI,
 }))
+// The last station releases both qualifiers onto an open deck before the
+// coils pull them toward the inside or outside line of the first bank.
+fields.push({ start: sections[9].start + 64, end: sections[9].end - 4, pitch: 18, phase: random() * 2 * Math.PI })
 const layout = {
   seed, origin: { x: -70, z: 55, angle: 0 }, laneCount: 6, halfWidth: 4.4,
   startS: 1.2, finishS: length - 12, launch: { drop, radius, end, exitGrade }, fan, sections, runs, bends, fields,

@@ -1,7 +1,7 @@
 import { bankAt, buildCourse, clamp, ease, launchTrim, type CourseTrack, type PathPiece, type Profile } from '../courseGeometry'
 import layout from './afterglow-layout.json'
 
-const [grid, alley, , bridge] = layout.sections
+const [grid, alley, , bridge, , , sprint] = layout.sections
 export const faders = layout.faders
 
 /** The same heat seed cues the mixers at the same point in their repeating travel. */
@@ -22,8 +22,12 @@ function afterglowProfile(pieces: PathPiece[]): Profile {
     roundedLaneDepth: .14,
     collisionResolution: { rowSpacing: .42, bandsPerLane: 6 },
     deflectors: [],
-    spans: [{ start: 0, end: layout.sections.at(-1)!.end, surface: 'lacquer' }],
-    wallHeight: s => 1.12 + 1.25 * (bankAt(s, carrier, 1, 8) + bankAt(s, sideband, 1, 8) + bankAt(s, stereo, 1, 10)),
+    // Keep the collision rows up to the original bumper; the new finish crosses
+    // that line and the six-unit collection tray continues on its own mesh.
+    spans: [{ start: 0, end: layout.finishS, surface: 'lacquer' },
+      { start: layout.finishS, end: sprint.end, surface: 'lacquer' }],
+    wallHeight: s => 1.12 + 1.25 * (bankAt(s, carrier, 1, 8) + bankAt(s, sideband, 1, 8) + bankAt(s, stereo, 1, 10))
+      + 1.75 * ease(sprint.start + 27, sprint.start + 33, s),
     height(s, lateral) {
       const across = lateral / layout.halfWidth
       const spiral = bankAt(s, carrier, 1, 7), sidebank = bankAt(s, sideband, 1, 7)
@@ -37,7 +41,11 @@ function afterglowProfile(pieces: PathPiece[]): Profile {
       // descending even if a sideways impact leaves a marble at rest.
       const unwind = 1.18 * (ease(carrier.end - 7, carrier.end + 7, s) + ease(sideband.end - 7, sideband.end + 7, s))
       const returnDrop = 1.15 * ease(stereo.end - 10, stereo.end + 10, s)
-      return 38 - .064 * s - 1.6 * (1 - Math.exp(-s / 6.5)) - alleyDrop - unwind - returnDrop + launch + lateral * bank + shoulder + alleyShoulder
+      // Keep the reject cup on the station's shallow deck. The steeper pitch
+      // begins beyond the parked finalists and feeds into the mixer's sweep.
+      const descentStart = sprint.start + 27
+      const sprintDrop = .24 * clamp(s - descentStart, 0, layout.finishS - descentStart)
+      return 38 - .064 * s - 1.6 * (1 - Math.exp(-s / 6.5)) - alleyDrop - unwind - returnDrop - sprintDrop + launch + lateral * bank + shoulder + alleyShoulder
     },
   }
 }
