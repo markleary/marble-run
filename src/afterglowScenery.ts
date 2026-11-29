@@ -152,7 +152,7 @@ export function createAfterglowScenery(track: CourseTrack) {
     }
   }
 
-  const puckColors = [pink, cyan, neon('#ffb251'), white]
+  const puckColors = [pink, cyan, neon('#ffb251'), white, neon('#28ed88')]
   const pucks = faders.map((fader, i) => {
     const { s, center, travel, radius, height } = fader
     const lo = center - travel - .20, hi = center + travel + .20

@@ -176,6 +176,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
     const winsFromPad = [0, 0]
     let matchingClocks = 0
     let fanCrossings = 0
+    let bothHitFaders = 0
     for (let seed = firstSeed; seed < firstSeed + repetitions; seed++) {
       const race = new RaceSimulation(track, count, seed, 'knockout')
       try {
@@ -183,12 +184,20 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         const entrances = watchEntranceOrder(track, race)
         const checkPocket = watchSidePockets(track, race)
         const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined
+        const faderHits = track.id === 'afterglow' && lastGate.cut ? new Set<number>() : undefined
         race.release()
         while (!race.finished && !race.failure) {
           race.step()
           entrances.observe()
           fan?.observe()
           checkPocket()
+          // The crossfaders are the only moving obstacles downstream of the final rack.
+          if (faderHits && lastGate.releasedAt !== null && faderHits.size < 2) {
+            for (const id of lastGate.seated) {
+              const marble = race.marbles[id]
+              if (!faderHits.has(id) && marble.finishTime === null && race.hitMovingObstacle(marble)) faderHits.add(id)
+            }
+          }
           if (seed === firstSeed || lastGate.releasedAt === race.elapsed) checkLoadingRacks(track, race)
         }
         assert.ok(race.finished, `${track.id} knockout with ${count} racers, seed ${seed}: ${race.failure}`)
@@ -204,6 +213,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         if (lastGate.cut && lastGate.field === 3) {
           const first = order[0].finishTime!, second = order[1].finishTime!
           finalGaps.push(second - first)
+          if (faderHits?.size === 2) bothHitFaders++
           // The results clock truncates each crossing to hundredths.
           if (Math.floor(first * 100) === Math.floor(second * 100)) matchingClocks++
           const pad = lastGate.arrivals.findIndex(entrant => entrant.id === order[0].id)
@@ -244,9 +254,11 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
     const middle = Math.floor(finalGaps.length / 2)
     const median = finalGaps.length ? (finalGaps[middle] + finalGaps[Math.floor((finalGaps.length - 1) / 2)]) / 2 : 0
     const underHundredth = finalGaps.filter(gap => gap < .01).length
+    const withinHalfSecond = finalGaps.filter(gap => gap <= .5).length
     console.log(JSON.stringify({ course: track.id, format: 'knockout', count, heats: repetitions, winningSlots: wins,
       ...(finalGaps.length && { finalRack: {
         matchingClocks, underHundredth, winsFromPad,
+        ...(track.id === 'afterglow' && { bothHitFaders, withinHalfSecond }),
         minGapSeconds: +finalGaps[0].toFixed(3), medianGapSeconds: +median.toFixed(3),
         maxGapSeconds: +finalGaps[finalGaps.length - 1].toFixed(3),
       } }),
@@ -261,6 +273,10 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
       assert.ok(median > .15, label + ': the median final-rack gap must exceed 0.15 seconds.')
       assert.ok(winsFromPad.every(padWins => padWins >= .35 * finalGaps.length),
         `${label}: each final pad must win at least 35% of heats (pad wins: ${winsFromPad.join(', ')}).`)
+      if (track.id === 'afterglow') {
+        assert.ok(bothHitFaders >= .5 * finalGaps.length, label + ': both finalists must hit a crossfader in at least half the heats.')
+        assert.ok(withinHalfSecond >= .15 * finalGaps.length, label + ': at least 15% of finals must finish within half a second.')
+      }
     }
   }
 }

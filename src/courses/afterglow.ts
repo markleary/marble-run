@@ -14,6 +14,7 @@ export function faderPose(track: CourseTrack, fader: typeof faders[number], seco
 
 function afterglowProfile(pieces: PathPiece[]): Profile {
   const [carrier, sideband, stereo] = pieces.filter(piece => piece.curvature !== 0)
+  const runout = pieces.at(-1)!
   return {
     layered: true,
     widthScale: s => 1 - (1 - layout.bridgeScale) * ease(bridge.start, bridge.start + 12, s)
@@ -22,10 +23,9 @@ function afterglowProfile(pieces: PathPiece[]): Profile {
     roundedLaneDepth: .14,
     collisionResolution: { rowSpacing: .42, bandsPerLane: 6 },
     deflectors: [],
-    // Keep the collision rows up to the original bumper; the new finish crosses
-    // that line and the six-unit collection tray continues on its own mesh.
-    spans: [{ start: 0, end: layout.finishS, surface: 'lacquer' },
-      { start: layout.finishS, end: sprint.end, surface: 'lacquer' }],
+    // The runout has its own mesh so its length doesn't shift the collision rows upstream.
+    spans: [{ start: 0, end: runout.start, surface: 'lacquer' },
+      { start: runout.start, end: sprint.end, surface: 'lacquer' }],
     wallHeight: s => 1.12 + 1.25 * (bankAt(s, carrier, 1, 8) + bankAt(s, sideband, 1, 8) + bankAt(s, stereo, 1, 10))
       + 1.75 * ease(sprint.start + 27, sprint.start + 33, s),
     height(s, lateral) {
