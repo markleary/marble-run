@@ -6,6 +6,10 @@ import type { RaceBroadcast } from './broadcast';
 import type { RaceSimulation } from './simulation';
 import type { CheckpointFormat } from './checkpointRace';
 import { compareRacePosition } from './raceTiming';
+import { finishContenders } from './finishContenders';
+
+const PHOTO_FINISH_RATE = 0.3;
+const STRIPE_HOLD_SECONDS = 0.22;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const sound = new RaceSound();
@@ -109,6 +113,8 @@ async function boot() {
     import('./track'), import('./broadcast'), import('./simulation')
   ]);
   let track = buildTrack(selectedCourse);
+  let photoFinish: { racers: number[]; startedAt: number } | undefined;
+  let coastTime = 0;
   broadcast = new RaceBroadcast(canvas, track);
   changeCourse = id => {
     track = buildTrack(id);
@@ -119,6 +125,8 @@ async function boot() {
   await initPhysics();
   stageHeat = (field, format) => {
     heat?.dispose(); sound.stopRolling();
+    photoFinish = undefined;
+    coastTime = 0;
     entrants = field;
     heat = new RaceSimulation(track, entrants.length, crypto.getRandomValues(new Uint32Array(1))[0], format);
     broadcast!.setHeatSeed(heat.seed);
@@ -140,6 +148,33 @@ async function boot() {
   });
   resize.observe(canvas);
 
+  function updatePhotoFinish(race: RaceSimulation, displayTime: number) {
+    const approaching = !race.finished && broadcast!.isFinishLineView
+      ? finishContenders(race.marbles, track, FIXED_DT) : [];
+    if (photoFinish) {
+      const { racers, startedAt } = photoFinish;
+      if (racers.every(id => race.marbles[id].finishTime === null) && approaching.some(id => racers.includes(id))) {
+        for (const id of approaching) if (!racers.includes(id)) racers.push(id);
+      }
+      const crossed = racers.every(id => {
+        const time = race.marbles[id].finishTime;
+        return time !== null && displayTime >= time + STRIPE_HOLD_SECONDS;
+      });
+      // Release the camera if an impact separated the group on the approach.
+      if (crossed || !broadcast!.isFinishLineView || displayTime - startedAt >= 2) {
+        photoFinish = undefined;
+        ui.setSlowMotion(false);
+        sound.setMusicRate(1);
+        sound.play('slow-motion-exit');
+      }
+    } else if (approaching.length) {
+      photoFinish = { racers: approaching, startedAt: race.elapsed };
+      ui.setSlowMotion(true);
+      sound.setMusicRate(PHOTO_FINISH_RATE);
+      sound.play('slow-motion-enter');
+    }
+  }
+
   function frame(now: number) {
     const dt = lastTimestamp ? Math.min((now - lastTimestamp) / 1000, 0.4) : 0;
     lastTimestamp = now;
@@ -160,10 +195,16 @@ async function boot() {
       return;
     }
     if (racingState === 'race') {
-      accumulator += dt;
+      accumulator += dt * (photoFinish ? PHOTO_FINISH_RATE : 1);
       while (accumulator >= FIXED_DT && !heat.finished && !heat.failure) {
         const impacts = heat.step();
         for (const impact of impacts) sound.play('contact', Math.max(0.14, impact.strength * 0.7));
+        accumulator -= FIXED_DT;
+      }
+      // Show the entire crossing even when the contenders are the last racers.
+      while (photoFinish && heat.finished && accumulator >= FIXED_DT) {
+        heat.coast();
+        coastTime += FIXED_DT;
         accumulator -= FIXED_DT;
       }
       const finishedCount = heat.marbles.filter(marble => marble.finishTime !== null).length;
@@ -177,15 +218,13 @@ async function boot() {
         lastFinishCount = finishedCount;
       }
       if (heat.failure) {
+        if (photoFinish) sound.play('slow-motion-exit');
+        photoFinish = undefined;
         racingState = 'failure'; sound.stopRolling(); sound.stopMusic(); ui.showFailure(heat.failure);
         void syncScreenLock();
         return;
       }
-      if (heat.finished) {
-        racingState = 'results'; settling = 2;
-        void syncScreenLock();
-        ui.showResults(ordered(), heat.competition?.gates); sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
-      } else if (heat.elapsed - lastHUD >= 0.08) {
+      if (heat.elapsed - lastHUD >= 0.08 || (heat.finished && heat.elapsed !== lastHUD)) {
         lastHUD = heat.elapsed; ui.updateRace(heat.elapsed, ordered(), heat.competition?.gates);
         const active = heat.marbles.filter(m => m.finishTime === null && !m.cutAt);
         const surfaces = { lacquer: 0, wood: 0, ice: 0, wire: 0, glass: 0, alloy: 0 };
@@ -200,12 +239,20 @@ async function boot() {
           sound.rolling(speed / rolling, surfaces.wood / rolling, hiss / rolling, rattle / rolling);
         } else sound.stopRolling();
       }
-      broadcast!.update(heat.marbles, Math.min(1, accumulator / FIXED_DT), dt, heat.elapsed, heat.competition?.gates);
+      const alpha = Math.min(1, accumulator / FIXED_DT);
+      const sceneTime = heat.elapsed + coastTime;
+      broadcast!.update(heat.marbles, alpha, dt, sceneTime, heat.competition?.gates, photoFinish?.racers);
+      updatePhotoFinish(heat, sceneTime - (1 - alpha) * FIXED_DT);
+      if (heat.finished && !photoFinish) {
+        racingState = 'results'; settling = 2;
+        void syncScreenLock();
+        ui.showResults(ordered(), heat.competition?.gates); sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
+      }
     } else if (racingState === 'results' && settling > 0) {
       settling -= dt;
       accumulator += dt;
       while (accumulator >= FIXED_DT) { heat.coast(); accumulator -= FIXED_DT; }
-      broadcast!.update(heat.marbles, accumulator / FIXED_DT, dt, heat.elapsed, heat.competition?.gates);
+      broadcast!.update(heat.marbles, accumulator / FIXED_DT, dt, heat.elapsed + coastTime, heat.competition?.gates);
     }
   }
   // Static menus and finished podiums need another frame only after an interaction or resize.
