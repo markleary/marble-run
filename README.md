@@ -39,7 +39,7 @@ npm ci
 npm run dev
 ```
 
-`npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [AGENTS.md](AGENTS.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
+`npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [CLAUDE.md](CLAUDE.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
 
 Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLabs instrumental scores and sound effects. Sound begins with player interaction.
 
