@@ -5,9 +5,9 @@ type Clip = typeof clips[number];
 type RollClip = Extract<Clip, `roll-${string}`>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode }
 
-// The scores are mastered to the same loudness. Keep them around 21 dB below
+// The scores are mastered to the same loudness. Keep them around 19 dB below
 // that level, with further momentary headroom for gate, impact and finish cues.
-const MUSIC_GAIN = 0.09;
+const MUSIC_GAIN = 0.1125;
 const MASTER_GAIN = 0.72;
 // Match quieter recordings of wood, ice and wire to the lacquer bed.
 const rollingSurfaces: { clip: RollClip; trim: number }[] = [
