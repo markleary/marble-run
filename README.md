@@ -20,9 +20,9 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 | Midnight Orrery | Three swinging pendulums, an orbital underpass and two ramp jumps across open gaps | Celesta, bass clarinet and viola in a clockwork ostinato |
 | Kepler Relay | A solar-array station, a steep gravity dive and an open-space jump into a banked glass half-pipe | “Signal Return,” an analog sequencer, string-synth pads and a gliding lead |
 | Santa's Balls | A steep sleigh ramp feeds workshop conveyors with sweeping peppermint pinwheels and pop-up parcels. An icy sleigh run leads to North Pole Post | “Special Delivery” opens with “Deck the Halls” on music box, backed by celesta, bass clarinet, pizzicato strings and sleigh bells |
-| Afterglow FM | A continuous neon ribbon with sliding crossfader pucks, a 270° bank and a narrow bridge beneath the upper deck | “Dial Tone at Midnight,” a late-night electro instrumental with a two-note FM synth hook |
+| Afterglow FM | A neon ribbon with a 270° bank, a narrow bridge beneath the upper deck and a sliding crossfader on the final sprint | “Dial Tone at Midnight,” a late-night electro instrumental with a two-note FM synth hook |
 | Crux Mountain Masters | A two-minute-plus climbing gym race with four gap jumps, bumper and blade slaloms, a double-apex turnaround and knockout gates | “Contour Line,” melodic electronic house with a rolling bass line and a rising synth hook |
-| Spectral Relay | A vertical drop onto a banked approach, an eight-blade fan that catches marbles and spins them to the far exit, two magnetic galleries and five timed checkpoints | “Chromatic Slipstream,” an ElevenLabs electro-breaks instrumental with a descending glass-synth hook |
+| Spectral Relay | A vertical drop onto a banked approach, an eight-blade fan that catches marbles and spins them to the far exit, five timed checkpoints, and a magnetic sprint into two opposing banks | “Chromatic Slipstream,” an ElevenLabs electro-breaks instrumental with a descending glass-synth hook |
 
 Each track has its own instrumental loop. The music sits underneath the rolling marbles, starting gate and finish bell. The speaker button mutes or restores the full mix.
 

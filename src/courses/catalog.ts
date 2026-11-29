@@ -45,7 +45,7 @@ export const courses = {
   },
   spectral: {
     title: 'Spectral Relay',
-    averageSeconds: 152.5,
+    averageSeconds: 167.6,
     features: ['2+ min', 'Vertical drop', 'Spinning fan', 'Magnetic fields', 'Knockout gates'],
   },
   crux: {
@@ -55,7 +55,7 @@ export const courses = {
   },
   afterglow: {
     title: 'Afterglow FM',
-    averageSeconds: 78.5,
+    averageSeconds: 79.2,
     features: ['60–90 sec Endurance', 'Crossfader pucks', 'Carrier spiral', 'Mono bridge', 'Knockout gates'],
   },
 } as const;

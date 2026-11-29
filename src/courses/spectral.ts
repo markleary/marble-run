@@ -44,9 +44,13 @@ function galleryProfile(): Profile {
   // rotor can regain speed before the long magnetic straight.
   const fanDrop = (s: number) => fanGrade
     * (rampDrop(s - spectralFan.startS + 3) - rampDrop(s - spectralFan.endS - 30))
-  const inverter = spectralFields[1]
+  const [, inverter, finalCoils] = spectralFields
   const apronDrop = (exitGrade - grade) * 16
-  const top = 3 + galleryLength * grade + apronDrop + layout.bends.length * 2 * transitionDrop
+  // Anchor the tower and gallery to the terminal station deck. The return
+  // banks descend below this level without raising the shaft or carousel.
+  const terminalEnd = sections[9].end
+  const approachBends = layout.bends.filter(bend => bend.end <= terminalEnd)
+  const top = 3 + (terminalEnd - catchEnd) * grade + apronDrop + approachBends.length * 2 * transitionDrop
     + fanGrade * (spectralFan.endS - spectralFan.startS + 3)
   const blendLength = 9
   return {
@@ -78,7 +82,10 @@ function galleryProfile(): Profile {
       { start: 0, end: sections[3].end - catchEnd, surface: 'alloy' },
       { start: sections[4].start - catchEnd, end: sections[5].end - catchEnd, surface: 'glass' },
       { start: sections[6].start - catchEnd, end: sections[7].end - catchEnd, surface: 'alloy' },
-      { start: sections[8].start - catchEnd, end: galleryLength, surface: 'glass' },
+      // A separate strip for the return keeps the existing collision rows in
+      // the Diffraction Esses and under the final station at their original positions.
+      { start: sections[8].start - catchEnd, end: terminalEnd - catchEnd, surface: 'glass' },
+      { start: terminalEnd - catchEnd, end: galleryLength, surface: 'glass' },
     ],
     deflectors: [],
     height(d, lateral) {
@@ -96,8 +103,9 @@ function galleryProfile(): Profile {
       // Preserve forward roll through the stronger reversals on the inverter,
       // including a slow pack restarting from Flywheel Bend.
       const inverterDrop = .032 * (rampDrop(s - inverter.start + 3) - rampDrop(s - inverter.end))
+      const finalDrop = .045 * (rampDrop(s - finalCoils.start + 3) - rampDrop(s - finalCoils.end))
       return top - grade * d - apronDrop * (1 - Math.exp(-d / 16)) - fanDrop(s) - inverterDrop
-        - transitionDrop * descent + cant * bank * lateral
+        - finalDrop - transitionDrop * descent + cant * bank * lateral
         + shoulder * (.68 * across ** 2 + .92 * across ** 6)
     },
   }

@@ -152,6 +152,7 @@ export function createAfterglowScenery(track: CourseTrack) {
     }
   }
 
+  const puckColors = [pink, cyan, neon('#ffb251'), white]
   const pucks = faders.map((fader, i) => {
     const { s, center, travel, radius, height } = fader
     const lo = center - travel - .20, hi = center + travel + .20
@@ -161,7 +162,7 @@ export function createAfterglowScenery(track: CourseTrack) {
       const l = lo + (hi - lo) * tick / 12
       ribbon(shell, s + .17, s + (tick % 3 ? .29 : .42), l - .022, l + .022, .018)
     }
-    const face = i === 0 ? pink : i === 1 ? cyan : neon('#ffb251')
+    const face = puckColors[i]
     const puck = new THREE.Group(), pieces = new SceneryBatch()
     pieces.rod(shell, v(0, -.22, 0), v(0, height * .63, 0), radius, 28)
     pieces.rod(face, v(0, height * .18, 0), v(0, height * .37, 0), radius + .009, 28)

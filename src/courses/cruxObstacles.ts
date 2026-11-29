@@ -109,8 +109,8 @@ for (const [i, [d, l, length, width, height, angle]] of [
 }
 
 // The island bends across the intermediate gallery of the double-apex 180.
-// Both ends are free so racers can take the inside opening or sweep outside.
-rail('return', 'hook-elbow', 'elbow', red, elbowCenter, 1.55, [
+// Leave space between its tip and the guard for the line from the first qualifying pad.
+rail('return', 'hook-elbow', 'elbow', red, elbowCenter + .4, 1.02, [
   [-3.25, -.90, .15], [-2.95, -.87, .28], [-.42, -.82, .29], [-.08, -.74, .29],
   [.18, -.54, .29], [.37, -.27, .29], [1.33, 1.46, .28], [1.46, 1.65, .16],
 ], .21, [])

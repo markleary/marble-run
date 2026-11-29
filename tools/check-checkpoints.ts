@@ -172,10 +172,14 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
   for (let count = 2; count <= track.laneCount; count++) {
     const winners: number[] = []
     const wins = Array<number>(track.laneCount).fill(0)
+    const finalGaps: number[] = []
+    const winsFromPad = [0, 0]
+    let matchingClocks = 0
     let fanCrossings = 0
     for (let seed = firstSeed; seed < firstSeed + repetitions; seed++) {
       const race = new RaceSimulation(track, count, seed, 'knockout')
       try {
+        const lastGate = race.competition!.gates.at(-1)!
         const entrances = watchEntranceOrder(track, race)
         const checkPocket = watchSidePockets(track, race)
         const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined
@@ -185,7 +189,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
           entrances.observe()
           fan?.observe()
           checkPocket()
-          if (seed === firstSeed) checkLoadingRacks(track, race)
+          if (seed === firstSeed || lastGate.releasedAt === race.elapsed) checkLoadingRacks(track, race)
         }
         assert.ok(race.finished, `${track.id} knockout with ${count} racers, seed ${seed}: ${race.failure}`)
         entrances.verify()
@@ -197,6 +201,15 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         if (track.id === 'crux' || track.id === 'spectral') assert.ok(order[0].finishTime! >= 120)
         winners.push(order[0].finishTime!)
         wins[order[0].slot]++
+        if (lastGate.cut && lastGate.field === 3) {
+          const first = order[0].finishTime!, second = order[1].finishTime!
+          finalGaps.push(second - first)
+          // The results clock truncates each crossing to hundredths.
+          if (Math.floor(first * 100) === Math.floor(second * 100)) matchingClocks++
+          const pad = lastGate.arrivals.findIndex(entrant => entrant.id === order[0].id)
+          assert.ok(pad === 0 || pad === 1)
+          winsFromPad[pad]++
+        }
         const stillRacing = new Set(race.marbles.map(m => m.id))
         assert.equal(race.competition!.gates.filter(gate => gate.cut).length, cuts)
         for (const [i, gate] of race.competition!.gates.entries()) {
@@ -227,8 +240,27 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         race.dispose()
       }
     }
+    finalGaps.sort((a, b) => a - b)
+    const middle = Math.floor(finalGaps.length / 2)
+    const median = finalGaps.length ? (finalGaps[middle] + finalGaps[Math.floor((finalGaps.length - 1) / 2)]) / 2 : 0
+    const underHundredth = finalGaps.filter(gap => gap < .01).length
     console.log(JSON.stringify({ course: track.id, format: 'knockout', count, heats: repetitions, winningSlots: wins,
+      ...(finalGaps.length && { finalRack: {
+        matchingClocks, underHundredth, winsFromPad,
+        minGapSeconds: +finalGaps[0].toFixed(3), medianGapSeconds: +median.toFixed(3),
+        maxGapSeconds: +finalGaps[finalGaps.length - 1].toFixed(3),
+      } }),
       ...(track.id === 'spectral' && { fanCrossings }),
       winningSeconds: [Math.min(...winners), Math.max(...winners)].map(t => +t.toFixed(2)) }))
+    const label = `${track.id}, ${count} entrants, seeds ${firstSeed}–${firstSeed + repetitions - 1}`
+    if (finalGaps.length >= 4) {
+      assert.ok(underHundredth < finalGaps.length, label + ': every final-rack finish was within one hundredth.')
+    }
+    if (finalGaps.length >= 100) {
+      assert.ok(underHundredth <= finalGaps.length * .05, label + ': more than 5% of finals were within one hundredth.')
+      assert.ok(median > .15, label + ': the median final-rack gap must exceed 0.15 seconds.')
+      assert.ok(winsFromPad.every(padWins => padWins >= .35 * finalGaps.length),
+        `${label}: each final pad must win at least 35% of heats (pad wins: ${winsFromPad.join(', ')}).`)
+    }
   }
 }
