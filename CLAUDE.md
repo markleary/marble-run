@@ -8,7 +8,7 @@ Read [ROADMAP.md](ROADMAP.md) for the playable course designs, camera coverage a
 
 Use Node 24 and `npm ci`.
 
-- `npm run dev`: Vite dev server on 127.0.0.1 (`.claude/launch.json` pins port 5173).
+- `npm run dev`: Vite dev server on 127.0.0.1, using Vite's default port 5173 (or the next free port).
 - `npm run build`: `tsc --noEmit` then `vite build`, producing the static site in `dist/`. There is no separate lint step; the type check is the gate.
 - `npm run test:physics -- <heats> <firstSeed> <courseId>`: headless Rapier soak (`tools/soak.ts`). With no arguments it runs 100 seeded heats at each field size from two through six on every course. For a short reproduction use `npm run test:physics -- 1 23 frostline` (one seed starting at 23 on Frostline Rally). CI runs `npm run test:physics -- 4` after the build on every PR and push to `main`.
 - `npm run test:browser` (`-- --mobile` for a phone viewport): Playwright playtest (`tools/playtest.mjs`). Run it after building. Install Chromium with `npx playwright install chromium` or point `MARBLE_CHROME` at an existing Chrome executable. Set `MARBLE_URL` to exercise an existing preview or the live site.
