@@ -9,15 +9,12 @@ interface Jump {
 }
 
 /** Watch the physical takeoff and landing on each receiving deck. */
-export function checkCourseJumps(track: CourseTrack, seed: number, transfers: readonly Jump[]) {
-  const race = new RaceSimulation(track, track.laneCount, seed)
+export function watchCourseJumps(track: CourseTrack, race: RaceSimulation, transfers: readonly Jump[]) {
   const flights = race.marbles.map(() => transfers.map(() => ({
     airFrames: 0, ascending: false, descending: false, landed: false,
   })))
-  try {
-    race.release()
-    while (!race.finished && !race.failure) {
-      race.step()
+  return {
+    observe() {
       for (const marble of race.marbles) {
         transfers.forEach((jump, index) => {
           const flight = flights[marble.id][index]
@@ -37,18 +34,30 @@ export function checkCourseJumps(track: CourseTrack, seed: number, transfers: re
           flight.landed = marble.position.y <= track.sample(marble.distance, lateral).y + track.radius + .07
         })
       }
+    },
+    seconds() {
+      return transfers.map((_, index) => flights.map((entrant, id) => {
+        const flight = entrant[index]
+        assert.ok(flight.airFrames * FIXED_DT > .3 && flight.landed,
+          `${track.id} seed ${race.seed}, marble ${id} must rise off ramp ${index + 1}, fall and contact its receiving deck.`)
+        return flight.airFrames * FIXED_DT
+      }))
+    },
+  }
+}
+
+export function checkCourseJumps(track: CourseTrack, seed: number, transfers: readonly Jump[]) {
+  const race = new RaceSimulation(track, track.laneCount, seed)
+  const flights = watchCourseJumps(track, race, transfers)
+  try {
+    race.release()
+    while (!race.finished && !race.failure) {
+      race.step()
+      flights.observe()
     }
     assert.ok(race.finished, race.failure ?? 'Jump test did not finish.')
-    for (const [id, jumps] of flights.entries()) {
-      for (const [index, flight] of jumps.entries()) {
-        assert.ok(flight.airFrames * FIXED_DT > .3 && flight.landed,
-          `Marble ${id} must rise off ramp ${index + 1}, fall and contact its receiving deck.`)
-      }
-    }
-    console.log(JSON.stringify({ course: track.id, seed, jumpAirSeconds: transfers.map((_, index) => {
-      const times = flights.map(pair => pair[index].airFrames * FIXED_DT)
-      return [Math.min(...times), Math.max(...times)].map(seconds => +seconds.toFixed(2))
-    }) }))
+    console.log(JSON.stringify({ course: track.id, seed, jumpAirSeconds: flights.seconds().map(times =>
+      [Math.min(...times), Math.max(...times)].map(seconds => +seconds.toFixed(2))) }))
   } finally {
     race.dispose()
   }

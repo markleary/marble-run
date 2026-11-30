@@ -53,6 +53,11 @@ export const courses = {
     averageSeconds: 140.8,
     features: ['2+ min', 'Gap jumps', 'Blade slalom', 'Knockout gates'],
   },
+  motorway: {
+    title: 'Matchbox Motorway',
+    averageSeconds: 117.2,
+    features: ['Twin turbo jumps', 'Die-cast cross traffic', 'Knockout gates'],
+  },
   afterglow: {
     title: 'Afterglow FM',
     averageSeconds: 79.5,

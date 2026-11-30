@@ -1,0 +1,235 @@
+{
+  "seed": 1296191320,
+  "origin": {
+    "x": -24,
+    "z": -60,
+    "angle": 0
+  },
+  "laneCount": 6,
+  "halfWidth": 4.3,
+  "startS": 1.1,
+  "finishS": 797.4690049407733,
+  "launchTrims": [
+    0.92,
+    0.77,
+    0.57,
+    0.35,
+    0.16,
+    0.02
+  ],
+  "sections": [
+    {
+      "name": "Blister Pack Grid",
+      "start": 0,
+      "end": 24
+    },
+    {
+      "name": "Service Plaza",
+      "start": 24,
+      "end": 89
+    },
+    {
+      "name": "Drum Turn",
+      "start": 89,
+      "end": 170.68140899333463
+    },
+    {
+      "name": "Stunt Launcher",
+      "start": 170.68140899333463,
+      "end": 248.68140899333463
+    },
+    {
+      "name": "Cross Traffic",
+      "start": 248.68140899333463,
+      "end": 328.6814089933346
+    },
+    {
+      "name": "Redline U-Turn",
+      "start": 328.6814089933346,
+      "end": 410.36281798666926
+    },
+    {
+      "name": "Skyway Jump",
+      "start": 410.36281798666926,
+      "end": 488.36281798666926
+    },
+    {
+      "name": "Customs Lane",
+      "start": 488.36281798666926,
+      "end": 620.3628179866693
+    },
+    {
+      "name": "Tire Wall Bend",
+      "start": 620.3628179866693,
+      "end": 711.4690049407733
+    },
+    {
+      "name": "Pit Lane",
+      "start": 711.4690049407733,
+      "end": 758.4690049407733
+    },
+    {
+      "name": "Bumper Run",
+      "start": 758.4690049407733,
+      "end": 788.4690049407733
+    },
+    {
+      "name": "Finish Gantry",
+      "start": 788.4690049407733,
+      "end": 804.4690049407733
+    }
+  ],
+  "runs": [
+    {
+      "length": 24,
+      "curvature": 0
+    },
+    {
+      "length": 65,
+      "curvature": 0
+    },
+    {
+      "length": 81.68140899333463,
+      "curvature": 0.038461538461538464
+    },
+    {
+      "length": 78,
+      "curvature": 0
+    },
+    {
+      "length": 80,
+      "curvature": 0
+    },
+    {
+      "length": 81.68140899333463,
+      "curvature": -0.038461538461538464
+    },
+    {
+      "length": 78,
+      "curvature": 0
+    },
+    {
+      "length": 82,
+      "curvature": 0
+    },
+    {
+      "length": 25,
+      "curvature": 0.030303030303030304
+    },
+    {
+      "length": 25,
+      "curvature": -0.030303030303030304
+    },
+    {
+      "length": 91.106186954104,
+      "curvature": 0.034482758620689655
+    },
+    {
+      "length": 47,
+      "curvature": 0
+    },
+    {
+      "length": 30,
+      "curvature": 0
+    },
+    {
+      "length": 16,
+      "curvature": 0
+    }
+  ],
+  "jumps": [
+    {
+      "name": "Transporter Leap",
+      "diveStart": 174.68140899333463,
+      "rampStart": 190.88140899333462,
+      "takeoff": 195.68140899333463,
+      "landing": 200.48140899333464,
+      "catchEnd": 237.68140899333463,
+      "dive": 2.3,
+      "rise": 1.5,
+      "drop": 2.1
+    },
+    {
+      "name": "Double-Decker Gap",
+      "diveStart": 414.36281798666926,
+      "rampStart": 430.56281798666924,
+      "takeoff": 435.36281798666926,
+      "landing": 440.16281798666927,
+      "catchEnd": 477.36281798666926,
+      "dive": 2.3,
+      "rise": 1.5,
+      "drop": 2.1
+    }
+  ],
+  "boosts": [
+    {
+      "start": 174.68140899333463,
+      "end": 190.88140899333462,
+      "targetSpeed": 12,
+      "traction": 4.8
+    },
+    {
+      "start": 414.36281798666926,
+      "end": 430.56281798666924,
+      "targetSpeed": 12,
+      "traction": 4.8
+    }
+  ],
+  "cars": [
+    {
+      "s": 255.68140899333463,
+      "center": -0.36,
+      "travel": 2.05,
+      "period": 7.7,
+      "facing": 1,
+      "phase": 2.0618659861144573,
+      "length": 2.02,
+      "width": 1.05,
+      "height": 0.82
+    },
+    {
+      "s": 267.6814089933346,
+      "center": 0.38,
+      "travel": 2.05,
+      "period": 8.3,
+      "facing": -1,
+      "phase": 2.3525671233722427,
+      "length": 2.02,
+      "width": 1.05,
+      "height": 0.82
+    },
+    {
+      "s": 279.6814089933346,
+      "center": -0.18,
+      "travel": 2.13,
+      "period": 7.1,
+      "facing": 1,
+      "phase": 0.9961846239567504,
+      "length": 2.02,
+      "width": 1.05,
+      "height": 0.82
+    },
+    {
+      "s": 764.4690049407733,
+      "center": 0,
+      "travel": 2.04,
+      "period": 5.4,
+      "facing": -1,
+      "phase": 5.392773892575855,
+      "length": 2.42,
+      "width": 1.05,
+      "height": 0.82
+    },
+    {
+      "s": 776.4690049407733,
+      "center": 0,
+      "travel": 2.02,
+      "period": 4.9,
+      "facing": 1,
+      "phase": 4.872734906247544,
+      "length": 2.42,
+      "width": 1.05,
+      "height": 0.82
+    }
+  ]
+}

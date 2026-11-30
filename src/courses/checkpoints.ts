@@ -19,6 +19,10 @@ const entries: Partial<Record<CourseId, readonly Entry[]>> = {
     ['Polarity Inverter', .65],
     ['Terminal Sprint', .25],
   ],
+  motorway: [
+    ['Service Plaza', 0, 9], ['Cross Traffic', 0, 46],
+    ['Customs Lane', 0, 28], ['Pit Lane', 0, 13],
+  ],
   afterglow: [
     ['Crossfader Alley', 1, -29],
     ['Sideband Turn', 0, 1],

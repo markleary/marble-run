@@ -11,6 +11,8 @@ import { cruxObstacleBoards, type CruxBoardId } from './courses/cruxObstacles';
 import { checkpointRack } from './courses/checkpointRack';
 import { afterglowCue } from './courses/afterglow';
 import { santaCue } from './courses/santaObstacles';
+import { motorwayCue, motorwayJumps } from './courses/motorway';
+import { motorwayStuntVehicle } from './motorwayScenery';
 import { createCourseScenery, type CourseScenery } from './scenery';
 import keplerNebula from './assets/kepler-nebula.jpg';
 import { createKeplerTrails } from './keplerTrails';
@@ -51,6 +53,20 @@ const shots: Record<CourseId, Shot[]> = {
     { offset: [3.2, 5.8, -9.4] }, { offset: [2, 10, -10.5], anchor: 0.12 },
     { offset: [8, 5.3, -6.4] }, { offset: [13, 20, 2], portraitOffset: [0.4, 20, -8], fixed: true },
     { offset: [7.6, 7.3, 9.3], anchor: 0.12 }, { offset: [-3.4, 5.8, 9.6] },
+  ],
+  motorway: [
+    { offset: [9.8, 4.0, -4.6], aimHeight: .6, trackRelative: true },
+    { offset: [-5.0, 4.7, 7.0], portraitOffset: [-7.5, 5.1, 3.2], trackRelative: true },
+    { offset: [-6.8, 7.6, -4.8], trackRelative: true },
+    { offset: [-6, 5.1, 5.2], trackRelative: true },
+    { offset: [-6.7, 6.2, 5.4], portraitOffset: [-7.6, 5.6, .9], trackRelative: true },
+    { offset: [-6.8, 7.6, 4.8], trackRelative: true },
+    { offset: [-6.2, 5.2, 5.4], trackRelative: true },
+    { offset: [-6.0, 5.2, -6.3], portraitOffset: [-7.6, 5.5, -2.2], trackRelative: true },
+    { offset: [-6.8, 7.6, -4.8], trackRelative: true },
+    { offset: [-6.3, 5.1, 5.7], trackRelative: true },
+    { offset: [-7.7, 6.1, 3.5], portraitOffset: [-7.5, 5.6, .9], trackRelative: true },
+    { offset: [-6.7, 4.8, -4.8], trackRelative: true },
   ],
   santa: [
     { offset: [9, 3.1, -5.5], aimHeight: .95, trackRelative: true },
@@ -133,6 +149,7 @@ const shots: Record<CourseId, Shot[]> = {
 const settings: Record<CourseId, { sky: string; fog: string; haze: number; preview: Offset; finishApproach?: number }> = {
   prism: { sky: '#dedfd6', fog: '#e5e5db', haze: 0.006, preview: [0.57, 0.83, -1.28] },
   frostline: { sky: '#b8d8e8', fog: '#cedfe7', haze: 0.004, preview: [-0.55, 1.05, 1.35] },
+  motorway: { sky: '#e4e8d9', fog: '#dbe1d4', haze: .0032, preview: [-13, 11, 14], finishApproach: 5.0 },
   santa: { sky: '#192d45', fog: '#748699', haze: .0022, preview: [58, 20, 14], finishApproach: 5.2 },
   timber: { sky: '#edd5b3', fog: '#e6d4bd', haze: 0.005, preview: [0.9, 0.95, 1.2] },
   wireworks: { sky: '#b4cbd0', fog: '#c4d0cc', haze: 0.004, preview: [0.9, 1.02, 1.22] },
@@ -429,6 +446,16 @@ export class RaceBroadcast {
     }
     this.gateRaised = false;
     this.marker.visible = false;
+    if (this.track.id === 'motorway') {
+      const street = this.track.sections[4];
+      const p = this.track.sample(street.start + 12);
+      const [along, up, side] = settings.motorway.preview;
+      this.focusGoal.set(p.x, p.y + .2, p.z);
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(along * p.tx + side * p.rx, up,
+        along * p.tz + side * p.rz).multiplyScalar(Math.max(1, .95 / this.camera.aspect)));
+      this.snap();
+      return;
+    }
     if (this.track.id === 'santa') {
       // Look down the two workshop straights with the village tree framed by its banked turn.
       const turn = this.track.sections[2];
@@ -531,7 +558,8 @@ export class RaceBroadcast {
   }
 
   setHeatSeed(seed: number) {
-    this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed) : 0;
+    this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed)
+      : this.track.id === 'motorway' ? motorwayCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
   podium() { this.mode = 'podium'; }
@@ -577,7 +605,7 @@ export class RaceBroadcast {
     if (this.track.id === 'crux' && this.mode === 'preview') {
       this.sun.target.position.copy(this.previewCenter);
       this.sun.position.set(-18, 38, -22).multiplyScalar(5).add(this.previewCenter);
-    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa') {
+    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway') {
       // Long courses span more than the studio shadow camera. Keep contact shadows on the racing pack.
       this.sun.target.position.copy(this.focus);
       this.sun.position.set(this.focus.x - 18, this.focus.y + 38, this.focus.z - 22);
@@ -618,7 +646,8 @@ export class RaceBroadcast {
     const station = gates?.find(g => g.cut && (g.phase === 'loading'
       || (g.phase === 'ready' && lead >= g.s - 4.5 && lead <= g.s + checkpointRack.seatOffset + 1)
       || (g.releasedAt !== null && elapsed - g.releasedAt < 1.1)));
-    const jump = this.track.id === 'crux' && cruxJumps.find(j => lead >= j.rampStart - 2 && lead <= j.catchEnd);
+    const jumps = this.track.id === 'crux' ? cruxJumps : this.track.id === 'motorway' ? motorwayJumps : undefined;
+    const jump = jumps?.find(j => lead >= j.rampStart - 2 && lead <= j.catchEnd);
     const board = this.track.id === 'crux' && cruxObstacleBoards.find(b => lead >= b.start - 2 && center <= b.end + 1.3);
     const split = this.track.id === 'spectral' && gates?.find(g => !g.cut && lead >= g.entryS - 9 && lead <= g.entryS + 4.8);
     const fanRiders = this.fanView && lead >= spectralFan.startS - 3 && lead <= spectralFan.endS + spectralFan.runoutLength
@@ -688,6 +717,15 @@ export class RaceBroadcast {
         this.focusGoal.lerp(midpoint, .38);
         featureFrame = [...pack.map(m => this.balls[m.id].position),
           new THREE.Vector3(lip.x, lip.y + .1, lip.z), new THREE.Vector3(receiver.x, receiver.y, receiver.z)];
+        if (this.track.id === 'motorway') {
+          const { point } = motorwayStuntVehicle(this.track, jump);
+          const side = Math.sign(lip.rz || 1) * (portrait ? 12 : 15);
+          const forward = portrait ? 9 : 7;
+          offset = [forward * lip.tx + side * lip.rx, portrait ? 8.5 : 6.4, forward * lip.tz + side * lip.rz];
+          const center = point(0, 0, 1.1);
+          this.focusGoal.lerp(center, .45);
+          featureFrame.push(point(-.98, -4.1, .28), point(.98, 4.1, .28), point(0, 0, 2.8));
+        }
       }
     } else if (board) {
       feature = board.id;
@@ -716,7 +754,7 @@ export class RaceBroadcast {
         offset = [-8.8 * line.tx + side * line.rx, 5.7, -8.8 * line.tz + side * line.rz];
       } else {
         feature = 'finish-line';
-        offset = this.track.id === 'spectral' ? [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz]
+        offset = this.track.id === 'spectral' || this.track.id === 'motorway' ? [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz]
           : [1.8 * line.tx, 5.5, 10.4];
       }
     } else {

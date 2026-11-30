@@ -1,6 +1,6 @@
 # Marble Run course roadmap
 
-All eleven courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
+All twelve courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
 On checkpoint courses, the Knockout HUD labels open checkpoints as timing splits and names the first elimination checkpoint for the starting field. With two marbles it shows “No eliminations.” Open checkpoints time the entrance. At an elimination checkpoint, marbles can pass each other until their noses cross the white CUT stripe at the narrow exit of the funnel. The crossing order determines the qualifying pads and the last marble goes to the pocket.
 
@@ -17,6 +17,7 @@ On the finish-line camera, a group within two marble diameters of the running le
 | Kepler Relay | Playable | Orbital communications station | Gravity dive and ballistic transfer from alloy to aurora glass | At least 60 seconds to first place |
 | Santa's Balls | Playable | Snow-covered Christmas village | Peppermint pinwheels and pop-up parcels between two banked hairpins | 60–120 seconds |
 | Afterglow FM | Playable | Midnight radio arena | Sliding crossfader pucks, a narrow bridge and a downhill sprint through a pair of crossfaders | 60–90 seconds in Endurance |
+| Matchbox Motorway | Playable | Die-cast car playset | Boosted stunt jumps and moving toy cars on an orange snap-together raceway | About two minutes |
 | Crux Mountain Masters | Playable | Indoor climbing competition | Four jumps, four obstacle boards, a double-apex return and knockout gates | At least two minutes to the first finish |
 | Spectral Relay | Playable | Neon induction arena | Vertical drop shaft, eight-pocket fan and a magnetic run into the banked final turns | At least two minutes to the first finish |
 
@@ -117,6 +118,16 @@ Two to six polished ornament marbles roll from rest down the steep pitch at the 
 **Cameras and acceptance.** Look back toward the shed at launch. Track the pinwheels and parcels from above the shoulder so the marbles and the openings stay visible. Follow the outside of both banked turns and hold the finish stripe for the last racers. Across 100 seeds at every field size, the leader must clear the shed within nine seconds of release, the first finisher must take at least 60 seconds and the last must cross within 120 seconds. At least 90% of heats at each field size must finish within 15 seconds of their winner. Verify that moving candy arms deflect marbles, rising parcels lift them, every section lets a pack restart from rest and replaying a seed reproduces the finish times.
 
 All 6,000 entrants finished across 1,500 heats on seeds 1–100, 1009–1108 and 2001–2100. The leader cleared the shed in 7.30 seconds on average. Individual finish times ranged from 69.12 to 83.29 seconds. Every heat finished within 12.53 seconds of its winner, including 1,491 heats within ten seconds. In six-marble fields the median gap from first to last was 5.74–5.83 seconds across the three seed sets. Every starting slot won at every field size in each set. The first 500 heats averaged 77.2 seconds to the last finisher.
+
+## Matchbox Motorway
+
+Two to six marbles leave the Blister Pack Grid on molded orange track. Blue clips join the track sections above a printed road mat. The first bank leads to Transporter Leap, where a twin-wheel booster accelerates marbles onto a curved ramp. They jump a loaded car transporter and land on a lower deck. Three motorized die-cast cars cross the next straight at different speeds. At each crossing, traffic lights turn amber as a car approaches the center of the track and red while it blocks the center line. Beyond Redline U-Turn, a second booster launches the field over the Route 64 double-decker bus. Customs Lane sweeps left and right on the way into Tire Wall Bend. Pit garages, petrol pumps and parking bays hold the rest of the toy collection.
+
+Service Plaza, Cross Traffic, Customs Lane and Pit Lane each have a checkpoint. In a full Knockout field, each station eliminates one marble. The last two qualifiers restart together and pass two more crossing cars on Bumper Run before the finish gantry. In Endurance, all four stations record splits for the full field. Each heat's seed sets the cars' phases. The visible car bodies and their collision shapes follow the same drive. “Axle Hop” pairs surf guitar with a combo-organ response. A spring motor sounds at launch and rack releases, rubber rollers whine as marbles enter the boosters, and a metallic knock marks contact with a car.
+
+**Cameras and acceptance.** Follow the pack off each ramp and through touchdown in landscape and portrait. Show the moving cars across the racing line, the qualifying pads at active cuts and the last two cars ahead of the finish. Check each boost from a standing start and let each moving car displace an isolated marble. Measure both jumps on every six-marble Endurance heat, including unsupported ascent, descent and contact with the catch deck. Run seeds 1–100 at every field size in both formats, keep the mean Endurance heat at each field size within 15 seconds of two minutes, and apply the final-pad win and finish-gap thresholds below.
+
+Across seeds 1–100, all 500 Endurance and 500 Knockout heats finished. Endurance averaged 117.2 seconds from release to the last marble across all five field sizes. Six-marble Knockout winners crossed in 117.33–136.83 seconds. All 1,200 observed six-marble Endurance jumps landed. Time in the air ranged from 2.70 to 2.83 seconds at Transporter Leap and 2.53 to 2.95 seconds at Double-Decker Gap. All five cars registered impacts during those races. The first qualifying pad won 49, 47, 48 and 44 of the 100 finals at starting field sizes three through six respectively. All 400 pairs finished more than a hundredth apart and showed distinct finish clocks.
 
 ## Adding courses to the game
 
