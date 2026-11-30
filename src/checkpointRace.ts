@@ -43,8 +43,11 @@ export function createCheckpointRace(track: CourseTrack, count: number,
     crossings.length = 0
     for (const marble of marbles) {
       const gate = gates[nextGate[marble.id]]
-      if (!gate || marble.cutAt || marble.stagingAt || Math.abs(marble.distance - gate.entryS) > 2 * track.radius) continue
-      const time = crossingTime(marble, gate.entryLine, track.radius, elapsed, dt)
+      if (!gate || marble.cutAt || marble.stagingAt) continue
+      // Open stations time the approach. At a cut, racers can pass all the way to the fork.
+      const s = gate.cut ? gate.s : gate.entryS
+      if (Math.abs(marble.distance - s) > 2 * track.radius) continue
+      const time = crossingTime(marble, gate.cut ? gate.line : gate.entryLine, track.radius, elapsed, dt)
       if (time === null) continue
       nextGate[marble.id]++
       crossings.push({ gate, id: marble.id, time })
@@ -59,18 +62,10 @@ export function createCheckpointRace(track: CourseTrack, count: number,
       if (slot < gate.field - 1) {
         marbles[id].stagingAt = gate.number
         marbles[id].rackSlot = slot
+      } else {
+        gate.divertedAt = time
+        marbles[id].cutAt = gate.number
       }
-    }
-    // A pass on the brake rollers can change arrival at the fork, but every
-    // qualifying place already belongs to the racer that earned it at entry.
-    for (const gate of gates) {
-      if (gate.phase !== 'loading' || gate.arrivals.length !== gate.field) continue
-      const last = marbles[gate.arrivals[gate.field - 1].id]
-      if (last.cutAt || Math.abs(last.distance - gate.s) > 2 * track.radius) continue
-      const time = crossingTime(last, gate.line, track.radius, elapsed, dt)
-      if (time === null) continue
-      gate.divertedAt = time
-      last.cutAt = gate.number
     }
   }
   return { gates, step }

@@ -2,7 +2,7 @@ import type { Section } from '../courseGeometry'
 import type { CourseId } from './catalog'
 import { checkpointRack } from './checkpointRack'
 
-/** The entry stripe is placed at a fraction of a named section, plus an optional offset.
+/** The funnel begins at a fraction of a named section, plus an optional offset.
  * The straight deck must accommodate the entire funnel, qualifying rack and launch belt. */
 type Entry = readonly [section: string, fraction: number, offset?: number]
 const entries: Partial<Record<CourseId, readonly Entry[]>> = {

@@ -18,20 +18,27 @@ function checkPhotoCut(track: CourseTrack) {
       marble.previousPosition = { x: x - tx * before, y, z: z - tz * before }
       marble.position = { x: x - tx * (before - .08), y, z: z - tz * (before - .08) }
     }
-    // Enter 5,4,3,2,1,0, then let 0 pass 1 inside the funnel and reach the fork first.
     for (const open of competition.gates) {
       if (open === gate) break
       for (const marble of race.marbles) cross(marble.id, open.entryS, .5)
       competition.step(race.marbles, .5, FIXED_DT)
+      assert.equal(open.arrivals.length, race.marbles.length)
       assert.ok(race.marbles.every(m => m.cutAt === undefined))
     }
-    for (const marble of race.marbles) cross(marble.id, gate.entryS, .8 - .1 * marble.id)
+    // 0 enters before 1. Neither has earned a place until they leave the funnel.
+    for (const marble of race.marbles) cross(marble.id, gate.entryS, marble.id === 1 ? .9 : .8 - .1 * marble.id)
     competition.step(race.marbles, 1, FIXED_DT)
-    assert.deepEqual(gate.arrivals.map(a => a.id), [5, 4, 3, 2, 1, 0])
-    assert.ok(race.marbles.every(m => m.cutAt === undefined))
-    cross(0, gate.s, .2)
-    cross(1, gate.s, .8)
+    assert.deepEqual(gate.arrivals, [])
+    assert.ok(race.marbles.every(m => m.stagingAt === undefined && m.cutAt === undefined))
+
+    for (let id = 2; id < 6; id++) cross(id, gate.s, .8 - .1 * id)
+    competition.step(race.marbles, 3, FIXED_DT)
+    assert.deepEqual(gate.arrivals.map(a => a.id), [5, 4, 3, 2])
+    // 1 passes 0 at the throat within one tick, despite being iterated second.
+    cross(0, gate.s, .8)
+    cross(1, gate.s, .2)
     competition.step(race.marbles, 4, FIXED_DT)
+    assert.deepEqual(gate.arrivals.map(a => a.id), [5, 4, 3, 2, 1, 0])
     assert.deepEqual(race.marbles.filter(m => m.cutAt !== undefined).map(m => m.id), [0])
     assert.equal(race.marbles[1].rackSlot, 4)
   } finally {
@@ -67,50 +74,41 @@ function checkLoadingRacks(track: CourseTrack, race: RaceSimulation) {
   }
 }
 
-/** Observe each nose at the painted entrance and mechanical throat, independently of the judge. */
-function watchEntranceOrder(track: CourseTrack, race: RaceSimulation) {
-  const records = race.competition!.gates.filter(g => g.cut).map(gate => ({
-    gate, s: gate.s - checkpointRack.funnelLength, stripe: track.sample(gate.s - checkpointRack.funnelLength),
-    times: new Map<number, number>(), through: new Set<number>(),
-  }))
-  let index = 0
+/** Measure each marble's first nose crossing at the funnel exit (cut) or entrance (open split). */
+function watchCheckpointOrder(track: CourseTrack, race: RaceSimulation) {
+  const records = race.competition!.gates.map(gate => {
+    const s = gate.cut ? gate.entryS + checkpointRack.funnelLength : gate.entryS
+    return { gate, s, stripe: track.sample(s), times: new Map<number, number>() }
+  })
+  const next = race.marbles.map(() => 0)
   return {
     observe() {
-      const record = records[index]
-      if (!record) return
-      const { gate, s, stripe, times, through } = record
       for (const marble of race.marbles) {
-        const entrance = !times.has(marble.id) && Math.abs(marble.distance - s) < 2 * track.radius
-        const throat = !through.has(marble.id) && Math.abs(marble.distance - gate.s) < 2 * track.radius
-        if (!entrance && !throat) continue
-        const line = entrance ? stripe : gate.line
-        const depth = (p: typeof marble.position) => (p.x - line.x) * line.tx + (p.z - line.z) * line.tz + track.radius
+        const record = records[next[marble.id]]
+        if (!record || Math.abs(marble.distance - record.s) > 2 * track.radius) continue
+        const { gate, stripe, times } = record
+        const depth = (p: typeof marble.position) => (p.x - stripe.x) * stripe.tx + (p.z - stripe.z) * stripe.tz + track.radius
         const before = depth(marble.previousPosition), after = depth(marble.position)
         if (before > 0 || after < 0 || after <= before) continue
         const fraction = -before / (after - before)
-        if (entrance) {
-          times.set(marble.id, race.elapsed - FIXED_DT * (1 - fraction))
-        } else {
-          const lateral = (p: typeof marble.position) => (p.x - line.x) * line.rx + (p.z - line.z) * line.rz
+        if (gate.cut) {
+          const lateral = (p: typeof marble.position) => (p.x - stripe.x) * stripe.rx + (p.z - stripe.z) * stripe.rz
           const from = lateral(marble.previousPosition)
           const atThroat = from + fraction * (lateral(marble.position) - from)
           assert.ok(Math.abs(atThroat) <= checkpointRack.throatHalfWidth,
             `${track.id} seed ${race.seed}, CP ${gate.number}: marble ${marble.id} crossed outside the throat at ${atThroat}.`)
-          through.add(marble.id)
         }
-      }
-      if (gate.releasedAt !== null) {
-        assert.equal(gate.seated.length, gate.field - 1)
-        assert.equal(through.size, gate.field)
-        index++
+        times.set(marble.id, race.elapsed - FIXED_DT * (1 - fraction))
+        next[marble.id]++
       }
     },
     verify() {
-      assert.equal(index, records.length)
       for (const { gate, times } of records) {
-        const ids = [...times].sort((a, b) => a[1] - b[1] || a[0] - b[0]).map(([id]) => id)
-        assert.deepEqual(gate.arrivals.map(a => a.id), ids)
-        assert.equal(race.marbles[ids.at(-1)!].cutAt, gate.number)
+        assert.equal(times.size, gate.field)
+        const observed = [...times].sort((a, b) => a[1] - b[1] || a[0] - b[0])
+        assert.deepEqual(gate.arrivals.map(a => a.id), observed.map(([id]) => id))
+        for (const { id, time } of gate.arrivals) assert.ok(Math.abs(time - times.get(id)!) < 1e-10)
+        if (gate.cut) assert.equal(race.marbles[observed.at(-1)![0]].cutAt, gate.number)
       }
     },
   }
@@ -158,11 +156,11 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
   for (const seed of track.id === 'crux' ? [295, 375] : []) {
     const race = new RaceSimulation(track, 6, seed, 'knockout')
     try {
-      const entrances = watchEntranceOrder(track, race)
+      const crossings = watchCheckpointOrder(track, race)
       race.release()
       while (!race.failure && !race.finished && race.competition!.gates[0].pocketAt === null) {
         race.step()
-        entrances.observe()
+        crossings.observe()
       }
       assert.ok(race.competition!.gates[0].pocketAt !== null, `CP1 must load the six-marble grid at seed ${seed}.`)
     } finally {
@@ -181,14 +179,14 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
       const race = new RaceSimulation(track, count, seed, 'knockout')
       try {
         const lastGate = race.competition!.gates.at(-1)!
-        const entrances = watchEntranceOrder(track, race)
+        const crossings = watchCheckpointOrder(track, race)
         const checkPocket = watchSidePockets(track, race)
         const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined
         const faderHits = track.id === 'afterglow' && lastGate.cut ? new Set<number>() : undefined
         race.release()
         while (!race.finished && !race.failure) {
           race.step()
-          entrances.observe()
+          crossings.observe()
           fan?.observe()
           checkPocket()
           // The crossfaders are the only moving obstacles downstream of the final rack.
@@ -201,7 +199,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
           if (seed === firstSeed || lastGate.releasedAt === race.elapsed) checkLoadingRacks(track, race)
         }
         assert.ok(race.finished, `${track.id} knockout with ${count} racers, seed ${seed}: ${race.failure}`)
-        entrances.verify()
+        crossings.verify()
         if (fan) fanCrossings += fan.verify()
         const order = [...race.marbles].sort(compareRacePosition)
         const cuts = Math.min(count - 2, race.competition!.gates.length)
@@ -231,7 +229,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
             const last = gate.arrivals.at(-1)!
             assert.equal(gate.phase, 'released')
             assert.ok(gate.releasedAt !== null && gate.releasedAt > last.time)
-            assert.ok(gate.divertedAt !== null && gate.divertedAt > last.time)
+            assert.equal(gate.divertedAt, last.time)
             assert.ok(gate.pocketAt !== null && gate.pocketAt >= gate.divertedAt)
             assert.ok(gate.pocketAt !== null && gate.releasedAt >= gate.pocketAt + checkpointRack.releaseDelay)
             assert.deepEqual(new Set(gate.seated), new Set(gate.arrivals.slice(0, -1).map(a => a.id)))
