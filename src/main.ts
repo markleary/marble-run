@@ -109,8 +109,8 @@ function announceProblem(message: string) {
 }
 
 async function boot() {
-  const [{ buildTrack }, { RaceBroadcast }, { RaceSimulation, initPhysics, FIXED_DT }] = await Promise.all([
-    import('./track'), import('./broadcast'), import('./simulation')
+  const [{ buildTrack }, { RaceBroadcast }, { RaceSimulation, initPhysics, FIXED_DT }, { motorwayBoosts }] = await Promise.all([
+    import('./track'), import('./broadcast'), import('./simulation'), import('./courses/motorway')
   ]);
   let track = buildTrack(selectedCourse);
   let photoFinish: { racers: number[]; startedAt: number } | undefined;
@@ -189,7 +189,7 @@ async function boot() {
       const after = Math.ceil(countdownRemaining);
       if (countdownRemaining <= 0) {
         racingState = 'race'; heat.release(); ui.showRace(); broadcast!.race();
-        sound.play('gate');
+        sound.play(track.id === 'motorway' ? 'motorway-launch' : 'gate');
       } else if (before !== after) ui.showCountdown(after);
       broadcast!.update(heat.marbles, 1, dt, 0, heat.competition?.gates);
       return;
@@ -198,7 +198,13 @@ async function boot() {
       accumulator += dt * (photoFinish ? PHOTO_FINISH_RATE : 1);
       while (accumulator >= FIXED_DT && !heat.finished && !heat.failure) {
         const impacts = heat.step();
-        for (const impact of impacts) sound.play('contact', Math.max(0.14, impact.strength * 0.7));
+        for (const impact of impacts) {
+          sound.play(impact.motorwayCar ? 'motorway-bump' : 'contact', Math.max(0.14, impact.strength * 0.7));
+        }
+        if (track.id === 'motorway' && heat.marbles.some(marble => marble.cutAt === undefined
+          && motorwayBoosts.some(boost => marble.previousDistance < boost.start && marble.distance >= boost.start))) {
+          sound.play('motorway-boost', 0.64);
+        }
         accumulator -= FIXED_DT;
       }
       // Show the entire crossing even when the contenders are the last racers.
@@ -210,7 +216,7 @@ async function boot() {
       const finishedCount = heat.marbles.filter(marble => marble.finishTime !== null).length;
       if (heat.competition) {
         const releases = heat.competition.gates.filter(gate => gate.releasedAt !== null).length;
-        if (releases > lastGateReleases) sound.play('gate', 0.7);
+        if (releases > lastGateReleases) sound.play(track.id === 'motorway' ? 'motorway-launch' : 'gate', 0.7);
         lastGateReleases = releases;
       }
       if (finishedCount > lastFinishCount) {
@@ -230,7 +236,8 @@ async function boot() {
         const surfaces = { lacquer: 0, wood: 0, ice: 0, wire: 0, glass: 0, alloy: 0 };
         let rolling = 0, speed = 0;
         for (const marble of active) {
-          const surface = heat.rollingSurface(marble, track.id === 'kepler' || track.id === 'crux' ? 'support' : 'any');
+          const surface = heat.rollingSurface(marble,
+            track.id === 'kepler' || track.id === 'crux' || track.id === 'motorway' ? 'support' : 'any');
           if (surface) { surfaces[surface]++; speed += marble.speed; rolling++; }
         }
         if (rolling) {

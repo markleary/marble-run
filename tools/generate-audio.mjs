@@ -22,6 +22,9 @@ const clips = [
   ['bell', 1.7, false, 'Single light tap on a small brass counter bell at a tabletop marble race. A sweet clear high ding with a short natural decay.'],
   ['slow-motion-enter', 0.7, false, 'One quiet pass of a soft felt brush across a velvet-covered tabletop. A small, close airy shuff with fine cloth texture, a feathered onset and a gentle taper to silence. Dry, unpitched studio foley. No scrape, tap, motor, pitch sweep, reverb, music or voice.'],
   ['slow-motion-exit', 0.65, false, 'A single miniature glass flywheel spinning back up to full speed. A short close airy whirr sweeps upward in pitch with a tight clean cutoff, like a tiny race broadcast snapping back into real time. Immediate onset, light and crisp. No bell, impact, music, or speech.'],
+  ['motorway-launch', 1.4, false, 'Close tabletop foley of one vintage die-cast pull-back toy car being released. Immediate double metallic pawl click, the little spring motor zips forward, fine rubber tires skitter down a hard plastic roadway and recede. Delicate, quick and mechanical, toy scale, isolated on silence. No music, speech or full-sized engine.'],
+  ['motorway-boost', 1.0, false, 'Close-miked foley of a pair of small powered rubber booster wheels on a plastic toy racing set, heard as a tiny die-cast car shoots between them. Short electric motor whine dips under load, surges up in pitch and whizzes away. A single energetic miniature mechanical pass, dry, isolated, no music or speech.'],
+  ['motorway-bump', 0.55, false, 'One small hard glass marble knocking the hollow painted zinc side panel of a die-cast toy car on a plastic tabletop raceway. A compact metallic tonk with an immediate short loose-axle rattle. Close dry perspective, audible tiny body resonance, one hit, no reverb, shattering, music or speech.'],
 ];
 await mkdir(directory, { recursive: true });
 for (const [name, duration, loop, prompt] of scoreOnly ? [] : clips) {
@@ -50,6 +53,7 @@ const scores = [
   ['crux', cruxScore.bpm, cruxScore.brief, cruxScore.bars],
   ['spectral', 124, 'An original instrumental called Chromatic Slipstream for Spectral Relay, a marble race inside a dark neon velodrome. Electro breaks in F minor, 4/4. The hook is a four-note descending glassy FM pluck, passed left to right over a syncopated sub bass and tight, dry drum-machine breaks. Shape four sixteen-bar sections: start with the plunging pluck and bass in unison, bring in a clipped chord answer from the opposite side, stretch that answer into luminous harmonies above half-time drums, then return to the full-speed opening groove with the hook in octaves. Keep bass centered, the backbeat soft, and the mix lean enough to hear the marbles.', 64],
   ['afterglow', 128, 'Afterglow FM, a rainbow marble race above a city after dark. Original late-night electro instrumental titled Dial Tone at Midnight. A two-note FM synth call in F minor gets a syncopated response from a rubbery octave bass. Tight drum-machine kick, soft gated handclaps, clipped offbeat chord stabs and a glassy lead with short stereo echoes. Across five eight-bar phrases introduce the hook, trade it between left and right, lift it an octave over sustained chords, strip back to the bass response, then bring the full hook home. Keep a playful driving four-on-the-floor pulse with room for the sound of glass marbles.', 40],
+  ['motorway', 136, 'An original early-sixties instrumental racing single titled Axle Hop at the miniature die-cast motorway. A tight four-piece garage and surf combo in E major: clipped, palm-muted low electric guitar and a melodic picked bass push the straight eighths. A clean twang guitar bends a short rising three-note call; a compact combo organ gives a bright syncopated answer. Four sixteen-bar choruses: introduce the call over a dry pocket backbeat, hand it to the organ over walking bass, visit the relative minor with tremolo guitar chords, then reunite both parts for a playful checkered-flag reprise. Tape-warm, nimble, buoyant and clear, leave sonic space for the toy motor and bodywork to be heard.', 64],
 ];
 // Compare short windows of the original recording to find a matching pair of bar lines.
 // Moving the exit a little allows for an imperfect generated tempo.
@@ -149,7 +153,8 @@ for (const [id, bpm, brief, loopBars = 8] of scores) {
         '-filter_complex', '[0:a][1:a]amix=inputs=2:duration=first:normalize=0', '-c:a', 'pcm_f32le', mix]);
       masterLoop(id, ['-i', mix], mastered, santaTitle);
     } else {
-      masterLoop(id, ['-i', loop], mastered, id === 'crux' ? cruxScore.title : undefined);
+      const title = id === 'crux' ? cruxScore.title : id === 'motorway' ? 'Axle Hop' : undefined;
+      masterLoop(id, ['-i', loop], mastered, title);
     }
     await rename(mastered, output);
     console.log('Generated music-' + id + ' (' + (end - start).toFixed(2) + ' s)');

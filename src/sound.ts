@@ -1,8 +1,9 @@
 import type { CourseId } from './courses/catalog';
 
-const clips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell',
+const sharedClips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell',
   'slow-motion-enter', 'slow-motion-exit'] as const;
-type Clip = typeof clips[number];
+const motorwayClips = ['motorway-launch', 'motorway-boost', 'motorway-bump'] as const;
+type Clip = typeof sharedClips[number] | typeof motorwayClips[number];
 type RollClip = Extract<Clip, `roll-${string}`>;
 type Cue = Exclude<Clip, RollClip>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode }
@@ -13,6 +14,8 @@ const MUSIC_GAIN = 0.1125;
 const MASTER_GAIN = 0.72;
 // The felt brush is quiet at the source. Keep both transitions below the finish bell.
 const cueTrim: Partial<Record<Cue, number>> = { 'slow-motion-enter': 2.9, 'slow-motion-exit': 1.4 };
+// A close pack should sound like one pass through the rollers, with distinct later arrivals.
+const cueCooldown: Partial<Record<Cue, number>> = { contact: 0.18, 'motorway-bump': 0.22, 'motorway-boost': 0.85 };
 // Match quieter recordings of wood, ice and wire to the lacquer bed.
 const rollingSurfaces: { clip: RollClip; trim: number }[] = [
   { clip: 'roll-lacquer', trim: 1 },
@@ -25,10 +28,11 @@ export class RaceSound {
   private context?: AudioContext;
   private output?: GainNode;
   private buffers = new Map<Clip, AudioBuffer>();
+  private loadingClips = new Set<Clip>();
   private rollingLoops = new Map<RollClip, Loop>();
   private enabled = true;
   private paused = false;
-  private lastContact = -1;
+  private lastCue = new Map<Cue, number>();
   private course?: CourseId;
   private music?: Loop;
   private musicLoad?: { course: CourseId; buffer: Promise<AudioBuffer> };
@@ -41,6 +45,15 @@ export class RaceSound {
     return context.decodeAudioData(await response.arrayBuffer());
   }
 
+  private loadClips(clips: readonly Clip[], context: AudioContext) {
+    for (const clip of clips) {
+      if (this.buffers.has(clip) || this.loadingClips.has(clip)) continue;
+      this.loadingClips.add(clip);
+      void this.load(clip, context).then(buffer => this.buffers.set(clip, buffer))
+        .catch(() => {}).finally(() => this.loadingClips.delete(clip));
+    }
+  }
+
   unlock() {
     if (!this.enabled) return;
     if (!this.context) {
@@ -50,9 +63,7 @@ export class RaceSound {
         this.output = context.createGain();
         this.output.gain.value = MASTER_GAIN;
         this.output.connect(context.destination);
-        for (const clip of clips) {
-          void this.load(clip, context).then(buffer => this.buffers.set(clip, buffer)).catch(() => {});
-        }
+        this.loadClips(sharedClips, context);
         void this.syncMusic();
       } catch { return; }
     }
@@ -117,6 +128,7 @@ export class RaceSound {
   private async syncMusic() {
     const { context, output, course } = this;
     if (!course || !context || !output || !this.enabled || this.paused || this.music) return;
+    if (course === 'motorway') this.loadClips(motorwayClips, context);
     const request = ++this.musicRequest;
     if (this.musicLoad?.course !== course) {
       // Retain just the selected score's decoded audio for instant rematches.
@@ -146,9 +158,10 @@ export class RaceSound {
     const context = this.context;
     const buffer = this.buffers.get(clip);
     if (!this.enabled || this.paused || !context || !buffer || !this.output) return;
-    if (clip === 'contact') {
-      if (context.currentTime - this.lastContact < 0.18) return;
-      this.lastContact = context.currentTime;
+    const cooldown = cueCooldown[clip];
+    if (cooldown) {
+      if (context.currentTime - (this.lastCue.get(clip) ?? -Infinity) < cooldown) return;
+      this.lastCue.set(clip, context.currentTime);
     }
     if (this.music) {
       const level = this.music.gain.gain;

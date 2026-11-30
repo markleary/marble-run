@@ -8,7 +8,7 @@ Use the fullscreen button in the top-right corner to expand the game or return t
 
 On a phone, rotate between portrait and landscape at any point. Tap the chevron beside the race clock to expand the full running order. Switching apps pauses the race and audio until you return.
 
-To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all eleven tracks and their soundtracks work offline.
+To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all twelve tracks and their soundtracks work offline.
 
 | Track | Race highlights | Soundtrack |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 | Kepler Relay | A solar-array station, a steep gravity dive and an open-space jump into a banked glass half-pipe | “Signal Return,” an analog sequencer, string-synth pads and a gliding lead |
 | Santa's Balls | A steep sleigh ramp feeds workshop conveyors with sweeping peppermint pinwheels and pop-up parcels. An icy sleigh run leads to North Pole Post | “Special Delivery” opens with “Deck the Halls” on music box, backed by celesta, bass clarinet, pizzicato strings and sleigh bells |
 | Afterglow FM | A neon ribbon with a 270° bank, a narrow bridge beneath the upper deck and two moving crossfaders on the final sprint | “Dial Tone at Midnight,” a late-night electro instrumental with a two-note FM synth hook |
+| Matchbox Motorway | Marbles hit twin-wheel boosters, jump two open gaps and dodge five moving die-cast cars between four knockout stations on orange plastic track | “Axle Hop,” a surf-guitar and combo-organ instrumental, with exclusive spring-motor, roller and die-cast collision effects |
 | Crux Mountain Masters | A two-minute-plus climbing gym race with four gap jumps, bumper and blade slaloms, a double-apex turnaround and knockout gates | “Contour Line,” melodic electronic house with a rolling bass line and a rising synth hook |
 | Spectral Relay | A vertical drop onto a banked approach, an eight-blade fan that catches marbles and spins them to the far exit, five timed checkpoints, and a magnetic sprint into two opposing banks | “Chromatic Slipstream,” an ElevenLabs electro-breaks instrumental with a descending glass-synth hook |
 
@@ -28,7 +29,7 @@ Each track has its own instrumental loop. The music sits underneath the rolling 
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
-On Crux Mountain Masters, Spectral Relay and Afterglow FM, choose **Knockout** to race for a spot behind each release bar. Marbles can pass each other all the way to the white **CUT** stripe at the narrow exit of the funnel. The checkpoint times each marble’s nose at the stripe. Red rollers steer the last marble into the side pocket. The bar releases the qualifiers together once the pocket catches that marble and every qualifier reaches a pad. Smaller fields start the cuts later so two finalists race to the finish. Open gates record a split at the **ENTRY** stripe. Choose **Endurance** to keep every gate open. In the results, open **Checkpoint splits** and select a gate to see its passing order and times.
+On Crux Mountain Masters, Spectral Relay, Afterglow FM and Matchbox Motorway, choose **Knockout** to race for a spot behind each release bar. Marbles can pass each other all the way to the white **CUT** stripe at the narrow exit of the funnel. The checkpoint times each marble’s nose at the stripe. Red rollers steer the last marble into the side pocket. The bar releases the qualifiers together once the pocket catches that marble and every qualifier reaches a pad. Smaller fields start the cuts later so two finalists race to the finish. Open gates record a split at the **ENTRY** stripe. Choose **Endurance** to keep every gate open. In the results, open **Checkpoint splits** and select a gate to see its passing order and times.
 
 Choose **Race again** to keep the field and draw a fresh starting grid. The results show finish times, gaps, checkpoint eliminations and points. First place earns 3 points, second earns 2 and third earns 1. **Standings** keeps total points and wins across all tracks for each name and color in this browser. Earlier releases saved only the winner of each race, so each recorded win carries forward as 3 points.
 

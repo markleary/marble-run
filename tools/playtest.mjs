@@ -6,6 +6,7 @@ import { preview } from 'vite';
 import { tsImport } from 'tsx/esm/api';
 import orreryLayout from '../src/courses/orrery-layout.json' with { type: 'json' };
 import keplerLayout from '../src/courses/kepler-layout.json' with { type: 'json' };
+import motorwayLayout from '../src/courses/motorway-layout.json' with { type: 'json' };
 import cruxLayout from '../src/courses/crux-layout.json' with { type: 'json' };
 import spectralLayout from '../src/courses/spectral-layout.json' with { type: 'json' };
 import { cruxScore } from './crux-score.mjs';
@@ -111,7 +112,7 @@ async function landmarkTimes(id, seed, sections, format = 'endurance') {
     return [name, (section.start + section.end) / 2];
   });
   const jump = id === 'orrery' ? orreryLayout.jumps[0] : id === 'kepler' ? keplerLayout.jump
-    : id === 'crux' ? cruxLayout.jumps[0] : undefined;
+    : id === 'crux' ? cruxLayout.jumps[0] : id === 'motorway' ? motorwayLayout.jumps[0] : undefined;
   if (jump) {
     const { takeoff, landing } = jump;
     marks.push(['Airborne', (takeoff + landing) / 2]);
@@ -127,6 +128,14 @@ async function landmarkTimes(id, seed, sections, format = 'endurance') {
     marks.sort((a, b) => a[1] - b[1]);
     heat.release();
     const featureShots = {};
+    if (id === 'motorway') {
+      for (const name of ['Cross Traffic', 'Bumper Run']) {
+        const section = track.sections.find(section => section.name === name);
+        // Center the shot on the cars, upstream of the section's checkpoint or exit.
+        const firstCar = motorwayLayout.cars.find(car => car.s >= section.start && car.s < section.end);
+        featureShots[name] = () => heat.marbles.some(marble => marble.distance >= firstCar.s - track.radius);
+      }
+    }
     if (id === 'santa') {
       const { santaMachines, santaCue, pinwheel, pinwheelLift } = await tsImport('../src/courses/santaObstacles.ts', import.meta.url);
       const { wheels } = santaMachines(track), cue = santaCue(seed);
@@ -187,7 +196,7 @@ async function assertSetup(size) {
 }
 
 async function verifyResults(track, count, marked, format = 'endurance') {
-  const longHeat = track === 'Crux Mountain Masters' || track === 'Spectral Relay';
+  const longHeat = track in checkpointTracks;
   await page.waitForSelector('body[data-view="results"], body[data-view="failure"]', { timeout: longHeat ? 300000 : 150000, state: 'attached' });
   const failure = await page.locator('.failure-message').allTextContents();
   if (failure.length) assert.fail(track + ' heat failed at seed ' + await page.evaluate(() => window.playtestGridSeed) + ': ' + failure.join(' '));
@@ -299,13 +308,14 @@ try {
       }
       return values;
     };
-    // Follow the two cue files through decoding so the test counts actual playback.
+    // Follow cue files through decoding to verify actual playback.
+    window.playtestMotorwayCues = new Set();
     const cueNames = new WeakMap();
     const read = Response.prototype.arrayBuffer;
     Response.prototype.arrayBuffer = async function () {
       const bytes = await read.call(this);
-      const match = this.url.match(/\/audio\/slow-motion-(enter|exit)\.mp3$/);
-      if (match) cueNames.set(bytes, match[1]);
+      const match = this.url.match(/\/audio\/(?:slow-motion-(enter|exit)|(motorway-(?:launch|boost|bump)))\.mp3$/);
+      if (match) cueNames.set(bytes, match[1] ?? match[2]);
       return bytes;
     };
     const decode = AudioContext.prototype.decodeAudioData;
@@ -318,7 +328,8 @@ try {
     AudioBufferSourceNode.prototype.start = function (...args) {
       start.apply(this, args);
       const cue = cueNames.get(this.buffer);
-      if (cue) window.playtestFinish?.cues.push(cue);
+      if (cue?.startsWith('motorway-')) window.playtestMotorwayCues.add(cue);
+      else if (cue) window.playtestFinish?.cues.push(cue);
       // Music is the only looping buffer longer than the four-second rolling sounds.
       if (this.loop && this.buffer?.duration > 10) {
         window.playtestMusicSeconds = this.buffer.duration;
@@ -388,7 +399,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.start-button')?.disabled === false, undefined, { timeout: 90000 });
   const byTime = Object.values(courses).sort((a, b) => a.averageSeconds - b.averageSeconds).map(course => course.title);
   const checkpoints = byTime.filter(name => name in checkpointTracks);
-  for (const [title, count] of [['Afterglow FM', 4], ['Crux Mountain Masters', 4], ['Spectral Relay', 5]]) {
+  for (const [title, count] of [['Afterglow FM', 4], ['Matchbox Motorway', 4], ['Crux Mountain Masters', 4], ['Spectral Relay', 5]]) {
     assert.equal(checkpointTracks[title], count);
   }
   assert.deepEqual(await page.locator('.track-picker [data-course]').allTextContents(),
@@ -578,7 +589,7 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25 };
+  const seeds = { orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23 };
   const orrery = await landmarkTimes('orrery', seeds.orrery, ['Escapement Gallery', 'Ecliptic Underpass']);
   const tideglass = await landmarkTimes('tideglass', seeds.tideglass, ['Standing Wave Gallery', 'Twin Frond Sluice']);
   const kepler = await landmarkTimes('kepler', seeds.kepler, ['Solar Array Esses', 'Gravity Dive', 'Aurora Catch', 'Orbital Return']);
@@ -586,8 +597,9 @@ try {
   const spectral = await landmarkTimes('spectral', seeds.spectral, ['Halo Carousel', 'Induction Gallery', 'Polarity Inverter']);
   const afterglow = await landmarkTimes('afterglow', seeds.afterglow, ['Crossfader Alley', 'Carrier Spiral', 'Mono Bridge', 'Sideband Turn']);
   const santa = await landmarkTimes('santa', seeds.santa, ['Peppermint Pinwheels', 'Tannenbaum Turn', 'Pop-Up Parcel Works', 'North Pole Post']);
+  const motorway = await landmarkTimes('motorway', seeds.motorway, ['Cross Traffic', 'Bumper Run']);
   const jumpShots = {};
-  for (const [id, time] of [['orrery', orrery.Airborne], ['kepler', kepler.Airborne], ['crux', crux.Airborne]]) {
+  for (const [id, time] of [['orrery', orrery.Airborne], ['kepler', kepler.Airborne], ['crux', crux.Airborne], ['motorway', motorway.Airborne]]) {
     jumpShots[id] = clock(time - .04);
   }
   for (const [title, id, shots] of [
@@ -618,6 +630,11 @@ try {
       [clock(crux.Release), 'gate-release'],
     ].sort(([a], [b]) => clockSeconds(a) - clockSeconds(b))],
     ['Spectral Relay', 'spectral', Object.entries(spectral).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
+    ['Matchbox Motorway', 'motorway', [
+      [jumpShots.motorway, 'stunt-jump'],
+      [clock(motorway['Cross Traffic']), 'cross-traffic'],
+      [clock(motorway['Bumper Run']), 'bumper-run'],
+    ]],
     ['Afterglow FM', 'afterglow', [
       ['0:03.00', 'launch'],
       [clock(afterglow['Crossfader Alley']), 'crossfaders'],
@@ -678,7 +695,7 @@ try {
       await page.evaluate(() => { delete window.playtestActionShot; });
     }
     for (const [time, shot] of shots) {
-      const freeze = id === 'spectral' || time === jumpShots[id]
+      const freeze = id === 'spectral' || id === 'motorway' || time === jumpShots[id]
         || ['peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
       if (freeze) {
         const approach = clock(Math.max(0, clockSeconds(time) - 1));
@@ -726,6 +743,9 @@ try {
       assert.ok(master.equals((await featuredMusicBytes.get(id)) ?? Buffer.alloc(0)), title + ' must play its released recording.');
     }
     await verifyResults(title, 6, 5, format);
+    const carCues = await page.evaluate(() => [...window.playtestMotorwayCues].sort());
+    assert.deepEqual(carCues, id === 'motorway' ? ['motorway-boost', 'motorway-bump', 'motorway-launch'] : [],
+      title + ' car effects');
     await capture(id + '-results');
     await page.getByRole('button', { name: 'Race again' }).click();
     await verifyResults(title, 6, 5, format);
@@ -761,7 +781,7 @@ try {
       await page.getByRole('button', { name: 'Change setup' }).click();
     }
   }
-  assert.equal(await tally(), 24);
+  assert.equal(await tally(), 27);
   assert.deepEqual([...loadedMusic].sort(), Object.keys(courses).sort());
   await page.reload();
   await fieldButton(6).click();
@@ -777,7 +797,7 @@ try {
   await capture('standings');
   await page.getByRole('button', { name: 'Close standings' }).click();
   assert.deepEqual(issues, []);
-  console.log('Passed eleven courses, eleven soundtracks, named entrants, restart, twenty-four timed heats and cumulative podium scoring:', game);
+  console.log('Passed twelve courses, twelve soundtracks, named entrants, restart, twenty-seven timed heats and cumulative podium scoring:', game);
 } finally {
   await browser.close();
   if (server) await new Promise(resolve => server.httpServer.close(resolve));

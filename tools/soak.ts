@@ -7,6 +7,8 @@ import wireworksLayout from '../src/courses/wireworks-layout.json';
 import { checkKeplerReceiver, measureKeplerTransfer } from './check-kepler';
 import { checkWireworksContacts } from './check-wireworks';
 import { checkPrismBanks } from './check-prism';
+import { checkMotorway } from './check-motorway';
+import { motorwayCars, motorwayJumps } from '../src/courses/motorway';
 import { checkAfterglow } from './check-afterglow';
 import { checkSantaObstacles } from './check-santa';
 import { checkCheckpointKnockouts } from './check-checkpoints';
@@ -15,7 +17,7 @@ import { cruxJumps } from '../src/courses/crux';
 import { checkSpectralMechanics, watchSpectralFan } from './check-spectral';
 import { orreryJumps } from '../src/courses/orreryJumps';
 import { checkOrreryCrossing } from './check-orrery';
-import { checkCourseJumps } from './check-jumps';
+import { checkCourseJumps, watchCourseJumps } from './check-jumps';
 import { FIXED_DT, initPhysics, RaceSimulation } from '../src/simulation';
 import type { MarbleState } from '../src/simulation';
 
@@ -93,6 +95,8 @@ function exerciseField(track: CourseTrack, count: number) {
   const branchStarts = [0, 0], branchWins = [0, 0];
   const forkExit = track.id === 'wireworks' ? track.sample(wireworksLayout.forkEnd) : undefined;
   const mixed = { branches: ['slateLower', 'aquaUpper'], heats: 0, mergeLeads: [0, 0], wins: [0, 0] };
+  const motorwayFlights = track.id === 'motorway' && count === track.laneCount ? motorwayJumps.map(() => [] as number[]) : undefined;
+  const carHits = motorwayFlights ? motorwayCars.map(() => 0) : undefined;
   let fanCrossings = 0;
   let replayFinishTimes: (number | null)[] | undefined;
 
@@ -112,11 +116,20 @@ function exerciseField(track: CourseTrack, count: number) {
       let mergeLeader: number | undefined;
       const transfer = track.id === 'kepler' ? measureKeplerTransfer(race) : undefined;
       const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined;
+      const jumps = motorwayFlights ? watchCourseJumps(track, race, motorwayJumps) : undefined;
       const speedBefore = Array<number>(count).fill(0);
       let firstShedExit: number | undefined;
       let held = 0;
       while (!race.finished && !race.failure) {
-        race.step();
+        const impacts = race.step();
+        jumps?.observe();
+        if (carHits) for (const impact of impacts) {
+          if (!impact.motorwayCar) continue;
+          const s = race.marbles[impact.id].distance;
+          const car = motorwayCars.findIndex(car => Math.abs(car.s - s) <= car.width / 2 + track.radius + .1);
+          assert.ok(car >= 0, 'Die-cast impact occurred away from a car at ' + s);
+          carHits[car]++;
+        }
         if (shedExit !== undefined && firstShedExit === undefined && race.marbles.some(m => m.distance >= shedExit)) {
           firstShedExit = race.elapsed;
         }
@@ -145,6 +158,7 @@ function exerciseField(track: CourseTrack, count: number) {
         }));
       } else {
         if (fan) fanCrossings += fan.verify();
+        if (jumps && motorwayFlights) jumps.seconds().forEach((times, i) => motorwayFlights[i].push(...times));
         const finishers = [...race.marbles].sort((a, b) => a.finishTime! - b.finishTime!);
         for (const marble of finishers) {
           assert.ok(Number.isFinite(marble.finishTime) && marble.finishTime! > 0 && marble.finishTime! <= race.elapsed);
@@ -218,6 +232,11 @@ function exerciseField(track: CourseTrack, count: number) {
       race.dispose();
     }
   }
+  const meanSeconds = durations.length ? durations.reduce((sum, seconds) => sum + seconds, 0) / durations.length : null;
+  if (track.id === 'motorway' && repetitions >= 100) {
+    assert.ok(meanSeconds !== null && meanSeconds >= 105 && meanSeconds <= 135,
+      `Motorway with ${count} marbles averaged ${meanSeconds}s. A heat should take about two minutes.`);
+  }
   const finishGapSeconds = summarizeFinishGaps(finishGaps);
   if (finishGapSeconds && repetitions >= 100 && finishGapSeconds.fractionWithin15s < .90) {
     const percent = (100 * finishGapSeconds.fractionWithin15s).toFixed(1);
@@ -227,8 +246,11 @@ function exerciseField(track: CourseTrack, count: number) {
   console.log(JSON.stringify({
     course: track.id, count, heats: repetitions, finishes: durations.length, startingSlots: starts, winningSlots: wins,
     seconds: durations.length ? [Math.min(...durations), Math.max(...durations)].map(s => +s.toFixed(2)) : [],
-    meanSeconds: durations.length ? +(durations.reduce((sum, seconds) => sum + seconds, 0) / durations.length).toFixed(2) : null,
+    meanSeconds: meanSeconds === null ? null : +meanSeconds.toFixed(2),
     ...(finishGapSeconds && { finishGapSeconds }),
+    ...(motorwayFlights && { carHits, jumps: motorwayFlights.map(times => ({
+      landings: times.length, airSeconds: [Math.min(...times), Math.max(...times)].map(s => +s.toFixed(2)),
+    })) }),
     ...(shedExitSeconds.length && { firstShedExitSeconds: {
       mean: +(shedExitSeconds.reduce((sum, seconds) => sum + seconds, 0) / shedExitSeconds.length).toFixed(2),
       max: +Math.max(...shedExitSeconds).toFixed(2),
@@ -244,6 +266,7 @@ function exerciseField(track: CourseTrack, count: number) {
       jumpAirSeconds: [Math.min(...transferSeconds), Math.max(...transferSeconds)].map(s => +s.toFixed(2)),
     }),
   }));
+  if (carHits && repetitions >= 100) assert.ok(carHits.every(hits => hits > 0), 'Every car must hit a marble during the soak.');
   if (forkExit && count === track.laneCount && repetitions >= 100) {
     assert.ok(mixed.heats >= .80 * repetitions, 'Both Wireworks branches must be used in at least 80% of full-field heats.');
     for (const [branch, name] of mixed.branches.entries()) {
@@ -306,10 +329,11 @@ for (const id of courseIds) {
   if (id === 'prism') checkPrismBanks(track);
   if (id === 'afterglow') checkAfterglow(track);
   if (id === 'santa') checkSantaObstacles(track);
+  if (id === 'motorway') checkMotorway(track);
   if (id === 'kepler') checkKeplerReceiver(track);
   if (checkpointCount(id)) checkCheckpointKnockouts(track, firstSeed, repetitions);
   if (id === 'crux') checkCourseJumps(track, firstSeed, cruxJumps);
-  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'spectral', 'afterglow', 'santa'].includes(id)) checkSectionStarts(track);
+  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'spectral', 'afterglow', 'santa', 'motorway'].includes(id)) checkSectionStarts(track);
   if (id === 'spectral') checkSpectralMechanics(track, firstSeed);
   if (id === 'timber') checkTimberLevels(track);
   if (id === 'wireworks') checkWireworksContacts(track);

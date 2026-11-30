@@ -3,6 +3,8 @@ import type { CourseTrack, CourseSurface } from './track';
 import { spectralFields, spectralOffset, spectralPolarity } from './courses/spectral';
 import { attachOrreryDrive } from './orreryDrive';
 import { attachAfterglowDrive } from './afterglowDrive';
+import { attachMotorwayDrive } from './motorwayDrive';
+import { motorwayBoosts } from './courses/motorway';
 import { attachSantaDrive } from './santaDrive';
 import { santaBeltSpeed, santaBeltTraction } from './courses/santaObstacles';
 import { attachSpectralFan } from './spectralFanDrive';
@@ -47,6 +49,7 @@ export interface MarbleState {
 export interface Impact {
   id: number;
   strength: number;
+  motorwayCar?: boolean;
 }
 
 function seededRandom(seed: number) {
@@ -78,6 +81,7 @@ export class RaceSimulation {
   private readonly events: RAPIER.EventQueue;
   private readonly bodies: RAPIER.RigidBody[] = [];
   private readonly idByCollider = new Map<number, number>();
+  private readonly carColliders = new Set<number>();
   private readonly surfaceByCollider = new Map<number, CourseSurface>();
   private readonly checkpoints: { distance: number; time: number }[] = [];
   private readonly lastImpact: number[] = [];
@@ -116,6 +120,9 @@ export class RaceSimulation {
         .setTranslation(floor.x, floor.y + halfHeight - buried, floor.z)
         .setFriction(0.22).setRestitution(0.28);
       this.world.createCollider(collider);
+    }
+    if (track.id === 'motorway') {
+      this.advanceDrive = attachMotorwayDrive(this.world, track, seed, collider => this.carColliders.add(collider.handle));
     }
     if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track);
     if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed);
@@ -208,7 +215,7 @@ export class RaceSimulation {
     if (!this.racing || this.disposed || this.finished || this.failure) return this.impacts;
     this.advanceDrive?.((this.tick + 1) * FIXED_DT);
     if (this.track.id === 'spectral') this.driveSpectralTrack();
-    if (this.track.id === 'santa') this.driveWorkshopBelts();
+    if (this.track.id === 'santa' || this.track.id === 'motorway') this.driveCourseBelts();
     this.sweepWhereUseful();
     this.world.step(this.events);
     this.elapsed = ++this.tick * FIXED_DT;
@@ -221,7 +228,9 @@ export class RaceSimulation {
       const impulse = event.totalForceMagnitude() * FIXED_DT;
       if (impulse < 0.45) return;
       this.lastImpact[id] = this.elapsed;
-      this.impacts.push({ id, strength: Math.min(1, impulse / 4) });
+      const impact: Impact = { id, strength: Math.min(1, impulse / 4) };
+      if (this.carColliders.has(event.collider1()) || this.carColliders.has(event.collider2())) impact.motorwayCar = true;
+      this.impacts.push(impact);
     });
     this.finished = this.marbles.every(marble => marble.finishTime !== null || marble.cutAt !== undefined);
     return this.impacts;
@@ -242,16 +251,18 @@ export class RaceSimulation {
     }
   }
 
-  private driveWorkshopBelts() {
+  private driveCourseBelts() {
     for (const marble of this.marbles) {
-      const traction = santaBeltTraction(marble.distance);
+      const boost = this.track.id === 'motorway'
+        ? motorwayBoosts.find(b => marble.distance >= b.start && marble.distance < b.end) : undefined;
+      const traction = boost?.traction ?? (this.track.id === 'santa' ? santaBeltTraction(marble.distance) : 0);
       if (!traction || !this.rollingSurface(marble, 'support')) continue;
       // A grounded marble picks up the belt's forward motion. Sideways deflections
       // from the machinery and airborne motion still come entirely from contact.
       const { tx, tz } = this.track.sample(marble.distance);
       const body = this.bodies[marble.id], velocity = body.linvel();
-      const slip = santaBeltSpeed - (velocity.x * tx + velocity.z * tz);
-      const impulse = Math.max(-traction, Math.min(traction, 1.2 * slip)) * FIXED_DT;
+      const slip = (boost?.targetSpeed ?? santaBeltSpeed) - (velocity.x * tx + velocity.z * tz);
+      const impulse = Math.max(boost ? 0 : -traction, Math.min(traction, 1.2 * slip)) * FIXED_DT;
       body.applyImpulse({ x: tx * impulse, y: 0, z: tz * impulse }, true);
     }
   }
