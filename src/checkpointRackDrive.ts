@@ -39,7 +39,6 @@ export function attachCheckpointRacks(world: RAPIER.World, track: CourseTrack, g
       const { gate, bar } = rack
       const { tx, tz, rx, rz } = gate.line
       // Padded inlet rollers progressively scrub excess speed over the taper.
-      // Places have already been awarded at the entrance to these rollers.
       if (gate.releasedAt === null) {
         for (const marble of marbles) {
           const remaining = gate.s - marble.distance
@@ -89,8 +88,8 @@ export function attachCheckpointRacks(world: RAPIER.World, track: CourseTrack, g
         // along the feed belt until the preceding racer enters its numbered pad.
         const fan = Math.min(1, Math.max(0, (along - .1) / 3.2))
         const guide = rack.inlet[slot] + (seat - rack.inlet[slot]) * fan * fan * (3 - 2 * fan)
-        // An overtake in the funnel may already have put this qualifier ahead.
-        // Let it clear the throat instead of blocking the earlier entrant behind it.
+        // A qualifier can still roll past another on the transfer belt.
+        // Keep it moving if the preceding qualifier is already behind it.
         const destination = earlier > along && earlier < 3.8 ? Math.max(.15, earlier - .94) : checkpointRack.seatOffset
         const forward = Math.min(3.9, Math.max(-1.1, (destination - along) * 3))
         const side = Math.min(2.9, Math.max(-2.9, (guide - lateral) * 4.4))

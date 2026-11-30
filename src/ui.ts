@@ -287,7 +287,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
       const cutCount = Math.min(config.count - 2, gateCount);
       const rule = config.format === 'endurance' ? 'Gates stay open. All marbles race to the finish.'
         : cutCount === 0 ? 'Two finalists race straight to the finish.'
-        : (cutCount === 1 ? 'One cut at CP ' + gateCount + '.' : 'Cuts at CP ' + (gateCount - cutCount + 1) + '–' + gateCount + '.') + ' Last across the ENTRY stripe is out. Qualifiers restart together.';
+        : (cutCount === 1 ? 'One cut at CP ' + gateCount + '.' : 'Cuts at CP ' + (gateCount - cutCount + 1) + '–' + gateCount + '.') + ' Last across the CUT stripe at the funnel exit is out. Qualifiers restart together.';
       format.querySelector('p')!.textContent = rule;
     }
     panel.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((button) => button.setAttribute('aria-pressed', String(Number(button.dataset.count) === config.count)));

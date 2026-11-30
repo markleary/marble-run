@@ -38,13 +38,17 @@ export function createCheckpointStations(track: CourseTrack, group: THREE.Group)
   const white = material(cream, .54), red = material('#e65336', .48)
   const idle = material('#519c97', .45), frame = new SceneryBatch()
   const width = track.halfWidth
-  const entryLabel = material(cream, .58)
-  entryLabel.map = canvasTexture(256, 80, ctx => {
-    ctx.fillStyle = '#155653'; ctx.fillRect(0, 0, 256, 80)
-    ctx.fillStyle = cream; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-    ctx.font = '800 60px Barlow Condensed, Arial Narrow, sans-serif'
-    ctx.fillText('ENTRY', 128, 43)
-  })
+  function lineLabel(text: string, background: string) {
+    const label = material(cream, .58)
+    label.map = canvasTexture(256, 80, ctx => {
+      ctx.fillStyle = background; ctx.fillRect(0, 0, 256, 80)
+      ctx.fillStyle = cream; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.font = '800 60px Barlow Condensed, Arial Narrow, sans-serif'
+      ctx.fillText(text, 128, 43)
+    })
+    return label
+  }
+  const entryLabel = lineLabel('ENTRY', '#155653'), cutLabel = lineLabel('CUT', '#64322c')
   const outLabel = material('#ffffff', .63)
   outLabel.map = canvasTexture(256, 80, ctx => {
     ctx.fillStyle = '#64322c'; ctx.fillRect(0, 0, 256, 80)
@@ -93,21 +97,24 @@ export function createCheckpointStations(track: CourseTrack, group: THREE.Group)
       return THREE.MathUtils.lerp(rail.start.lateral, rail.end.lateral, u) - checkpointRack.railHeight / 2
     }
     plate(frame, rubber, -checkpointRack.funnelLength, end, -width + .12, width - .12, .027)
-    const entry = entryS - s
-    // The leading edge of the white band is the scored line, before any brake ribs.
-    plate(frame, white, entry, entry + .23, -width + .1, width - .1, .044)
-    for (const side of [-1, 1]) {
-      const lens = at(entry, side * (width + .06), .47)
-      frame.box(graphite, lens, [.29, .78, .35], yaw)
-      frame.rod(paint, lens, lens.clone().addScaledVector(across, -side * .18), .12)
-      const tag = lens.clone().addScaledVector(across, side * .45).addScaledVector(worldUp, .53)
-      frame.box(graphite, tag, [1.4, .46, .15], yaw)
-      for (const face of [-1, 1]) {
-        const transform = new THREE.Matrix4().makeRotationY(yaw + (face < 0 ? Math.PI : 0))
-          .setPosition(tag.clone().addScaledVector(normal, face * .079))
-        frame.add(entryLabel, new THREE.PlaneGeometry(1.33, .41), transform)
+    // The leading edge of each white band is the scored plane for that format.
+    function markLine(batch: SceneryBatch, offset: number, half: number, label: typeof entryLabel) {
+      plate(batch, white, offset, offset + .23, -half + .1, half - .1, .063)
+      for (const side of [-1, 1]) {
+        const lens = at(offset, side * (half + .06), .47)
+        batch.box(graphite, lens, [.29, .78, .35], yaw)
+        batch.rod(paint, lens, lens.clone().addScaledVector(across, -side * .18), .12)
+        const tag = lens.clone().addScaledVector(across, side * .57).addScaledVector(worldUp, .53)
+        batch.box(graphite, tag, [1.4, .46, .15], yaw)
+        for (const face of [-1, 1]) {
+          const transform = new THREE.Matrix4().makeRotationY(yaw + (face < 0 ? Math.PI : 0))
+            .setPosition(tag.clone().addScaledVector(normal, face * .079))
+          batch.add(label, new THREE.PlaneGeometry(1.33, .41), transform)
+        }
       }
     }
+    markLine(pass, entryS - s, width, entryLabel)
+    markLine(metalwork, 0, checkpointRack.throatHalfWidth + checkpointRack.railHeight / 2, cutLabel)
     plate(metalwork, graphite, checkpointRack.seatOffset - .76, checkpointRack.barOffset + .39, -width + .15, width - .15, .046)
     for (let block = 0; block < 22; block++) {
       const l = -width + .17 + (2 * width - .34) * block / 22

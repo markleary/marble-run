@@ -222,33 +222,42 @@ export function createSpectralScenery(track: CourseTrack) {
     batch.rod(white, socket, crown, .14)
   }
   const gates = checkpointStations(track.id, track.sections)
-  const lamps: Material[] = []
-  for (const [i, { entryS }] of gates.entries()) {
-    const p = track.sample(entryS), accent = spectralGateColors[i]
+  const timingDisplays = gates.map(({ entryS, s, number }, i) => {
+    const accent = spectralGateColors[i]
     const lamp = glow(accent, .65)
-    lamps.push(lamp)
-    ribbon(lamp, entryS - .055, entryS, -w, w, .051, 16)
-    for (const side of [-1, 1]) {
-      for (let bar = 0; bar < 4; bar++) {
-        const distance = entryS - 2.7 + .53 * bar
-        ribbon(lamp, distance, distance + .16, side * (w - .26), side * (w - .53 - bar * .18), .027)
+    const dial = timingDial(String(number).padStart(2, '0'), accent)
+    function makeDisplay(lineS: number, cut: boolean) {
+      const display = new THREE.Group(), marker = new SceneryBatch(.32, { indexed: true })
+      const half = cut ? checkpointRack.throatHalfWidth : w
+      const beamStart = cut ? lineS : lineS - .055
+      marker.surface(lamp, beamStart, beamStart + .055, (d, t) => at(d, (2 * t - 1) * half, cut ? .069 : .051), 2 * half, 16)
+      for (const side of [-1, 1]) {
+        for (let bar = 0; bar < 4; bar++) {
+          const distance = lineS - 2.7 + .53 * bar
+          marker.surface(lamp, distance, distance + .16,
+            (d, t) => at(d, side * (w - .26 - t * (.27 + bar * .18)), .041), .27 + bar * .18)
+        }
       }
+      // The numbered dial and the beam always mark the same crossing.
+      const lateral = -w - spectralDial.shoulderOffset, p = track.sample(lineS)
+      const hub = at(lineS, lateral, spectralDial.height), foot = at(lineS, lateral, -.46)
+      marker.rod(nickel, foot, hub.clone().addScaledVector(axisY, -1.39), .16, 8)
+      const normal = new THREE.Vector3(-.73 * p.tx + .68 * p.rx, 0, -.73 * p.tz + .68 * p.rz).normalize()
+      const face = new THREE.Mesh(new THREE.CircleGeometry(1.42, 64), dial)
+      face.position.copy(hub).addScaledVector(normal, .13)
+      face.rotation.y = Math.atan2(normal.x, normal.z)
+      const rear = face.clone()
+      rear.rotation.y += Math.PI
+      rear.position.copy(hub).addScaledVector(normal, -.13)
+      display.add(face, rear)
+      marker.rod(hull, hub.clone().addScaledVector(normal, -.12), hub.clone().addScaledVector(normal, .12), spectralDial.radius, 56)
+      marker.finish(display)
+      display.visible = !cut
+      group.add(display)
+      return display
     }
-    // The timing display stands on the far shoulder of the approaching camera.
-    const lateral = -w - spectralDial.shoulderOffset
-    const hub = at(entryS, lateral, spectralDial.height), foot = at(entryS, lateral, -.46)
-    batch.rod(nickel, foot, hub.clone().addScaledVector(axisY, -1.39), .16, 8)
-    const normal = new THREE.Vector3(-.73 * p.tx + .68 * p.rx, 0, -.73 * p.tz + .68 * p.rz).normalize()
-    const face = new THREE.Mesh(new THREE.CircleGeometry(1.42, 64), timingDial(String(i + 1).padStart(2, '0'), accent))
-    face.position.copy(hub).addScaledVector(normal, .13)
-    face.rotation.y = Math.atan2(normal.x, normal.z)
-    group.add(face)
-    const rear = face.clone()
-    rear.rotation.y += Math.PI
-    rear.position.copy(hub).addScaledVector(normal, -.13)
-    group.add(rear)
-    batch.rod(hull, hub.clone().addScaledVector(normal, -.12), hub.clone().addScaledVector(normal, .12), 1.47, 56)
-  }
+    return { open: makeDisplay(entryS, false), cut: makeDisplay(s, true), lamp }
+  })
 
   const finish = track.finishS
   for (let col = 0; col < 18; col++) for (let row = 0; row < 2; row++) {
@@ -308,8 +317,11 @@ export function createSpectralScenery(track: CourseTrack) {
     setRaceTime,
     updateStations(states: readonly RaceCheckpoint[] | undefined, seconds: number) {
       activeGates = states
-      for (const [i, lamp] of lamps.entries()) {
-        const time = states?.[i]?.arrivals.at(-1)?.time
+      for (const [i, { open, cut, lamp }] of timingDisplays.entries()) {
+        const gate = states?.[i]
+        cut.visible = gate?.cut === true
+        open.visible = !cut.visible
+        const time = gate?.arrivals.at(-1)?.time
         lamp.emissiveIntensity = time == null ? .65 : .85 + 2.4 * Math.exp(-4 * Math.max(0, seconds - time))
       }
     },

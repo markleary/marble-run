@@ -616,7 +616,7 @@ export class RaceBroadcast {
     let feature = '';
     let featureFrame: THREE.Vector3[] | undefined;
     const station = gates?.find(g => g.cut && (g.phase === 'loading'
-      || (g.phase === 'ready' && lead >= g.entryS - 1 && lead <= g.s + checkpointRack.seatOffset + 1)
+      || (g.phase === 'ready' && lead >= g.s - 4.5 && lead <= g.s + checkpointRack.seatOffset + 1)
       || (g.releasedAt !== null && elapsed - g.releasedAt < 1.1)));
     const jump = this.track.id === 'crux' && cruxJumps.find(j => lead >= j.rampStart - 2 && lead <= j.catchEnd);
     const board = this.track.id === 'crux' && cruxObstacleBoards.find(b => lead >= b.start - 2 && center <= b.end + 1.3);
@@ -626,23 +626,31 @@ export class RaceBroadcast {
       : undefined;
     if (station) {
       feature = 'gate-' + station.number;
-      // Stay on the actual timing stripe through the last entrance, including a close finish.
-      const lastEntry = station.arrivals[station.field - 1];
-      const loading = lastEntry !== undefined && elapsed >= lastEntry.time + .45;
-      feature += loading ? '-rack' : '-entry';
-      const far = loading ? station.s + checkpointRack.barOffset + .9 : station.entryS + 3.2;
-      const near = loading ? station.s - .9 : station.entryS - 3.2;
-      const anchor = this.track.sample(loading ? station.s + 2.9 : (far + near) / 2);
+      // Hold on the cut line at the throat through the final crossing, then show the pocket and pads.
+      const loading = station.divertedAt !== null && elapsed >= station.divertedAt + .45;
+      feature += loading ? '-rack' : '-cut';
+      const far = station.s + (loading ? checkpointRack.barOffset + .9 : 3.2);
+      const near = station.s - (loading ? .9 : 3.2);
+      const anchor = this.track.sample(loading ? station.s + 2.9 : station.s);
       this.focusGoal.set(anchor.x, anchor.y + .98, anchor.z);
       const portrait = this.camera.aspect < .8;
       // Look back from the release bar so the side branch crosses the screen.
       const [along, height, side] = loading ? [9.7, 9.1, portrait ? -.9 : -2.5]
+        : portrait && this.track.id === 'spectral' ? [10, 10, -.9] // Keep the tall safety rail clear of the cut line.
         : [portrait ? 7.4 : 9.7, 8.0, portrait ? -8.6 : -4.6];
       offset = [anchor.tx * along + anchor.rx * side, height, anchor.tz * along + anchor.rz * side];
+      const half = loading ? this.track.halfWidth - .32 : checkpointRack.throatHalfWidth + 1.6;
       featureFrame = [near, far].flatMap(s => [-1, 1].map(side => {
-        const p = this.track.sample(s, side * (loading ? this.track.halfWidth - .32 : this.track.halfWidth - .17));
+        const p = this.track.sample(s, side * half);
         return new THREE.Vector3(p.x, p.y + .55, p.z);
       }));
+      if (this.track.id === 'spectral') {
+        const sign = this.track.sample(station.s, -this.track.halfWidth - spectralDial.shoulderOffset);
+        const dial = new THREE.Vector3(sign.x, sign.y + spectralDial.height, sign.z);
+        this.focusGoal.lerp(dial, .18);
+        const across = new THREE.Vector3(offset[2], 0, -offset[0]).normalize();
+        for (const side of [-1, 1]) featureFrame.push(dial.clone().addScaledVector(across, side * spectralDial.radius));
+      }
     } else if (this.fanView && fanRiders?.length) {
       feature = 'fan-deck';
       // Hold the stationary mouths and the traveling pockets in one shot.

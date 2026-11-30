@@ -1,8 +1,8 @@
 import type { CourseTrack } from './courseGeometry'
 import type { MarbleState } from './simulation'
 
-const APPROACH_SECONDS = 0.9
-const CLOSE_SECONDS = 0.15
+const APPROACH_SECONDS = 1
+const CLOSE_SECONDS = 0.18
 
 /** Identify the next group crossing the stripe, using forward travel on the finish straight. */
 export function finishContenders(

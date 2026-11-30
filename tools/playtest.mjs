@@ -735,7 +735,8 @@ try {
       await formatButton(other).click();
       await page.reload();
       assert.equal(await formatButton(other).getAttribute('aria-pressed'), 'true');
-      await page.evaluate(seed => { window.playtestNextSeed = seed; }, seeds[id]);
+      // At Afterglow CP1 in seed 11, entrant six passes entrant two inside the funnel.
+      await page.evaluate(seed => { window.playtestNextSeed = seed; }, id === 'afterglow' ? 11 : seeds[id]);
       await startButton.click();
       if (other === 'knockout') {
         const firstCut = checkpointTracks[title] - 3;
@@ -749,6 +750,9 @@ try {
         await page.waitForFunction(release => document.querySelector('.checkpoint-status')?.textContent.startsWith(release),
           release, { timeout: 90000 });
         assert.equal(await page.locator('.running-order .cut-row').count(), 1);
+        if (id === 'afterglow') {
+          assert.equal(await page.locator('.checkpoint-status').innerText(), release + ' · ' + entrants[1].name + ' out');
+        }
         assert.doesNotMatch(await page.locator('.checkpoint-status').innerText(), /First elimination/);
         await capture(id + '-gate-release');
         await page.evaluate(() => { delete window.playtestActionShot; });
