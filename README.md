@@ -31,7 +31,9 @@ When two or more marbles reach the finish neck and neck, the finish-line camera 
 
 On Crux Mountain Masters, Spectral Relay, Afterglow FM and Matchbox Motorway, choose **Knockout** to race for a spot behind each release bar. Marbles can pass each other all the way to the white **CUT** stripe at the narrow exit of the funnel. The checkpoint times each marble’s nose at the stripe. Red rollers steer the last marble into the side pocket. The bar releases the qualifiers together once the pocket catches that marble and every qualifier reaches a pad. Smaller fields start the cuts later so two finalists race to the finish. Open gates record a split at the **ENTRY** stripe. Choose **Endurance** to keep every gate open. In the results, open **Checkpoint splits** and select a gate to see its passing order and times.
 
-Choose **Race again** to keep the field and draw a fresh starting grid. The results show finish times, gaps, checkpoint eliminations and points. First place earns 3 points, second earns 2 and third earns 1. **Standings** keeps total points and wins across all tracks for each name and color in this browser. Earlier releases saved only the winner of each race, so each recorded win carries forward as 3 points.
+Choose **Race again** to keep the field and draw a fresh starting grid. The results show finish times, gaps, checkpoint eliminations and points. First place earns 3 points, second earns 2 and third earns 1.
+
+Open **Standings** from setup or results to see points and wins across all tracks for each name and color. **All-time** includes previous races saved in this browser, with 3 points for each win from older releases that recorded only the winner. **Session** counts races in the current tab and survives a reload. To start fresh, choose **Reset session** or **Reset all-time** and confirm. The other standings and your race setup stay intact.
 
 ## Development
 
