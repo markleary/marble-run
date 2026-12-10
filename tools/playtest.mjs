@@ -201,6 +201,7 @@ async function verifyResults(track, count, marked, format = 'endurance') {
   await page.waitForSelector('body[data-view="results"], body[data-view="failure"]', { timeout: longHeat ? 300000 : 150000, state: 'attached' });
   const failure = await page.locator('.failure-message').allTextContents();
   if (failure.length) assert.fail(track + ' heat failed at seed ' + await page.evaluate(() => window.playtestGridSeed) + ': ' + failure.join(' '));
+  assert.equal(await page.locator('.chase-camera').isVisible(), false);
   assert.equal(await page.locator('.result-course').innerText(), track);
   if (track === 'Kepler Relay') {
     assert.ok(await page.locator('.winner-card p').innerText() >= '1:00.00', 'Kepler Relay winner must race for at least a minute.');
@@ -519,6 +520,7 @@ try {
   await waitForMusicRate(1);
   await assertRacers('.running-order', entrants.slice(0, fieldSize));
   await assertMarked('.running-order', marked);
+  assert.equal(await page.locator('.chase-camera').isVisible(), false, 'The opening pack fits the main shot.');
   await capture('racing');
   const tally = () => page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('marble-run:finish:v1:')).length);
   assert.equal(await tally(), 0);
@@ -603,6 +605,7 @@ try {
   await assertSetup(frostField);
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture('frostline-setup');
+  if (!mobile) await page.evaluate(() => { window.playtestNextSeed = 2; });
   await startButton.click();
   await page.waitForSelector('body[data-view="race"]', { timeout: 30000, state: 'attached' });
   if (mobile) {
@@ -616,6 +619,10 @@ try {
     await fullOrder.tap();
     await assertCompactOrder(frostField);
     await page.setViewportSize(portrait);
+  } else {
+    // A wide slalom shot still covers all six racers despite a 14-unit lead.
+    await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= '0:19.00');
+    assert.equal(await page.locator('.chase-camera').isVisible(), false);
   }
   await page.waitForFunction(() => document.querySelector('.race-clock')?.textContent >= '0:26.00', undefined, { timeout: 60000 });
   await assertRacers('.running-order', entrants.slice(0, frostField));
@@ -675,6 +682,7 @@ try {
     ['Afterglow FM', 'afterglow', [
       ['0:03.00', 'launch'],
       [clock(afterglow['Crossfader Alley']), 'crossfaders'],
+      ['0:14.00', 'chase-camera'],
       [clock(afterglow['Carrier Spiral']), 'spiral'],
       [clock(afterglow['Mono Bridge']), 'mono-bridge'],
       [clock(afterglow['Sideband Turn']), 'sideband'],
@@ -733,7 +741,7 @@ try {
     }
     for (const [time, shot] of shots) {
       const freeze = id === 'spectral' || id === 'motorway' || time === jumpShots[id]
-        || ['peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
+        || ['chase-camera', 'peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
       if (freeze) {
         const approach = clock(Math.max(0, clockSeconds(time) - 1));
         await page.evaluate(spec => { window.playtestActionShot = spec; }, { approach, target: time });
@@ -746,6 +754,15 @@ try {
         await assertFullscreen(false);
       }
       await capture(id + '-' + shot);
+      if (shot === 'chase-camera') {
+        const inset = page.locator('.chase-camera');
+        const box = await inset.boundingBox();
+        const { width, height } = page.viewportSize();
+        assert.ok(box && box.x > width / 2 && box.y > height / 2 && box.x + box.width < width && box.y + box.height < height);
+        const colors = await inset.locator('.identity-dot').evaluateAll(dots => dots.map(dot => dot.style.getPropertyValue('--livery')));
+        assert.deepEqual(colors.sort(), entrants.slice(2, 5).map(racer => racer.color).sort());
+      }
+      if (shot === 'gate-release') assert.equal(await page.locator('.chase-camera').isVisible(), false);
       if (id === 'spectral') {
         assert.deepEqual(await page.locator('.checkpoint-steps span:visible').allTextContents(), ['1', '2', '3', '4', '5']);
         assert.equal(await page.locator('.running-order .cut-row').count(), 0);

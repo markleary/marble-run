@@ -21,6 +21,7 @@ import { spectralPaint, spectralReflections } from './spectralMarbles';
 import { spectralFan, spectralFanFrame } from './courses/spectralFan';
 import { spectralOffset } from './courses/spectral';
 import { spectralDial } from './courses/spectralCheckpoints';
+import { ChaseCamera, fitDistance, PACK_LENGTH } from './cameraFraming';
 
 type Offset = [number, number, number];
 interface Shot { offset: Offset; portraitOffset?: Offset; anchor?: number; fixed?: boolean; trackRelative?: boolean; aimHeight?: number; holdPastEnd?: number }
@@ -246,6 +247,9 @@ export class RaceBroadcast {
   private hemisphere = new THREE.HemisphereLight('#fff7e4', '#918878', .9);
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(35, 1, 0.12, 450);
+  private chase = new ChaseCamera();
+  private chaseRect?: DOMRect;
+  private mainScale = 1;
   private focus = new THREE.Vector3();
   private eyes = new THREE.Vector3();
   private positionGoal = new THREE.Vector3();
@@ -263,8 +267,6 @@ export class RaceBroadcast {
   private fanView?: { focus: THREE.Vector3; bounds: THREE.Vector3[] };
   private reflections?: ReturnType<typeof spectralReflections>;
   private previewCenter = new THREE.Vector3();
-  private cameraRight = new THREE.Vector3();
-  private cameraUp = new THREE.Vector3();
   private sightLine = new THREE.Vector3();
   private relative = new THREE.Vector3();
   private gateRaised = false;
@@ -277,7 +279,8 @@ export class RaceBroadcast {
   private fixedFrames: THREE.Vector3[][] = [];
   private viewSize = new THREE.Vector2();
 
-  constructor(private canvas: HTMLCanvasElement, private track: CourseTrack) {
+  constructor(private canvas: HTMLCanvasElement, private track: CourseTrack,
+    private inset: { frame: HTMLElement; show(ids: readonly number[]): void }) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const touchScreen = window.matchMedia('(pointer: coarse)').matches;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, touchScreen ? 1.5 : 1.8));
@@ -413,9 +416,10 @@ export class RaceBroadcast {
   }
 
   resize() {
+    this.chaseRect = undefined;
     const w = Math.max(1, this.canvas.clientWidth), h = Math.max(1, this.canvas.clientHeight);
-    this.renderer.getSize(this.viewSize);
     if (w !== this.viewSize.x || h !== this.viewSize.y) this.renderer.setSize(w, h, false);
+    this.viewSize.set(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     if (this.mode === 'preview') this.preview();
@@ -534,6 +538,8 @@ export class RaceBroadcast {
   }
 
   grid() {
+    this.chase.reset();
+    this.mainScale = 1;
     if (this.track.id === 'crux') {
       this.fitShadows(38);
       if (this.scene.fog instanceof THREE.FogExp2) this.scene.fog.density = settings.crux.haze;
@@ -587,8 +593,9 @@ export class RaceBroadcast {
       this.marker.position.copy(this.balls[this.favorite].position);
       this.marker.position.y += this.track.radius * 2.5;
     }
+    let pack: MarbleState[] | undefined;
     if (this.mode === 'race') {
-      this.racingShot(marbles, elapsed, gates, contenderIds);
+      pack = this.racingShot(marbles, elapsed, gates, contenderIds);
       this.trails?.update(marbles, this.balls, displayTime);
     }
     if (this.mode === 'podium') {
@@ -610,8 +617,59 @@ export class RaceBroadcast {
       this.sun.target.position.copy(this.focus);
       this.sun.position.set(this.focus.x - 18, this.focus.y + 38, this.focus.z - 22);
     }
+    let inset: DOMRect | undefined;
+    if (this.mode === 'race') {
+      this.camera.updateMatrixWorld();
+      const subjects = this.chase.update(this.track, this.camera, marbles, this.balls, this.displayDistances, dt);
+      this.inset.show(subjects);
+      if (subjects.length) inset = this.chaseRect ??= this.inset.frame.getBoundingClientRect();
+      if (inset || this.mainScale < 1) this.keepPackClear(pack, inset, dt);
+    }
     this.scenery?.frameCamera?.(this.camera);
     this.renderer.render(this.scene, this.camera);
+    if (this.camera.view?.enabled) this.camera.clearViewOffset();
+    if (inset) this.renderChase(inset);
+  }
+
+  private keepPackClear(pack: MarbleState[] | undefined, inset: DOMRect | undefined, dt: number) {
+    // Expand the shot toward the lower right only when a lead marble would pass behind the inset.
+    // Scale about the upper left, so the whole original picture stays in view.
+    const { x: w, y: h } = this.viewSize;
+    let scale = 1;
+    if (inset && pack) {
+      const focal = h / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+      for (const m of pack) {
+        const p = this.relative.copy(this.balls[m.id].position).applyMatrix4(this.camera.matrixWorldInverse);
+        if (p.z >= -this.track.radius) continue;
+        const pixels = focal / -p.z;
+        const x = w / 2 + (p.x + this.track.radius) * pixels;
+        const y = h / 2 + (this.track.radius - p.y) * pixels;
+        if (x > 0 && y > 0) scale = Math.min(scale, Math.max((inset.left - 8) / x, (inset.top - 8) / y));
+      }
+    }
+    this.mainScale = Math.min(scale, THREE.MathUtils.damp(this.mainScale, scale, 4, dt));
+    if (this.mainScale > .999) this.mainScale = 1;
+    else this.camera.setViewOffset(w, h, 0, 0, w / this.mainScale, h / this.mainScale);
+  }
+
+  private renderChase(rect: DOMRect) {
+    const { renderer, viewSize } = this;
+    const camera = this.chase.camera;
+    const height = rect.width / camera.aspect;
+    const bottom = viewSize.y - rect.bottom;
+    renderer.setViewport(rect.left, bottom, rect.width, height);
+    renderer.setScissor(rect.left, bottom, rect.width, height);
+    renderer.setScissorTest(true);
+    // Both cameras see the same tick. Reuse the main pass's shadow map.
+    renderer.shadowMap.autoUpdate = false;
+    try {
+      this.scenery?.frameCamera?.(camera);
+      renderer.render(this.scene, camera);
+    } finally {
+      renderer.shadowMap.autoUpdate = true;
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, viewSize.x, viewSize.y);
+    }
   }
 
   private racingShot(marbles: MarbleState[], elapsed: number, gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
@@ -623,7 +681,7 @@ export class RaceBroadcast {
     racers.sort((a, b) => distances[b.id] - distances[a.id]);
     if (!racers.length) return;
     const lead = distances[racers[0].id];
-    const pack = racers.filter(m => lead - distances[m.id] < 9);
+    const pack = racers.filter(m => lead - distances[m.id] < PACK_LENGTH);
     const tail = distances[pack[pack.length - 1].id];
     const center = (lead + tail) / 2;
     const spread = lead - tail;
@@ -768,7 +826,7 @@ export class RaceBroadcast {
         let totalWeight = 0;
         for (const marble of pack) {
           // A racer leaving the trailing edge of the fast launch pack gradually loses camera weight.
-          const weight = opening ? 1 - THREE.MathUtils.smoothstep(lead - distances[marble.id], 6, 9) : 1;
+          const weight = opening ? 1 - THREE.MathUtils.smoothstep(lead - distances[marble.id], 6, PACK_LENGTH) : 1;
           this.focusGoal.addScaledVector(this.balls[marble.id].position, weight);
           totalWeight += weight;
         }
@@ -784,18 +842,9 @@ export class RaceBroadcast {
     const zoom = fixed ? 1 : Math.max(1, 1.18 / this.camera.aspect) * (1 + spread * 0.043);
     const baseDistance = this.sightLine.length() * zoom;
     this.sightLine.normalize();
-    this.cameraRight.crossVectors(this.camera.up, this.sightLine).normalize();
-    this.cameraUp.crossVectors(this.sightLine, this.cameraRight);
-    const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
-    let distance = baseDistance;
     // A fixed camera frames its entire section. Tracking cameras fit the lead pack.
     const subjects = fixed ? fixedFrame : pack.map(marble => this.balls[marble.id].position);
-    for (const subject of subjects) {
-      this.relative.copy(subject).sub(this.focusGoal);
-      const width = (Math.abs(this.relative.dot(this.cameraRight)) + this.track.radius * 1.6) / this.camera.aspect;
-      const height = Math.abs(this.relative.dot(this.cameraUp)) + this.track.radius * 2.0;
-      distance = Math.max(distance, this.relative.dot(this.sightLine) + Math.max(width, height) / (tan * 0.86));
-    }
+    const distance = fitDistance(this.camera, this.focusGoal, this.sightLine, subjects, this.track.radius, baseDistance);
     this.positionGoal.copy(this.focusGoal).addScaledVector(this.sightLine, distance);
     if ((old !== this.shot && old >= 0) || feature !== this.featureShot) this.snap();
     else if (opening && old === this.shot && !feature) {
@@ -806,5 +855,6 @@ export class RaceBroadcast {
       this.focus.add(travel);
     }
     this.featureShot = feature;
+    return pack;
   }
 }
