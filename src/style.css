@@ -88,9 +88,9 @@ legend { padding: 0; font: 700 23px/1 var(--display); letter-spacing: -.02em; }
 [data-course=spectral] .track-stripes { background: linear-gradient(90deg,#41d3e8 0 33%,#5147ae 33% 66%,#ed5c9c 66%); }
 [data-course=afterglow] .track-stripes { background: linear-gradient(90deg,#ff398e 0 28%,#28183b 28% 36%,#9b5dff 36% 64%,#28183b 64% 72%,#12d9d8 72%); }
 [data-course=motorway] .track-stripes { background: linear-gradient(90deg,#fa7025 0 48%,#2055a1 48% 76%,#d83229 76%); }
-.format-choices { display: flex; gap: 6px; margin-top: 10px; }
-.format-choices button { flex: 1; padding: 8px; border: 1px solid #c6cbbd; border-radius: 4px; background: #fffdf6; font-weight: 600; }
-.format-choices button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.format-choices, .standings-choices { display: flex; gap: 6px; margin-top: 10px; }
+:is(.format-choices, .standings-choices) button { flex: 1; padding: 8px; border: 1px solid #c6cbbd; border-radius: 4px; background: #fffdf6; font-weight: 600; }
+:is(.format-choices, .standings-choices) button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .result-course { color: var(--muted); margin-bottom: 6px; font: 600 15px/1.2 var(--sans); }
 .count-choices { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 5px; margin-top: 12px; }
 .count-choices button { min-height: 47px; display: flex; align-items: baseline; justify-content: center; gap: 4px; padding: 7px 2px; border: 1px solid #c6cbbd; border-radius: 4px; background: transparent; }
@@ -174,23 +174,44 @@ body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper
 .finish-time small { color: var(--muted); font: 500 9px/1.2 var(--mono); }
 .finish-order li > strong { text-align: right; font-variant-numeric: tabular-nums; }
 .failure-message { margin-top: 24px; }
-.standings-dialog, .install-dialog { position: fixed; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin: auto; padding: 24px; width: min(420px, calc(100vw - var(--safe-left) - var(--safe-right) - 32px)); max-height: min(77dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); color: var(--ink); background: var(--paper); border: 1px solid #cbd0bf; border-radius: 7px; box-shadow: 0 20px 70px #15242444; pointer-events: auto; overscroll-behavior: contain; }
-.standings-dialog::backdrop, .install-dialog::backdrop { background: #18252070; }
-.install-dialog h2 { font: 700 34px/1 var(--display); }
-.install-dialog p { margin: 14px 0 20px; line-height: 1.5; }
+.standings-dialog, .reset-dialog, .install-dialog { position: fixed; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin: auto; padding: 24px; width: min(420px, calc(100vw - var(--safe-left) - var(--safe-right) - 32px)); max-height: min(77dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); color: var(--ink); background: var(--paper); border: 1px solid #cbd0bf; border-radius: 7px; box-shadow: 0 20px 70px #15242444; pointer-events: auto; overscroll-behavior: contain; }
+.standings-dialog::backdrop, .reset-dialog::backdrop, .install-dialog::backdrop { background: #18252070; }
+.install-dialog h2, .reset-dialog h2 { font: 700 34px/1 var(--display); }
+.reset-dialog h2 { font-size: clamp(26px, 7.5vw, 34px); }
+.install-dialog p, .reset-dialog p { margin: 14px 0 20px; line-height: 1.5; }
+.standings-dialog[open] { display: flex; flex-direction: column; padding-inline: min(5vw, 24px); padding-bottom: 14px; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
 .dialog-heading h2 { font: 700 40px/1 var(--display); }
 .close-dialog { border-radius: 50%; width: 36px; padding: 0; }
-.scoring-rule { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+.standings-choices { margin: 0; }
+.standings-choices button { min-height: 44px; }
+.standings-choices button[aria-pressed=false]:hover { background: #eceee4; }
+.scoring-rule { color: var(--muted); font-size: clamp(13px, 3.6vw, 14px); margin: 12px 0; }
+.standings-content { overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; min-height: min(190px, 23dvh); }
 .scores { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .scores th, .scores td { padding: 9px 3px; border-bottom: 1px solid var(--line); text-align: right; }
 .scores th:first-child { text-align: left; overflow-wrap: anywhere; }
-.scores .identity-dot { margin-right: 8px; }
-.scores thead th { color: var(--muted); font: 500 11px var(--mono); text-transform: uppercase; }
-.standings-empty { padding: 20px 0 8px; display: grid; gap: 7px; }
+.scores tbody th > span { display: flex; align-items: center; gap: 8px; }
+.scores thead th { position: sticky; top: 0; background: var(--paper); color: var(--muted); font: 500 11px var(--mono); text-transform: uppercase; }
+.standings-empty { min-height: inherit; padding: 12px 0; display: grid; place-content: center; justify-items: center; text-align: center; gap: 7px; }
 .standings-empty svg { color: var(--accent); }
 .standings-empty strong { font: 700 23px/1 var(--display); }
 .standings-empty p { color: var(--muted); }
+.standings-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; color: var(--muted); font-size: 14px; }
+.reset-standings { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 44px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--accent); font-weight: 600; }
+.reset-standings svg { width: 16px; }
+.reset-standings:enabled:hover { background: #f6e7dd; }
+.reset-standings:disabled { cursor: default; color: var(--muted); opacity: .55; }
+.reset-error { color: var(--accent); font-size: 14px; }
+.reset-actions { display: flex; gap: 10px; }
+.reset-actions button { margin: 0; min-height: 44px; padding: 8px; justify-content: center; font: 600 16px var(--sans); }
+@media (max-height: 650px) {
+  .standings-dialog[open] { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px); padding-block: 10px; }
+  .dialog-heading { margin-bottom: 6px; }
+  .dialog-heading h2 { font-size: 32px; }
+  .scoring-rule { margin: 6px 0; }
+  .standings-footer { padding-top: 0; }
+}
 @media (min-width: 701px) and (max-height: 960px) {
   .side-panel { padding-top: 22px; }
   .panel-title { padding-bottom: 17px; }

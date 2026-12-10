@@ -12,7 +12,7 @@ import type { CourseId } from './courses/catalog';
 import { checkpointCount } from './courses/checkpoints';
 import type { CheckpointFormat, RaceCheckpoint } from './checkpointRace';
 import { spectralGateColors } from './courses/spectralCheckpoints';
-import { Standings, finishPoints, normalizedName } from './standings';
+import { Standings, finishPoints, normalizedName, type StandingsScope } from './standings';
 
 export interface Racer {
   id: string;
@@ -193,8 +193,25 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     <div class="sr-only status-announcement" role="status"></div>
     <dialog class="standings-dialog" aria-labelledby="standings-title">
       <div class="dialog-heading"><h2 id="standings-title">Standings</h2><button class="icon-button close-dialog" aria-label="Close standings">${icon('close')}</button></div>
-      <p class="scoring-rule">Points across all tracks. First earns 3, second earns 2, and third earns 1.</p>
+      <div class="standings-choices" role="group" aria-label="Standings period">
+        <button type="button" data-scope="all-time">All-time</button>
+        <button type="button" data-scope="session">Session</button>
+      </div>
+      <p class="scoring-rule">All tracks · 1st +3 pts · 2nd +2 pts · 3rd +1 pt</p>
       <div class="standings-content"></div>
+      <div class="standings-footer">
+        <p class="race-count" role="status"></p>
+        <button type="button" class="reset-standings">${icon('replay')}<span></span></button>
+      </div>
+      <p class="reset-error" role="alert" hidden>Browser storage is unavailable. Some saved scores may remain.</p>
+    </dialog>
+    <dialog class="reset-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+      <h2 id="reset-title"></h2>
+      <p id="reset-description"></p>
+      <div class="reset-actions">
+        <button type="button" class="secondary-button" autofocus>Cancel</button>
+        <button type="button" class="primary-button"></button>
+      </div>
     </dialog>
     <dialog class="install-dialog" id="install-help" aria-labelledby="install-title">
       <h2 id="install-title">Install Marble Run</h2><p></p>
@@ -251,15 +268,55 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     soundButton.title = sound ? 'Mute sound' : 'Enable sound';
   }
 
-  function showStandings() {
-    const scores = standings.totals();
-    element<HTMLElement>('.standings-content').innerHTML = scores.length
-      ? '<table class="scores"><thead><tr><th>Marble</th><th>Wins</th><th>Points</th></tr></thead><tbody>' +
-        scores.map(m => '<tr><th scope="row">' + colorDot(m.color) + escapeText(m.name) + '</th><td>' + m.wins + '</td><td><strong>' + m.points + '</strong></td></tr>').join('') +
+  let scope: StandingsScope = 'all-time';
+  const scopeButtons = dialog.querySelectorAll<HTMLButtonElement>('[data-scope]');
+  const standingsContent = element<HTMLElement>('.standings-content');
+  const resetButton = element<HTMLButtonElement>('.reset-standings');
+  const resetDialog = element<HTMLDialogElement>('.reset-dialog');
+  const confirmReset = element<HTMLButtonElement>('.reset-actions .primary-button');
+  const resetError = element<HTMLElement>('.reset-error');
+
+  function renderStandings() {
+    const scores = standings.totals(scope);
+    const races = scores.reduce((total, score) => total + score.wins, 0);
+    const location = scope === 'all-time' ? 'this browser' : 'this tab';
+    scopeButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.scope === scope)));
+    element<HTMLElement>('.race-count').textContent = races + (races === 1 ? ' race in ' : ' races in ') + location;
+    element<HTMLElement>('.reset-standings span').textContent = 'Reset ' + scope;
+    resetButton.disabled = !scores.length;
+    resetError.hidden = true;
+    standingsContent.innerHTML = scores.length
+      ? '<table class="scores" aria-label="' + scope + ' standings"><thead><tr><th>Marble</th><th>Wins</th><th>Points</th></tr></thead><tbody>' +
+        scores.map(m => '<tr><th scope="row"><span>' + colorDot(m.color) + escapeText(m.name) + '</span></th><td>' + m.wins + '</td><td><strong>' + m.points + '</strong></td></tr>').join('') +
         '</tbody></table>'
       : '<div class="standings-empty">' + icon('trophy') + '<strong>No races yet</strong><p>Finish a race to start the standings.</p></div>';
-    dialog.showModal();
+    standingsContent.scrollTop = 0;
   }
+
+  standingsButton.addEventListener('click', () => {
+    dialog.showModal();
+    renderStandings();
+  });
+  scopeButtons.forEach(button => button.addEventListener('click', () => {
+    scope = button.dataset.scope as StandingsScope;
+    renderStandings();
+  }));
+  resetButton.addEventListener('click', () => {
+    element<HTMLElement>('#reset-title').textContent = 'Reset ' + scope + ' standings?';
+    element<HTMLElement>('#reset-description').textContent = scope === 'all-time'
+      ? 'This permanently clears all points and wins saved in this browser. Session standings will stay the same.'
+      : 'This clears all points and wins for this tab. All-time standings will stay the same.';
+    confirmReset.textContent = 'Reset ' + scope;
+    resetDialog.showModal();
+  });
+  element<HTMLButtonElement>('.reset-actions .secondary-button').addEventListener('click', () => resetDialog.close());
+  confirmReset.addEventListener('click', () => {
+    const cleared = standings.reset(scope);
+    resetDialog.close();
+    renderStandings();
+    resetError.hidden = cleared;
+    element<HTMLButtonElement>('.standings-choices [aria-pressed=true]').focus();
+  });
 
   function selectCourse(course: CourseId) {
     config.course = course;
@@ -514,7 +571,6 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   }
 
   soundButton.addEventListener('click', () => { sound = !sound; writeSetting(soundKey, sound ? 'on' : 'off'); updateSound(); actions.onSound(sound); });
-  standingsButton.addEventListener('click', showStandings);
   restartButton.addEventListener('click', start);
   orderToggle.addEventListener('click', () => {
     orderToggle.setAttribute('aria-expanded', String(orderToggle.getAttribute('aria-expanded') !== 'true'));

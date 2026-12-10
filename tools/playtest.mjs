@@ -58,6 +58,7 @@ const entrants = [
 ];
 const previousWinner = { name: 'Legacy Gold', color: '#edae17', label: 'Golden yellow' };
 const expectedScores = new Map([[previousWinner.name, { wins: 1, points: 3, color: previousWinner.color }]]);
+const sessionScores = new Map();
 const trackButton = name => page.getByRole('button', {name, exact: true});
 const nameInput = number => page.getByRole('textbox', { name: 'Player ' + number + ' name', exact: true });
 const colorInput = number => page.getByRole('combobox', { name: 'Player ' + number + ' color', exact: true });
@@ -225,12 +226,39 @@ async function verifyResults(track, count, marked, format = 'endurance') {
   rows.forEach((result, index) => {
     const points = [3, 2, 1][index] ?? 0;
     assert.equal(result.points, points, result.name + ' race points');
-    const score = expectedScores.get(result.name) ?? { wins: 0, points: 0, color: entrants.find(e => e.name === result.name).color };
-    score.points += points;
-    if (index === 0) score.wins++;
-    expectedScores.set(result.name, score);
+    for (const totals of [expectedScores, sessionScores]) {
+      const score = totals.get(result.name) ?? { wins: 0, points: 0, color: entrants.find(e => e.name === result.name).color };
+      score.points += points;
+      if (index === 0) score.wins++;
+      totals.set(result.name, score);
+    }
   });
   console.log('Verified', track, 'with', count, 'classified racers');
+}
+
+async function assertStandings(expected) {
+  const scores = await page.locator('.scores tbody tr').evaluateAll(rows => rows.map(row => ({
+    name: row.cells[0].textContent, wins: Number(row.cells[1].textContent),
+    points: Number(row.cells[2].textContent), color: row.querySelector('.identity-dot').style.getPropertyValue('--livery').trim(),
+  })));
+  assert.equal(scores.length, expected.size);
+  for (const {name, ...score} of scores) assert.deepEqual(score, expected.get(name), name + ' cumulative scoring');
+  assert.deepEqual(scores.map(s => s.points), scores.map(s => s.points).sort((a,b) => b - a));
+}
+
+async function resetStandings(scope, cancel = false) {
+  const settings = () => page.evaluate(() => [
+    localStorage.getItem('marble-run:setup:v2'), localStorage.getItem('marble-run:sound:v1'),
+    sessionStorage.getItem('playtest-initialized'),
+  ]);
+  const savedSettings = await settings();
+  const name = 'Reset ' + scope;
+  await page.getByRole('button', { name, exact: true }).click();
+  const prompt = page.getByRole('dialog', { name: name + ' standings?', exact: true });
+  await prompt.getByRole('button', { name: cancel ? 'Cancel' : name, exact: true }).click();
+  await prompt.waitFor({ state: 'hidden' });
+  if (!cancel) await page.locator('.standings-empty').waitFor();
+  assert.deepEqual(await settings(), savedSettings);
 }
 
 async function verifyCheckpointSplits(track, count, format) {
@@ -554,6 +582,15 @@ try {
   }
   assert.equal(await tally(), 1);
   await capture('prism-results');
+  await page.getByRole('button', { name: 'Standings', exact: true }).click();
+  await assertStandings(expectedScores);
+  await page.getByRole('button', { name: 'Session', exact: true }).click();
+  await assertStandings(sessionScores);
+  await resetStandings('session');
+  sessionScores.clear();
+  await page.getByRole('button', { name: 'All-time', exact: true }).click();
+  await assertStandings(expectedScores);
+  await page.getByRole('button', { name: 'Close standings' }).click();
   await page.getByRole('button', { name: 'Change setup' }).click();
 
   await trackButton('Frostline Rally').click();
@@ -786,15 +823,22 @@ try {
   await page.reload();
   await fieldButton(6).click();
   await assertSetup(6);
-  await page.getByRole('button', { name: 'Standings' }).click();
-  const scores = await page.locator('.scores tbody tr').evaluateAll(rows => rows.map(row => ({
-    name: row.cells[0].textContent, wins: Number(row.cells[1].textContent),
-    points: Number(row.cells[2].textContent), color: row.querySelector('.identity-dot').style.getPropertyValue('--livery').trim(),
-  })));
-  assert.equal(scores.length, expectedScores.size);
-  for (const {name, ...score} of scores) assert.deepEqual(score, expectedScores.get(name), name + ' cumulative scoring');
-  assert.deepEqual(scores.map(s => s.points), scores.map(s => s.points).sort((a,b) => b - a));
+  await page.getByRole('button', { name: 'Standings', exact: true }).click();
+  await assertStandings(expectedScores);
   await capture('standings');
+  await resetStandings('all-time', true);
+  assert.equal(await tally(), 27);
+  await assertStandings(expectedScores);
+  await resetStandings('all-time');
+  assert.equal(await tally(), 0);
+  await page.getByRole('button', { name: 'Session', exact: true }).click();
+  await assertStandings(sessionScores);
+  await capture('session-standings');
+  await page.reload();
+  await page.getByRole('button', { name: 'Standings', exact: true }).click();
+  await page.locator('.standings-empty').waitFor();
+  await page.getByRole('button', { name: 'Session', exact: true }).click();
+  await assertStandings(sessionScores);
   await page.getByRole('button', { name: 'Close standings' }).click();
   assert.deepEqual(issues, []);
   console.log('Passed twelve courses, twelve soundtracks, named entrants, restart, twenty-seven timed heats and cumulative podium scoring:', game);
