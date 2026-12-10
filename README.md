@@ -4,6 +4,8 @@
 
 Race with two to six players on one screen. Each player chooses a color and names their marble. The track picker lists courses from shortest to longest by average heat time, with checkpoint courses grouped at the end. Choose a course and the camera follows the race automatically.
 
+When the leaders pull away and trailing marbles leave the main shot, a live **Chase Cam** opens in the lower right. The dots above the picture match the colors of the racers it follows. The inset closes when the field comes back into view.
+
 Use the fullscreen button in the top-right corner to expand the game or return to the window on supported browsers. The control stays available during the race and on the results screen.
 
 On a phone, rotate between portrait and landscape at any point. Tap the chevron beside the race clock to expand the full running order. Switching apps pauses the race and audio until you return.

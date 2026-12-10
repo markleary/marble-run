@@ -115,7 +115,7 @@ async function boot() {
   let track = buildTrack(selectedCourse);
   let photoFinish: { racers: number[]; startedAt: number } | undefined;
   let coastTime = 0;
-  broadcast = new RaceBroadcast(canvas, track);
+  broadcast = new RaceBroadcast(canvas, track, ui.chase);
   changeCourse = id => {
     track = buildTrack(id);
     broadcast!.setCourse(track);

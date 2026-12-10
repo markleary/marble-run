@@ -162,6 +162,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   let raceId = '';
   let lastOrder = '';
   let lastClock = '';
+  let lastChase = '';
   let view: 'setup' | 'countdown' | 'race' | 'results' | 'failure' = 'setup';
   const standings = new Standings(liveries.map(livery => livery.color));
 
@@ -189,6 +190,9 @@ export function createUI(container: HTMLElement, actions: UIActions) {
       <div class="checkpoint-steps" aria-hidden="true" hidden></div>
       <div class="checkpoint-status" role="status" hidden></div>
     </section>
+    <div class="chase-camera" role="img" hidden>
+      <div class="chase-strip"><span class="chase-live">Live</span>Chase cam<span class="chase-racers"></span></div>
+    </div>
     <div class="countdown-overlay" role="status" aria-live="assertive" hidden><span class="countdown-value"></span></div>
     <div class="sr-only status-announcement" role="status"></div>
     <dialog class="standings-dialog" aria-labelledby="standings-title">
@@ -221,6 +225,8 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   function element<T extends Element>(selector: string): T { return container.querySelector<T>(selector)!; }
   const panel = element<HTMLElement>('.side-panel');
   const hud = element<HTMLElement>('.race-hud');
+  const chaseFrame = element<HTMLElement>('.chase-camera');
+  const chaseRacers = element<HTMLElement>('.chase-racers');
   const runningOrder = element<HTMLOListElement>('.running-order');
   const time = element<HTMLElement>('.race-clock');
   const broadcastStatus = element<HTMLElement>('.on-air span');
@@ -257,6 +263,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     standingsButton.hidden = live;
     restartButton.hidden = !live;
     hud.hidden = !live;
+    if (next !== 'race') showChase([]);
     countdown.hidden = next !== 'countdown';
     if (!live) panel.scrollTop = 0;
     window.scrollTo(0, 0);
@@ -507,6 +514,16 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     if (countdownValue.textContent !== value) countdownValue.textContent = value;
   }
 
+  function showChase(ids: readonly number[]) {
+    const key = ids.join(',');
+    if (lastChase === key) return;
+    lastChase = key;
+    chaseFrame.hidden = !ids.length;
+    if (!ids.length) return;
+    chaseFrame.setAttribute('aria-label', 'Chase camera following ' + ids.map(id => racers[id].name).join(', '));
+    chaseRacers.innerHTML = ids.map(id => colorDot(racers[id].color)).join('');
+  }
+
   function setSlowMotion(active: boolean) {
     broadcastStatus.textContent = active ? 'Slow-mo' : 'Racing';
   }
@@ -581,5 +598,6 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   showSetup();
   setupInstall(installButton, element<HTMLDialogElement>('#install-help'));
 
-  return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady, soundEnabled: () => sound };
+  return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady,
+    chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound };
 }
