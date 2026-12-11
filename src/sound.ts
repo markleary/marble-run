@@ -8,9 +8,10 @@ type RollClip = Extract<Clip, `roll-${string}`>;
 type Cue = Exclude<Clip, RollClip>;
 interface Loop { source: AudioBufferSourceNode; gain: GainNode }
 
-// The scores are mastered to the same loudness. Keep them around 19 dB below
-// that level, with further momentary headroom for gate, impact and finish cues.
-const MUSIC_GAIN = 0.1125;
+// The scores are mastered to about -22.5 LUFS. At -11 dB they play near -33.5 LUFS:
+// level with the fast rolling bed and several dB under the gate, bell and
+// slow-motion cues, which also duck the score while they sound.
+const MUSIC_GAIN = 0.28;
 const MASTER_GAIN = 0.72;
 // The felt brush is quiet at the source. Keep both transitions below the finish bell.
 const cueTrim: Partial<Record<Cue, number>> = { 'slow-motion-enter': 2.9, 'slow-motion-exit': 1.4 };
