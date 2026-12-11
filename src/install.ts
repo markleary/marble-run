@@ -40,11 +40,66 @@ export function setupInstall(button: HTMLButtonElement, dialog: HTMLDialogElemen
   });
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    const register = () => {
-      // Private browsing or storage restrictions can prevent offline installation.
-      void navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
-    };
-    if (document.readyState === 'complete') register();
-    else window.addEventListener('load', register, { once: true });
+    if (document.readyState === 'complete') void registerWorker();
+    else window.addEventListener('load', () => void registerWorker(), { once: true });
   }
+}
+
+async function registerWorker() {
+  const workers = navigator.serviceWorker;
+  let registration: ServiceWorkerRegistration;
+  try {
+    registration = await workers.register('./sw.js', { updateViaCache: 'none' });
+  } catch {
+    // Private browsing or storage restrictions can prevent offline installation.
+    return;
+  }
+  let applying = false;
+  let controlled = !!workers.controller;
+  workers.addEventListener('controllerchange', () => {
+    if (applying) location.reload();
+    // Another window switched releases; this one keeps running until the player reloads.
+    else if (controlled) showUpdateNotice(() => location.reload());
+    controlled = true;
+  });
+  const apply = (worker: ServiceWorker) => {
+    applying = true;
+    worker.postMessage('activate');
+  };
+  const offer = (worker: ServiceWorker) => {
+    // The first install has no release to replace.
+    if (!workers.controller) return;
+    const ready = () => { if (worker.state === 'installed') showUpdateNotice(() => apply(worker)); };
+    if (worker.state === 'installed') ready();
+    else worker.addEventListener('statechange', ready);
+  };
+  // A release downloaded on an earlier visit takes over before the player starts a race.
+  if (registration.waiting && workers.controller) return apply(registration.waiting);
+  if (registration.installing) offer(registration.installing);
+  registration.addEventListener('updatefound', () => { if (registration.installing) offer(registration.installing); });
+  // An installed game can stay open for days; look for a release whenever it returns to view.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') registration.update().catch(() => {});
+  });
+}
+
+let notice: HTMLElement | undefined;
+
+function showUpdateNotice(reload: () => void) {
+  notice?.remove();
+  notice = document.createElement('div');
+  notice.className = 'update-notice';
+  notice.setAttribute('role', 'status');
+  notice.innerHTML = '<span>A new version of Marble Run is ready.</span>'
+    + '<button type="button" class="update-reload">Reload</button>'
+    + '<button type="button" class="update-dismiss" aria-label="Dismiss">&times;</button>';
+  notice.querySelector<HTMLButtonElement>('.update-reload')!.addEventListener('click', event => {
+    (event.currentTarget as HTMLButtonElement).disabled = true;
+    reload();
+  });
+  notice.querySelector<HTMLButtonElement>('.update-dismiss')!.addEventListener('click', () => {
+    notice?.remove();
+    notice = undefined;
+  });
+  document.body.append(notice);
 }

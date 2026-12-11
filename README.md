@@ -10,7 +10,7 @@ Use the fullscreen button in the top-right corner to expand the game or return t
 
 On a phone, rotate between portrait and landscape at any point. Tap the chevron beside the race clock to expand the full running order. Switching apps pauses the race and audio until you return.
 
-To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all twelve tracks and their soundtracks work offline.
+To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all twelve tracks and their soundtracks work offline. When a new release finishes downloading, a notice offers to reload into it; otherwise it takes over at the next launch.
 
 | Track | Race highlights | Soundtrack |
 | --- | --- | --- |

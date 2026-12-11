@@ -6,11 +6,17 @@ const files = new Set(__ASSET_PATHS__.map(path => new URL(path, scope).href));
 const shell = new URL('index.html', scope).href;
 
 self.addEventListener('install', event => {
-  // A failed download leaves the previous release in control. New releases wait
-  // until all open game windows close before replacing their assets.
+  // A failed download leaves the previous release in control. A new release waits
+  // until the page asks it to take over or every game window closes.
   event.waitUntil(caches.open(cacheName).then(cache =>
     cache.addAll(Array.from(files, url => new Request(url, { cache: 'no-cache' })))
   ));
+});
+
+// The page asks a downloaded release to take over when the player chooses to reload,
+// or at launch before a race starts.
+self.addEventListener('message', event => {
+  if (event.data === 'activate') self.skipWaiting();
 });
 
 self.addEventListener('activate', event => {
