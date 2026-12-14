@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export type Material = THREE.MeshStandardMaterial
@@ -31,12 +32,30 @@ export function woodTexture() {
     }
     ctx.fillStyle = '#dfae71'
     ctx.fillRect(0, 0, 512, 256)
+    // Cut a few broad, wandering growth rings through the fine fibers.
+    // Both ends meet with the same slope as the grain repeats along a bend.
+    for (let row = -2; row <= 18; row++) {
+      const center = row * 16 + 6 * noise()
+      for (let pass = 0; pass < 3; pass++) {
+        ctx.beginPath()
+        for (let x = 0; x <= 512; x += 4) {
+          const a = x * Math.PI / 256
+          const y = center + 5 * Math.sin(a + row * .37) + 2 * Math.sin(3 * a + row * .53)
+            + pass * (2.2 + 1.6 * Math.cos(2 * a + row))
+          if (x === 0) ctx.moveTo(x, y)
+          else ctx.lineTo(x, y)
+        }
+        ctx.strokeStyle = pass === 0 ? 'rgba(100,46,10,.13)' : 'rgba(255,237,176,.16)'
+        ctx.lineWidth = pass === 0 ? 2.2 : 1.3
+        ctx.stroke()
+      }
+    }
     for (let i = 0; i < 1800; i++) {
       const y = noise() * 260 - 2
       const x = noise() * 512
       const len = 8 + noise() ** 2 * 210
       const wave = noise() * 3 - 1.5
-      ctx.strokeStyle = noise() < 0.57 ? 'rgba(86,41,17,.095)' : 'rgba(255,242,193,.21)'
+      ctx.strokeStyle = noise() < 0.57 ? 'rgba(86,41,17,.12)' : 'rgba(255,242,193,.24)'
       ctx.lineWidth = 0.35 + noise() * 1.0
       for (const offset of [-512, 0]) {
         ctx.beginPath()
@@ -52,13 +71,25 @@ export function woodTexture() {
 
 function signTexture(label: string, mode: 'start' | 'finish' | 'course', colors: readonly string[]) {
   return canvasTexture(1024, 160, ctx => {
-    ctx.fillStyle = mode === 'course' ? '#ecdfca' : '#242e30'
+    const plate = ctx.createLinearGradient(0, 0, 0, 160)
+    plate.addColorStop(0, mode === 'course' ? '#fff4d9' : '#35464a')
+    plate.addColorStop(1, mode === 'course' ? '#decbaa' : '#152024')
+    ctx.fillStyle = plate
     ctx.fillRect(0, 0, 1024, 160)
+    ctx.strokeStyle = mode === 'course' ? '#ac9770' : '#738183'
+    ctx.lineWidth = 2
+    ctx.strokeRect(6, 6, 1012, 148)
+    for (const x of [19, 1005]) for (const y of [19, 141]) {
+      ctx.fillStyle = '#192426'
+      ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fill()
+      ctx.fillStyle = '#b3bcb5'
+      ctx.beginPath(); ctx.arc(x, y - 1, 4, 0, 2 * Math.PI); ctx.fill()
+    }
     if (mode === 'course') {
       ctx.transform(1, 0, -0.28, 1, 0, 0)
       colors.forEach((c, i) => {
         ctx.fillStyle = c
-        ctx.fillRect(37 + i * 18, 30, 15, 100)
+        ctx.fillRect(56 + i * 18, 30, 15, 100)
       })
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.fillStyle = '#202a2c'
@@ -163,7 +194,8 @@ export class SceneryBatch {
       const merged = mergeGeometries(parts)
       for (const part of parts) part.dispose()
       const mesh = new THREE.Mesh(merged, mat)
-      mesh.castShadow = true
+      // Transparent guards should let the key light reach the racing surface.
+      mesh.castShadow = !mat.transparent
       mesh.receiveShadow = true
       group.add(mesh)
     }
@@ -177,12 +209,13 @@ export function signBoard(group: THREE.Group, batch: SceneryBatch, frame: Materi
   const signMat = material('#ffffff', .54)
   signMat.map = map
   const yaw = Math.atan2(normal.x, normal.z)
-  batch.box(frame, at, [width + .12, height + .12, .09], yaw)
+  batch.add(frame, new RoundedBoxGeometry(width + .12, height + .12, .10, 2, .046),
+    new THREE.Matrix4().makeRotationY(yaw).setPosition(at))
   // Separate faces keep the lettering legible from both sides of the gantry.
   for (const face of [-1, 1]) {
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(width, height), signMat)
     sign.rotation.y = yaw + (face < 0 ? Math.PI : 0)
-    sign.position.copy(at).addScaledVector(normal, .052 * face)
+    sign.position.copy(at).addScaledVector(normal, .063 * face)
     sign.receiveShadow = true
     group.add(sign)
   }

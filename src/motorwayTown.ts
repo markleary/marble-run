@@ -168,7 +168,8 @@ export function addMotorwayTown(group: THREE.Group, b: SceneryBatch, track: Cour
       box(c.windows, -near * .91, 1.27, -1.1, .08, 1.24, 6.95)
       for (const z of [-3.20, -1.10, 1.0]) box(c.ivory, -near * .85, 1.25, z, .08, 1.30, .10)
       for (const z of [-3.8, 1.6]) box(c.ivory, near * 2.13, 1.36, z, .19, 2.72, .19)
-      box(c.red, 0, 2.73, -1.10, 6.70, .42, 8.70); box(c.ivory, 0, 2.94, -1.10, 6.70, .11, 8.7)
+      box(c.red, 0, 2.73, -1.10, 6.62, .42, 8.62)
+      box(c.ivory, 0, 2.94, -1.10, 6.70, .11, 8.70)
       sign(plaza, near * 3.36, 2.74, -1.10, 7.3, .95, near * Math.PI / 2)
       for (const z of [-2.72, .42]) {
         box(c.red, near * 1.26, .46, z, .55, .86, .62); box(c.ivory, near * 1.26, 1.06, z, .58, .54, .68)

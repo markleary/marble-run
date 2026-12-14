@@ -21,15 +21,19 @@ function spectrumDeck(track: CourseTrack) {
       const y = i * 128
       c.fillStyle = '#121326'; c.fillRect(0, y, 128, 128)
       const face = c.createLinearGradient(0, y + 5, 0, y + 124)
-      face.addColorStop(0, laneLight[i]); face.addColorStop(.10, spectrum[i]); face.addColorStop(.79, spectrum[i]); face.addColorStop(1, laneLight[i])
+      face.addColorStop(0, laneLight[i]); face.addColorStop(.24, spectrum[i]); face.addColorStop(.76, spectrum[i]); face.addColorStop(1, laneLight[i])
       c.fillStyle = face; c.fillRect(0, y + 5, 128, 117)
+      // Light diffusing around each lamp, printed into the same strip as the lens.
+      const glow = c.createRadialGradient(64, y + 64, 4, 64, y + 64, 34)
+      glow.addColorStop(0, 'rgba(255,255,255,.45)'); glow.addColorStop(1, 'rgba(255,255,255,0)')
+      c.fillStyle = glow; c.fillRect(30, y + 30, 68, 68)
       c.fillStyle = laneLight[i]; c.fillRect(0, y + 8, 128, 1.6); c.fillRect(0, y + 118, 128, 1)
       c.fillStyle = '#fffbef'; c.beginPath(); c.ellipse(64, y + 64, 3.8, 4.5, 0, 0, Math.PI * 2); c.fill()
     }
   })
   map.wrapS = THREE.RepeatWrapping
   const m = material('#747080', .72, 0)
-  m.map = m.emissiveMap = map; m.emissive.set('#ffffff'); m.emissiveIntensity = .76
+  m.map = m.emissiveMap = map; m.emissive.set('#ffffff'); m.emissiveIntensity = .66
   m.envMapIntensity = .06; m.toneMapped = false
   // Keep the surface indexed: every render cell follows the same crowned floor
   // used by Rapier, with common UV rows and normals through the narrowing.
@@ -180,8 +184,6 @@ export function createAfterglowScenery(track: CourseTrack) {
   const end = track.sample(track.length)
   batch.box(shell, lifted(end, .53), [.20, 1.16, 2 * w + .12], -Math.atan2(end.tz, end.tx))
   batch.finish(group)
-  // Smoky channel shields should transmit the course lights as well as the pack.
-  group.children.forEach(mesh => { if (mesh instanceof THREE.Mesh && mesh.material === glass) mesh.castShadow = false })
   const setRaceTime = (time: number) => {
     pucks.forEach((puck, i) => { const p = faderPose(track, faders[i], time); puck.position.set(p.x, p.y, p.z) })
   }

@@ -223,7 +223,7 @@ export function createTimberScenery(track: CourseTrack): THREE.Group {
     for (let s = .4; s < len; s += 2.5) {
       const base = at(s, side * (w + .035), -.03)
       const cap = at(s, side * (w + .035), track.wallHeight(s) + .025)
-      batch.rod(brass, base, cap, .044, 8)
+      batch.rod(brass, base.clone().addScaledVector(axisY, .1), cap, .044, 8)
       batch.rod(green, base, base.clone().addScaledVector(axisY, .19), .074)
     }
   }
@@ -254,7 +254,7 @@ export function createTimberScenery(track: CourseTrack): THREE.Group {
     for (const side of [-1, 1]) {
       const base = at(s, side * (w + .22), -.20)
       const top = base.clone(); top.y = y
-      batch.rod(walnut, base, top, .105)
+      batch.rod(walnut, base, top.clone().addScaledVector(axisY, -.16), .105)
       batch.rod(brass, top.clone().addScaledVector(axisY, -.32), top, .115)
     }
     signBoard(group, batch, green, swatches, finish ? 'FINISH' : 'START', finish ? 'finish' : 'start', point(p.x, y, p.z), 2 * w + .5, .6, point(p.tx, 0, p.tz))

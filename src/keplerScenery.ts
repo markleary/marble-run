@@ -231,7 +231,7 @@ export function createKeplerScenery(track: CourseTrack, onReady?: () => void) {
       batch.rod(well, keel(s, side), keel(next, side), .077)
       batch.rod(titanium, belowGlass(s, side * w * .29, .14), keel(s, side), .067, 6)
       if (i % 2 === 0) batch.rod(titanium, keel(s, side), keel(next, -side), .045)
-      batch.rod(titanium, rim(s, side, .032, -.04), rim(s, side, .032, track.wallHeight(s)), .027, 6)
+      batch.rod(titanium, rim(s, side, .032, -.04), rim(s, side, .032, track.wallHeight(s) + .015), .027, 6)
       if (s + .39 < track.length) ribbon(ice, s + .12, s + .39, side * (w - .25), side * (w - .20), .025)
     }
   }
@@ -264,7 +264,7 @@ export function createKeplerScenery(track: CourseTrack, onReady?: () => void) {
     const lo = rim(s, side, .26, -.59)
     const mid = rim(s + .33, side, .62, .37)
     const tip = rim(s + .66, side, .73, 1.65)
-    batch.rod(frame, lo, mid, .155, 6); batch.rod(copper, mid, tip, .133, 6)
+    batch.rod(frame, lo, mid, .155, 6); batch.rod(copper, mid, mid.clone().lerp(tip, .8), .133, 6)
     batch.rod(amber, mid.clone().lerp(tip, .69), tip, .14, 6)
     batch.surface(amber, s, s + .88, (d, t) => {
       const u = (d - s) / .88
@@ -292,7 +292,7 @@ export function createKeplerScenery(track: CourseTrack, onReady?: () => void) {
     for (const side of [-1, 1]) {
       const socket = rim(s, side, .30, -.51), joint = socket.clone()
       joint.y = top + .48
-      batch.rod(titanium, socket, joint, .125, 8)
+      batch.rod(titanium, socket, joint.clone().addScaledVector(axisY, -.12), .125, 8)
       batch.rod(finish ? ice : amber, joint.clone().addScaledVector(axisY, -.25), joint, .15, 8)
     }
     if (finish) for (let i = 0; i < 18; i++) for (let j = 0; j < 2; j++) {
@@ -302,8 +302,5 @@ export function createKeplerScenery(track: CourseTrack, onReady?: () => void) {
   const end = track.sample(track.length)
   batch.box(frame, lifted(end, .54), [.18, 1.13, 2 * w + .18], -Math.atan2(end.tz, end.tx))
   batch.finish(group)
-  group.traverse(object => {
-    if (object instanceof THREE.Mesh && (object.material === pane || object.material === glass)) object.castShadow = false
-  })
   return Object.assign(group, { setRaceTime: scan })
 }

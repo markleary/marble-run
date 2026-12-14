@@ -93,13 +93,13 @@ export function addSpectralArena(group: THREE.Group, track: CourseTrack, hull: M
     const p = track.sample(s)
     const beamY = Math.min(p.y, track.sample(s, -track.halfWidth).y, track.sample(s, track.halfWidth).y) - .85
     const point = (lateral: number, y: number) => new THREE.Vector3(p.x + lateral * p.rx, y, p.z + lateral * p.rz)
-    const foot = point(0, floorY), neck = point(0, beamY - .7)
+    const foot = point(0, floorY + .35), neck = point(0, beamY - .7)
     const yaw = -Math.atan2(p.tz, p.tx)
-    batch.box(hull, foot.clone().lerp(neck, .5), [1.12, neck.y - floorY, 1.44], yaw)
-    batch.box(hull, point(0, floorY + .23), [2.90, .46, 2.90], yaw)
+    batch.box(hull, foot.clone().lerp(neck, .5), [1.12, neck.y - foot.y, 1.44], yaw)
+    batch.box(hull, point(0, floorY + .20), [2.90, .52, 2.90], yaw)
     batch.box(blue, point(0, floorY + .48), [2.19, .10, 2.19], yaw)
     for (const side of [-1, 1]) {
-      const a = point(side * .71, floorY + .6), b = point(side * .71, neck.y)
+      const a = point(side * .71, floorY + .50), b = point(side * .71, neck.y - .08)
       batch.rod(blue, a, b, .057, 5)
       batch.rod(hull, neck, point(side * (track.halfWidth - .40), beamY), .20, 6)
     }

@@ -78,7 +78,7 @@ function gift(
     dz = w * 0.83
   batch.box(box, lift(at, h / 2), [dx, h, dz], yaw)
   batch.box(ribbon, lift(at, h / 2), [dx + 0.018, h + 0.018, dz * 0.18], yaw)
-  batch.box(ribbon, lift(at, h / 2 + 0.012), [dx * 0.14, h + 0.027, dz + 0.018], yaw)
+  batch.box(ribbon, lift(at, h / 2 + 0.006), [dx * 0.14, h + 0.04, dz + 0.018], yaw)
   for (const dir of [-1, 1]) {
     const bow = new THREE.TorusGeometry(w * 0.15, w * 0.034, 5, 12)
     bow.scale(1, 0.56, 1)
@@ -239,7 +239,7 @@ function cottage(
         )
       }
     }
-    box(p.cream, side * (w / 2 - 0.06), h / 2, d / 2 + 0.035, [0.14, h, 0.11])
+    box(p.cream, side * (w / 2 - 0.06), h / 2, d / 2 + 0.035, [0.14, h - 0.06, 0.11])
     box(p.berry, side * (w / 2 + 0.035), h * 0.55, 0, [0.12, h * 0.54, d * 0.69])
     box(p.lantern, side * (w / 2 + 0.11), h * 0.55, 0, [0.06, h * 0.42, d * 0.62])
     for (let n = -1; n <= 1; n++) box(p.dark, side * (w / 2 + 0.152), h * 0.55, n * d * 0.18, [0.05, h * 0.44, 0.08])

@@ -166,6 +166,7 @@ function addDialInlays(group: THREE.Group, track: CourseTrack) {
   const ink = material('#ffffff', .51, .18)
   ink.map = face
   ink.alphaTest = .5
+  ink.alphaToCoverage = true
   for (const [s, radius] of [[32.4, 1.65], [55.6, 2.1], [87.1, 1.63], [118.4, 2.05], [151.2, 1.62]]) {
     const patch = new THREE.PlaneGeometry(2, 2, 14, 14)
     const coordinates = patch.getAttribute('position')
@@ -215,7 +216,7 @@ export function createOrreryScenery(track: CourseTrack) {
   addDialInlays(group, track)
 
   const bed = ['#427982', '#347583', '#385b83', '#315a68', '#465c85', '#357c80', '#517c87', '#487078']
-    .map(color => material(color, .42, .21))
+    .map(color => material(color, .32, .25))
   for (const [index, section] of track.sections.entries()) {
     const launch = index === 0
     for (const span of orreryDeckSpans) {
@@ -301,7 +302,8 @@ export function createOrreryScenery(track: CourseTrack) {
     for (const p of ends) {
       cylinder(midnight, v(p.x, .2, p.z), .51, .37, .36, 10)
       cylinder(brass, v(p.x, .44, p.z), .33, .29, .16, 12)
-      cylinder(enamel, v(p.x, (beamY + .48) / 2, p.z), .19, .14, beamY - .48, 12)
+      const postTop = beamY - .10
+      cylinder(enamel, v(p.x, (postTop + .48) / 2, p.z), .19, .14, postTop - .48, 12)
       cylinder(brass, v(p.x, beamY - .19, p.z), .19, .32, .38, 12)
     }
     if (beamY > 2.5) {
@@ -387,7 +389,7 @@ export function createOrreryScenery(track: CourseTrack) {
     const ends = [-1, 1].map(sign => at(spec.s, sign * (w + .24), -.25))
     const tops = ends.map(p => v(p.x, y + .14, p.z))
     for (const [i, p] of ends.entries()) {
-      batch.rod(enamel, p, tops[i], .13, 10)
+      batch.rod(enamel, p, tops[i].clone().addScaledVector(axisY, -.10), .13, 10)
       batch.rod(brass, tops[i].clone().addScaledVector(axisY, -.56), tops[i], .17, 12)
       const crown = tops[i].clone().addScaledVector(axisY, .13)
       globe(paleGold, crown, .17)

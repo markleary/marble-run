@@ -77,6 +77,7 @@ export function createCruxScenery(track: CourseTrack) {
   // crosses the open air between the takeoff lip and its receiving deck.
   // Keep the floor continuous through the climbing panels, with one material
   // at any distance so pale plywood never flickers against the ordinary deck.
+  const lipWidth = .28
   const deckPieces = cruxDeckSpans.flatMap(span => {
     const breaks = [span.start, span.end, ...cruxObstacleBoards.flatMap(board => [board.start, board.end])
       .filter(s => s > span.start && s < span.end)].sort((a, b) => a - b)
@@ -93,13 +94,15 @@ export function createCruxScenery(track: CourseTrack) {
       if (start >= end) continue
       const wooden = span.surface === 'wood', grooved = index === 0
       const receiver = cruxJumps.some(jump => start === jump.landing)
+      const takeoff = cruxJumps.some(jump => end === jump.takeoff)
       const board = span.board, lightBoard = board === 'blade' || board === 'volume'
       const floor = board ? (lightBoard ? boardFinishes.ivory : boardFinishes.grit) : wooden ? wood : receiver ? slate : asphalt
       const bands = grooved ? 60 : bowl ? 30 : 8
       ribbon(floor, start, end, -w, w, 0, bands)
       // Segment joints and edge rulings make speed readable on the long chutes.
+      const jointHalf = w - (board === 'return' ? .40 : board ? .22 : .32)
       for (let s = start + (board ? 6.25 : 2.65); s < end - .08; s += board ? 12.5 : wooden ? 3.7 : 7.5)
-        ribbon(wooden ? charcoal : metal, s, s + .026, -w, w, .012, bands)
+        ribbon(wooden ? charcoal : metal, s, s + .026, -jointHalf, jointHalf, .012, bands)
       if (!board && (grooved || bowl)) {
         for (let lane = 1; lane < track.laneCount; lane++) {
           const l = -w + lane * track.laneWidth
@@ -108,16 +111,28 @@ export function createCruxScenery(track: CourseTrack) {
       }
       for (const side of [-1, 1]) {
         const l = side * w
-        if (board) {
-          ribbon(charcoal, start, end, side * (w - .20), side * w, .025)
-          ribbon(steel, start, end, side * (w - .22), side * (w - .19), .026)
+        // The return's colored curb replaces both the inner wall and the edge paint.
+        if (board === 'return') {
+          for (let s = start; s < end; s += 6.5) {
+            const color = Math.floor((s - start) / 6.5) % 2 ? green : cobalt
+            const last = Math.min(end, s + 6.5)
+            batch.strip(color, s, last, (d, k) => at(d, l, k ? .24 : .03), .21)
+            ribbon(color, s, last, side * (w - .40), l, .030)
+          }
         } else {
-          ribbon(white, start, end, side * (w - .32), side * (w - .25), .020)
-          ribbon(receiver ? teal : saffron, start, end, side * (w - .19), side * (w - .08), .020)
+          batch.strip(metal, start, end, (s, k) => at(s, l, k ? .20 : .03), .17)
+          if (board) {
+            ribbon(charcoal, start, end, side * (w - .19), l, .025)
+            ribbon(steel, start, end, side * (w - .22), side * (w - .19), .025)
+          } else {
+            const paintStart = receiver ? start + lipWidth : start
+            const paintEnd = takeoff ? end - lipWidth : Math.min(end, track.finishS)
+            ribbon(white, paintStart, paintEnd, side * (w - .32), side * (w - .25), .020)
+            ribbon(receiver ? teal : saffron, paintStart, paintEnd, side * (w - .19), side * (w - .08), .020)
+          }
         }
         batch.strip(charcoal, start, end, (s, k) => rim(s, side, .035, k ? .12 : -.39), .51)
         batch.strip(metal, start, end, (s, k) => rim(s, side, .043, k ? -.09 : -.15), .06)
-        batch.strip(metal, start, end, (s, k) => at(s, l, k ? .20 : .03), .17)
         // Low skirting and clear polycarbonate keep foreground rails out of
         // the racing line in the tight obstacle shots. The thin rim follows
         // the physical wall wherever deflected marbles need a taller guard.
@@ -131,17 +146,10 @@ export function createCruxScenery(track: CourseTrack) {
         for (let s = start; s < end; s += 2.0) {
           const next = Math.min(end, s + 2.0)
           if (track.wallHeight(s) <= skirt && track.wallHeight(next) <= skirt) continue
-          shields.strip(plexiglass, s, next, (d, k) => rim(d, side, .02, k ? track.wallHeight(d) : skirt), 1)
+          shields.strip(plexiglass, s, next, (d, k) => rim(d, side, .02, k ? Math.max(skirt, track.wallHeight(d) - .033) : skirt), 1)
           batch.strip(steel, s, next, (d, k) => rim(d, side, .02, track.wallHeight(d) - (k ? .033 : .010)), .023)
         }
-        if (board === 'return') {
-          for (let s = start; s < end; s += 6.5) {
-            const color = Math.floor((s - start) / 6.5) % 2 ? green : cobalt
-            const last = Math.min(end, s + 6.5)
-            batch.strip(color, s, last, (d, k) => at(d, l, k ? .24 : .03), .21)
-            ribbon(color, s, last, side * (w - .40), side * w, .030)
-          }
-        } else if (!board && bowl) {
+        if (!board && bowl) {
           for (let s = start + .65, j = 0; s + 1.4 < end; s += 1.4, j++) {
             const curb = side * (w - .51)
             ribbon(j % 2 ? white : holds[(index / 2) % holds.length], s, s + 1.4, curb, side * (w - .76), .025)
@@ -167,16 +175,20 @@ export function createCruxScenery(track: CourseTrack) {
   createCruxObstacleScenery(track, group)
   batch = new SceneryBatch()
   for (const jump of cruxJumps) {
+    const lip = track.sample(jump.takeoff)
     for (const side of [-1, 1]) {
       const [lipBase, lipTop, catchBase, catchTop] = cruxJumpShield(track, jump, side).map(p => lifted(p, 0))
-      shields.strip(plexiglass, 0, 1, (u, high) => high ? lipTop.clone().lerp(catchTop, u) : lipBase.clone().lerp(catchBase, u), 1)
+      // Seat the pane just behind the inner wall along the straight landing deck.
+      const inset = new THREE.Vector3(lip.rx, 0, lip.rz).multiplyScalar(side * .015)
+      shields.strip(plexiglass, 0, 1, (u, high) =>
+        (high ? lipTop.clone().lerp(catchTop, u) : lipBase.clone().lerp(catchBase, u)).add(inset), 1)
       for (const [a, b] of [[lipBase, lipTop], [catchBase, catchTop]]) {
-        batch.rod(metal, a, b, .054, 6)
+        batch.rod(metal, a, b.clone().addScaledVector(axisY, -.40), .054, 6)
         batch.rod(holds[2], b.clone().addScaledVector(axisY, -.45), b, .075, 6)
       }
       batch.rod(steel, lipTop, catchTop, .032, 5)
       const flag = at(jump.takeoff, side * (w + .29), -.2)
-      batch.rod(charcoal, flag, flag.clone().addScaledVector(axisY, 1.58), .085)
+      batch.rod(charcoal, flag, flag.clone().addScaledVector(axisY, 1.08), .085)
       batch.rod(saffron, flag.clone().addScaledVector(axisY, 1.02), flag.clone().addScaledVector(axisY, 1.58), .11)
       for (let i = 1; i <= 3; i++) {
         const d = jump.takeoff - 1.1 * i
@@ -186,7 +198,7 @@ export function createCruxScenery(track: CourseTrack) {
     for (const [s, receiver] of [[jump.takeoff, false], [jump.landing, true]] as const) {
       const accent = receiver ? teal : saffron
       batch.strip(accent, -w, w, (l, top) => at(s, l, top ? .017 : -.40), .42)
-      ribbon(accent, receiver ? s : s - .28, receiver ? s + .28 : s, -w, w, .019, 16)
+      ribbon(accent, receiver ? s : s - lipWidth, receiver ? s + lipWidth : s, -w, w, .019, 16)
     }
     // Large chevrons emphasize the takeoff angle and carry the eye over the void.
     for (let i = 0; i < 3; i++) {
@@ -285,7 +297,7 @@ export function createCruxScenery(track: CourseTrack) {
     batch.box(charcoal, center, [signWidth + .07, 1.15, .31], yaw)
     for (const side of [-1, 1]) {
       const transform = new THREE.Matrix4().makeRotationY(yaw + (side < 0 ? Math.PI : 0))
-      transform.setPosition(center.clone().addScaledVector(normal, side * .159))
+      transform.setPosition(center.clone().addScaledVector(normal, side * .172))
       batch.add(badge, new THREE.PlaneGeometry(signWidth, 1.08), transform)
     }
     if (start) continue

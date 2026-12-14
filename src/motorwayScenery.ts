@@ -43,14 +43,22 @@ function gantryPlate(finish: boolean) {
 
 /** One repeating length of orange plastic, with a molded join and painted edge lines. */
 function motorwayDeckFinish(width: number) {
-  const finish = material('#ffffff', .39)
+  const finish = material('#ffffff', .32)
   const size = 512
   const map = canvasTexture(size, size, ctx => {
-    ctx.fillStyle = '#ff741f'; ctx.fillRect(0, 0, size, size)
+    const plastic = ctx.createLinearGradient(0, 0, 0, size)
+    plastic.addColorStop(0, '#d74b12'); plastic.addColorStop(.08, '#ff711d')
+    plastic.addColorStop(.5, '#ff7925')
+    plastic.addColorStop(.92, '#ff711d'); plastic.addColorStop(1, '#d74b12')
+    ctx.fillStyle = plastic; ctx.fillRect(0, 0, size, size)
     // The join crosses the track at the middle of each blue edge clip.
     const joint = (edgeClip.first + edgeClip.length / 2) / edgeClip.spacing * size
-    ctx.fillStyle = '#dc5c1b'; ctx.fillRect(joint - 2, 0, 3, size)
-    ctx.fillStyle = '#ff8939'; ctx.fillRect(joint + 1, 0, 1, size)
+    ctx.fillStyle = '#c64b11'; ctx.fillRect(joint - 2, 0, 3, size)
+    ctx.fillStyle = '#ffa054'; ctx.fillRect(joint + 1, 0, 1.5, size)
+    for (const y of [30, size - 30]) for (const x of [joint - 8, joint + 8]) {
+      ctx.strokeStyle = '#de5817'; ctx.lineWidth = 1.5
+      ctx.beginPath(); ctx.arc(x, y, 3, 0, 2 * Math.PI); ctx.stroke()
+    }
     const inset = .22 / width * size, stripe = .064 / width * size
     ctx.fillStyle = '#fff1ce'
     ctx.fillRect(0, inset, size, stripe)
@@ -243,9 +251,11 @@ export function createMotorwayScenery(track: CourseTrack) {
     const box = (m: Material, along: number, across: number, h: number, wid: number, len: number, ht: number) =>
       batch.box(m, pos(along, across, h), [wid, ht, len], yaw)
     box(c.asphalt, 0, 0, -.13, 2.75, 11.30, .26)
+    // End the pillars inside the platform so their tops never show through the asphalt.
+    const pillarTop = baseY - .13
     for (const a of [-4.7, 4.7]) {
-      const pillar = pos(0, a, 0); pillar.y = (baseY + floor) / 2
-      batch.box(c.navy, pillar, [1.1, Math.max(.1, baseY - floor), 1.6], yaw)
+      const pillar = pos(0, a, 0); pillar.y = (pillarTop + floor) / 2
+      batch.box(c.navy, pillar, [1.1, Math.max(.1, pillarTop - floor), 1.6], yaw)
     }
     addStuntHauler(batch, pos, yaw, index === 1, c, pool)
   }

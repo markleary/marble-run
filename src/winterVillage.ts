@@ -185,15 +185,15 @@ export function buildWinterVillage(track: CourseTrack, ground: Ground, batch: Sc
       box(glazing, a, lift, front + .078, [rx, ry, .042])
       box(trim, a, lift, front + .105, [.045, ry + .06, .04])
       box(trim, a, lift, front + .105, [rx + .06, .045, .04])
-      box(snow, a, lift - ry * .5 - .055, front + .10, [rx + .29, .095, .25])
+      box(snow, a, lift - ry * .5 - .055, front + .12, [rx + .29, .095, .25])
     }
     for (const side of [-1, 1]) {
       window(side * width * .30, height * .57, width * .17, height * .33)
-      box(trim, side * (width * .5 - .085), height * .5 + .22, front, [.13, height, .095])
+      box(trim, side * (width * .5 - .085), height * .5 + .22, front, [.13, height - .06, .095])
       // Windows on the flank give angled street views a lit interior as well.
       box(eaves, side * (width * .5 + .025), height * .57, 0, [.08, height * .33 + .12, depth * .43])
       box(glazing, side * (width * .5 + .079), height * .57, 0, [.04, height * .33, depth * .38])
-      box(trim, side * (width * .5 + .10), height * .57, 0, [.04, height * .33, .055])
+      box(trim, side * (width * .5 + .10), height * .57, 0, [.04, height * .33 + .04, .055])
     }
     box(eaves, 0, height * .3, front + .04, [width * .19, height * .60, .11])
     box(glazing, 0, height * .44, front + .11, [width * .095, height * .17, .035])

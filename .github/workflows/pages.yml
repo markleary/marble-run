@@ -22,6 +22,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run test:overlaps
       - run: npm run test:physics -- 4
       - uses: actions/configure-pages@v5
         if: github.event_name != 'pull_request'

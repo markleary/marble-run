@@ -17,11 +17,16 @@ import { createCourseScenery, type CourseScenery } from './scenery';
 import keplerNebula from './assets/kepler-nebula.jpg';
 import { createKeplerTrails } from './keplerTrails';
 import { keplerStars } from './keplerStars';
-import { spectralPaint, spectralReflections } from './spectralMarbles';
+import { marbleContacts } from './marbleContacts';
+import { spectralPaint } from './spectralMarbles';
 import { spectralFan, spectralFanFrame } from './courses/spectralFan';
 import { spectralOffset } from './courses/spectral';
 import { spectralDial } from './courses/spectralCheckpoints';
 import { ChaseCamera, fitDistance, PACK_LENGTH } from './cameraFraming';
+
+const sunOffset = new THREE.Vector3(-18, 38, -22);
+const shadowRight = new THREE.Vector3(0, 1, 0).cross(sunOffset).normalize();
+const shadowUp = new THREE.Vector3().crossVectors(sunOffset, shadowRight).normalize();
 
 type Offset = [number, number, number];
 interface Shot { offset: Offset; portraitOffset?: Offset; anchor?: number; fixed?: boolean; trackRelative?: boolean; aimHeight?: number; holdPastEnd?: number }
@@ -209,15 +214,15 @@ function marblePaint(racer: Racer, ornament = false) {
     }
   }
   for (const x of [80, 336]) {
-    ctx.fillStyle = '#252923';
+    ctx.fillStyle = '#18212a';
     ctx.beginPath();
-    ctx.arc(x, 128, 30, 0, Math.PI * 2);
+    ctx.arc(x, 128, 35, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = ornament ? '#edbe66' : '#fff5d9';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.fillStyle = '#fff5d9';
-    ctx.font = 'bold 40px Arial';
+    ctx.font = 'bold 49px Arial';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(racer.symbol + 1), x, 129);
@@ -246,7 +251,7 @@ export class RaceBroadcast {
   private sun = new THREE.DirectionalLight('#ffecd1', 2.3);
   private hemisphere = new THREE.HemisphereLight('#fff7e4', '#918878', .9);
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(35, 1, 0.12, 450);
+  private camera = new THREE.PerspectiveCamera(35, 1, .5, 450);
   private chase = new ChaseCamera();
   private chaseRect?: DOMRect;
   private mainScale = 1;
@@ -265,7 +270,7 @@ export class RaceBroadcast {
   private scenery?: CourseScenery;
   private trails?: ReturnType<typeof createKeplerTrails>;
   private fanView?: { focus: THREE.Vector3; bounds: THREE.Vector3[] };
-  private reflections?: ReturnType<typeof spectralReflections>;
+  private setContacts!: ReturnType<typeof marbleContacts>;
   private previewCenter = new THREE.Vector3();
   private sightLine = new THREE.Vector3();
   private relative = new THREE.Vector3();
@@ -287,25 +292,23 @@ export class RaceBroadcast {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 0.93;
+    this.renderer.toneMappingExposure = 0.9;
     this.lightStudio();
     // Three.js rebuilds the renderer on restore. Re-bake the GPU-only reflection map afterwards.
     canvas.addEventListener('webglcontextrestored', () => this.lightStudio());
-    this.scene.environmentIntensity = 0.55;
 
     this.scene.add(this.hemisphere);
     const sun = this.sun;
-    sun.position.set(-18, 38, -22);
     sun.castShadow = true;
     sun.shadow.mapSize.setScalar(touchScreen ? 1024 : 2048);
-    sun.shadow.normalBias = 0.026;
-    sun.shadow.bias = -0.00032;
+    sun.shadow.normalBias = touchScreen ? .035 : .022;
+    sun.shadow.bias = -.00026;
     this.scene.add(sun, sun.target);
     const fill = new THREE.DirectionalLight('#d2e9ff', 0.35);
     fill.position.set(14, 8, 16);
     this.scene.add(fill);
 
-    this.ballShape = new THREE.SphereGeometry(1, 40, 28);
+    this.ballShape = new THREE.SphereGeometry(1, touchScreen ? 40 : 52, touchScreen ? 28 : 36);
     this.marker.renderOrder = 5;
     this.marker.scale.set(0.52, 0.31, 1);
     this.scene.add(this.marker);
@@ -316,8 +319,18 @@ export class RaceBroadcast {
   private lightStudio() {
     this.studioLighting?.dispose();
     const environment = new RoomEnvironment();
+    // Dark studio floor and a long softbox give the curved lacquer a clear
+    // silhouette and a continuous highlight as it rolls under the lights.
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), new THREE.MeshBasicMaterial({ color: '#272939' }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 2.8;
+    const softbox = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.4),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 9, 10) }));
+    softbox.position.set(0, 6, 9);
+    softbox.lookAt(0, 3.5, 0);
+    environment.add(floor, softbox);
     const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.studioLighting = pmrem.fromScene(environment, 0.04);
+    this.studioLighting = pmrem.fromScene(environment, 0.018);
     this.scene.environment = this.studioLighting.texture;
     environment.dispose();
     pmrem.dispose();
@@ -333,13 +346,13 @@ export class RaceBroadcast {
     // Reset the light when leaving the moving Kepler rig. The Crux terraces
     // require both a wider shadow frustum and more distance to the light.
     this.sun.target.position.set(0, 0, 0);
-    this.sun.position.set(-18, 38, -22);
+    this.sun.position.copy(sunOffset);
     this.fitShadows(track.id === 'crux' ? 175 : 40);
     if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose();
     const christmas = track.id === 'santa';
-    this.scene.environmentIntensity = track.id === 'spectral' || christmas ? .35 : .55;
+    this.scene.environmentIntensity = track.id === 'spectral' || christmas ? .35 : .48;
     this.hemisphere.color.set(christmas ? '#9dbfe9' : '#fff7e4');
-    this.hemisphere.groundColor.set(christmas ? '#4c546b' : '#918878');
+    this.hemisphere.groundColor.set(christmas ? '#4c546b' : '#786e68');
     this.sun.color.set(track.id === 'spectral' ? '#e7efff' : christmas ? '#ffdec0' : '#ffecd1');
     this.sun.intensity = christmas ? .88 : track.id === 'spectral' ? 1.55 : 2.3;
     this.scene.background = new THREE.Color(theme.sky);
@@ -368,7 +381,7 @@ export class RaceBroadcast {
           .map(p => new THREE.Vector3(p.x, p.y + track.radius, p.z)),
       };
     }
-    this.reflections = track.id === 'spectral' ? spectralReflections(this.scenery, track) : undefined;
+    this.setContacts = marbleContacts(this.scenery, track);
     this.scene.add(this.scenery);
     this.gate = new THREE.Group();
     const shaft = track.id === 'spectral';
@@ -427,6 +440,14 @@ export class RaceBroadcast {
   }
 
   private snap() {
+    // An overview can sit hundreds of units back. Keep the depth buffer
+    // precise enough to separate painted lines from the deck at that range.
+    if (this.mode === 'preview' || this.mode === 'grid') {
+      const distance = this.positionGoal.distanceTo(this.focusGoal);
+      this.camera.near = this.mode === 'preview' ? distance * .05 : .5;
+      this.camera.far = Math.max(450, distance + 220);
+      this.camera.updateProjectionMatrix();
+    }
     this.eyes.copy(this.positionGoal);
     this.focus.copy(this.focusGoal);
     this.camera.position.copy(this.eyes);
@@ -501,16 +522,12 @@ export class RaceBroadcast {
     if (this.track.id === 'kepler' && this.canvas.clientHeight < 360) {
       this.focusGoal.addScaledVector(up, -distance * tan * .14);
     }
-    // Fitting a long course in a tall viewport can place the overview camera hundreds of units away.
-    this.camera.far = Math.max(450, distance + 220);
-    this.camera.updateProjectionMatrix();
     this.positionGoal.copy(this.focusGoal).addScaledVector(direction, distance);
     this.snap();
   }
 
   entrants(racers: Racer[]) {
     this.trails?.reset(racers.map(racer => racer.color));
-    this.reflections?.entrants(racers);
     for (const mesh of this.balls) {
       this.scene.remove(mesh);
       mesh.material.map?.dispose(); mesh.material.dispose();
@@ -524,7 +541,7 @@ export class RaceBroadcast {
       const group = new THREE.Mesh(this.ballShape,
         new THREE.MeshPhysicalMaterial({ map: paint, emissiveMap: spectral || afterglow ? paint : null,
           emissive: spectral || afterglow ? '#ffffff' : '#000000', emissiveIntensity: afterglow ? .27 : .37,
-          roughness: ornament ? .15 : .205, metalness: ornament ? .30 : .14, clearcoat: 1, clearcoatRoughness: .09 }));
+          roughness: ornament ? .14 : .22, metalness: ornament ? .34 : .19, clearcoat: 1, clearcoatRoughness: .12 }));
       group.castShadow = true;
       group.scale.setScalar(this.track.radius);
       const slot = Math.floor((this.track.laneCount - racers.length) / 2) + index;
@@ -535,6 +552,7 @@ export class RaceBroadcast {
       this.scene.add(group);
       return group;
     });
+    this.setContacts(racers, this.balls);
   }
 
   grid() {
@@ -587,7 +605,6 @@ export class RaceBroadcast {
         .lerp(marble.position, alpha);
       mesh.quaternion.copy(marble.previousRotation).slerp(this.q.copy(marble.rotation), alpha);
     }
-    this.reflections?.update(marbles, this.balls, this.displayDistances);
     this.marker.visible = this.favorite >= 0 && !marbles[this.favorite]?.cutAt && (this.mode === 'race' || this.mode === 'grid');
     if (this.balls[this.favorite]) {
       this.marker.position.copy(this.balls[this.favorite].position);
@@ -611,11 +628,17 @@ export class RaceBroadcast {
     this.camera.position.copy(this.eyes); this.camera.lookAt(this.focus);
     if (this.track.id === 'crux' && this.mode === 'preview') {
       this.sun.target.position.copy(this.previewCenter);
-      this.sun.position.set(-18, 38, -22).multiplyScalar(5).add(this.previewCenter);
+      this.sun.position.copy(sunOffset).multiplyScalar(5).add(this.previewCenter);
     } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway') {
-      // Long courses span more than the studio shadow camera. Keep contact shadows on the racing pack.
-      this.sun.target.position.copy(this.focus);
-      this.sun.position.set(this.focus.x - 18, this.focus.y + 38, this.focus.z - 22);
+      // Move in whole shadow-map texels along the light's axes. Otherwise
+      // shadows on static railings crawl as the camera tracks the pack.
+      const texel = 2 * this.sun.shadow.camera.right / this.sun.shadow.mapSize.x;
+      const target = this.sun.target.position.copy(this.focus);
+      for (const axis of [shadowRight, shadowUp]) {
+        const offset = this.focus.dot(axis);
+        target.addScaledVector(axis, Math.round(offset / texel) * texel - offset);
+      }
+      this.sun.position.copy(sunOffset).add(target);
     }
     let inset: DOMRect | undefined;
     if (this.mode === 'race') {

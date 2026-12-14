@@ -103,7 +103,7 @@ export function createTideglassScenery(track: CourseTrack) {
       }
     }
     for (const side of [-1, 1]) {
-      ribbon(porcelain, start, end, side * (w - .20), side * (w - .095), .012)
+      ribbon(porcelain, start, end, side * (w - .20), side * (w - .095), .024)
       batch.strip(edge, start, end, (s, k) => outside(s, side, 0, k ? .13 : -.28), .41)
       batch.strip(edge, start, end, (s, k) => outside(s, side, .135, k ? .13 : -.29), .42)
       glazing.strip(guardPane, start, end, (s, k) => outside(s, side, .026, k ? track.wallHeight(s) - .025 : .13), .9)
@@ -148,7 +148,8 @@ export function createTideglassScenery(track: CourseTrack) {
       const a = outside(s, side, .30, .06), b = outside(end, side, .30, .06)
       batch.rod(copper, a, b, .109, 8)
       if (i % 2 === 0) {
-        batch.rod(brass, a, a.clone().lerp(b, .13), .147, 8)
+        // Let the brass sleeve straddle the joint between pipe segments.
+        batch.rod(brass, a.clone().lerp(b, -.04), a.clone().lerp(b, .13), .147, 8)
         batch.rod(iron, outside(s, side, .17, -.20), a, .065, 8)
       }
     }
@@ -204,7 +205,7 @@ export function createTideglassScenery(track: CourseTrack) {
     for (const side of [-1, 1]) {
       const post = outside(s, side, .22, -.28)
       const tip = post.clone(); tip.y = crown + .48
-      batch.rod(iron, post, tip, .115, 10)
+      batch.rod(iron, post, tip.clone().addScaledVector(axisY, -.09), .115, 10)
       batch.rod(brass, tip.clone().addScaledVector(axisY, -.18), tip, .19, 10)
       // Curled spandrels brace the gantry above the racing surface.
       const arc = (t: number) => new THREE.Vector3(tip.x - side * p.rx * 1.1 * t, crown - .46 - .72 * (1 - t) ** 2, tip.z - side * p.rz * 1.1 * t)
