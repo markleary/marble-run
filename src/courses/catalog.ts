@@ -10,7 +10,7 @@ export const courses = {
   },
   timber: {
     title: 'Timber Corkscrew',
-    averageSeconds: 42.2,
+    averageSeconds: 37.3,
     features: ['Open wooden helix', 'Trestle switchbacks', 'Felt finish'],
   },
   wireworks: {
@@ -20,17 +20,17 @@ export const courses = {
   },
   frostline: {
     title: 'Frostline Rally',
-    averageSeconds: 49.8,
+    averageSeconds: 42.4,
     features: ['Ice sweeper', 'Deflector field', 'Finish bridge'],
   },
   orrery: {
     title: 'Midnight Orrery',
-    averageSeconds: 63.5,
+    averageSeconds: 58.8,
     features: ['Swinging pendulums', 'Ecliptic underpass', 'Comet jumps'],
   },
   tideglass: {
     title: 'Tideglass Conservatory',
-    averageSeconds: 62.4,
+    averageSeconds: 57.3,
     features: ['Sea-glass flume', 'Standing waves', 'Twin sluice'],
   },
   kepler: {
@@ -40,12 +40,12 @@ export const courses = {
   },
   santa: {
     title: "Santa's Balls",
-    averageSeconds: 77.2,
+    averageSeconds: 76.5,
     features: ['Peppermint pinwheels', 'Pop-up parcels', 'Tannenbaum Turn'],
   },
   spectral: {
     title: 'Spectral Relay',
-    averageSeconds: 167.6,
+    averageSeconds: 157.6,
     features: ['2+ min', 'Vertical drop', 'Spinning fan', 'Magnetic fields', 'Knockout gates'],
   },
   crux: {
@@ -55,12 +55,12 @@ export const courses = {
   },
   motorway: {
     title: 'Matchbox Motorway',
-    averageSeconds: 117.2,
+    averageSeconds: 115.6,
     features: ['Twin turbo jumps', 'Die-cast cross traffic', 'Knockout gates'],
   },
   afterglow: {
     title: 'Afterglow FM',
-    averageSeconds: 79.5,
+    averageSeconds: 75.2,
     features: ['60–90 sec Endurance', 'Crossfader pucks', 'Carrier spiral', 'Mono bridge', 'Knockout gates'],
   },
 } as const;

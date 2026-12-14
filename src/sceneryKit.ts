@@ -1,11 +1,19 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { CourseTrack } from './courseGeometry'
 
 export type Material = THREE.MeshStandardMaterial
 type Point = { x: number; y: number; z: number }
 export const axisY = new THREE.Vector3(0, 1, 0)
 export const lifted = (p: Point, lift: number) => new THREE.Vector3(p.x, p.y + lift, p.z)
+
+/** Span a bank or trough below its lowest point, including the inside racing line. */
+export function lowestDeckY(track: CourseTrack, s: number) {
+  let lowest = Infinity
+  for (let i = -12; i <= 12; i++) lowest = Math.min(lowest, track.sample(s, track.halfWidth * i / 12).y)
+  return lowest
+}
 
 export function material(color: THREE.ColorRepresentation, roughness = 0.48, metalness = 0.06) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, side: THREE.DoubleSide })

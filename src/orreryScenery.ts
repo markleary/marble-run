@@ -4,7 +4,7 @@ import type { CourseTrack } from './courseGeometry'
 import { bobRadius, bobRestHeight, pendulums, pendulumAngle } from './courses/orrery'
 import { jumpShield, orreryDeckSpans, orreryJumps } from './courses/orreryJumps'
 import layout from './courses/orrery-layout.json'
-import { SceneryBatch, axisY, canvasTexture, lifted, material, signBoard, type Material } from './sceneryKit'
+import { SceneryBatch, axisY, canvasTexture, lifted, lowestDeckY, material, signBoard, type Material } from './sceneryKit'
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const fullCircle = 2 * Math.PI
@@ -222,7 +222,7 @@ export function createOrreryScenery(track: CourseTrack) {
     for (const span of orreryDeckSpans) {
       const start = Math.max(section.start, span.start), end = Math.min(section.end, span.end)
       if (end <= start) continue
-      batch.surface(bed[index], start, end, (s, t) => at(s, -w + 2 * w * t), 2 * w, launch ? 60 : 16)
+      batch.surface(bed[index], start, end, (s, t) => at(s, -w + 2 * w * t), 2 * w, launch ? 60 : 48)
       // Surveyors' double hairlines and compass graduations run along each edge.
       for (const side of [-1, 1]) {
         ribbon(paleGold, start, end, side * (w - .23), side * (w - .19))
@@ -290,7 +290,7 @@ export function createOrreryScenery(track: CourseTrack) {
   for (let s = 1.35, n = 0; s < track.length; s += 5.1, n++) {
     if (orreryJumps.some(jump => s > jump.takeoff - 1 && s < jump.landing + 1)) continue
     const ends = [-1, 1].map(side => at(s, side * (w - .28), -.42))
-    const beamY = Math.min(...ends.map(p => p.y)) - .14
+    const beamY = lowestDeckY(track, s) - .6
     const clear = ends.every(p => {
       if (s > lowerDeck.start) return true
       const lower = track.locate(p.x, p.z, (lowerDeck.start + lowerDeck.end) / 2, track.sample(lowerDeck.start).y)
@@ -305,6 +305,7 @@ export function createOrreryScenery(track: CourseTrack) {
       const postTop = beamY - .10
       cylinder(enamel, v(p.x, (postTop + .48) / 2, p.z), .19, .14, postTop - .48, 12)
       cylinder(brass, v(p.x, beamY - .19, p.z), .19, .32, .38, 12)
+      if (p.y > beamY + .17) batch.rod(enamel, v(p.x, beamY, p.z), p, .11)
     }
     if (beamY > 2.5) {
       const foot = ends[n % 2], crown = ends[1 - n % 2]

@@ -620,8 +620,8 @@ try {
     await assertCompactOrder(frostField);
     await page.setViewportSize(portrait);
   } else {
-    // A wide slalom shot still covers all six racers despite a 14-unit lead.
-    await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= '0:19.00');
+    // The wide slalom shot covers all six racers as the pack leaves the rollers.
+    await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= '0:22.00');
     assert.equal(await page.locator('.chase-camera').isVisible(), false);
   }
   await page.waitForFunction(() => document.querySelector('.race-clock')?.textContent >= '0:26.00', undefined, { timeout: 60000 });
@@ -633,7 +633,7 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23 };
+  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23 };
   const orrery = await landmarkTimes('orrery', seeds.orrery, ['Escapement Gallery', 'Ecliptic Underpass']);
   const tideglass = await landmarkTimes('tideglass', seeds.tideglass, ['Standing Wave Gallery', 'Twin Frond Sluice']);
   const kepler = await landmarkTimes('kepler', seeds.kepler, ['Solar Array Esses', 'Gravity Dive', 'Aurora Catch', 'Orbital Return']);
@@ -648,7 +648,7 @@ try {
   }
   for (const [title, id, shots] of [
     ["Santa's Balls", 'santa', Object.entries(santa).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
-    ['Timber Corkscrew', 'timber', [['0:13.00', 'racing']]],
+    ['Timber Corkscrew', 'timber', [['0:13.00', 'racing'], ['0:29.00', 'switchbacks']]],
     ['Wireworks Drop', 'wireworks', [['0:07.00', 'rails'], ['0:25.00', 'racing']]],
     ['Midnight Orrery', 'orrery', [
       [clock(orrery['Escapement Gallery']), 'escapement'],
@@ -809,8 +809,8 @@ try {
       await formatButton(other).click();
       await page.reload();
       assert.equal(await formatButton(other).getAttribute('aria-pressed'), 'true');
-      // At Afterglow CP1 in seed 11, entrant six passes entrant two inside the funnel.
-      await page.evaluate(seed => { window.playtestNextSeed = seed; }, id === 'afterglow' ? 11 : seeds[id]);
+      // At Afterglow CP1 in seed 1, entrant six passes entrant two inside the funnel.
+      await page.evaluate(seed => { window.playtestNextSeed = seed; }, id === 'afterglow' ? 1 : seeds[id]);
       await startButton.click();
       if (other === 'knockout') {
         const firstCut = checkpointTracks[title] - 3;

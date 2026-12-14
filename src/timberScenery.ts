@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { CourseTrack } from './track'
-import { SceneryBatch, axisY, canvasTexture, lifted, material, signBoard, woodTexture, type Material } from './sceneryKit'
+import { SceneryBatch, axisY, canvasTexture, lifted, lowestDeckY, material, signBoard, woodTexture, type Material } from './sceneryKit'
 import layout from './courses/timber-layout.json'
 
 const swatches = ['#183f38', '#2c6653', '#ad8041', '#ddb976', '#895539', '#5a392c']
@@ -69,10 +69,13 @@ function addDrum(track: CourseTrack, batch: SceneryBatch, oak: Material, walnut:
 
   // Cantilevers attach each elevated turn to the drum, leaving the lower racing line open.
   for (let s = s0 + .7; s < s1; s += 3.8) {
+    // Leave the opening over the raised shoulders at the lower exit clear.
+    const below = s + 2 * Math.PI * layout.drumRadius
+    if (below > s1 && below < s1 + 9) continue
     const outer = lifted(track.sample(s, -track.halfWidth + .23), -.45)
     const inner = lifted(track.sample(s, track.halfWidth - .30), -.45)
     const a = Math.atan2(inner.z - cz, inner.x - cx)
-    const root = radiusPoint(a, r - .07, Math.min(outer.y, inner.y) - .21)
+    const root = radiusPoint(a, r - .07, lowestDeckY(track, s) - .66)
     const tip = outer.clone(); tip.y = root.y
     batch.rod(walnut, root, tip, .21, 8)
     batch.rod(enamel, root.clone().addScaledVector(axisY, -.93), tip.clone().lerp(root, .34), .10)
@@ -231,7 +234,7 @@ export function createTimberScenery(track: CourseTrack): THREE.Group {
   for (let s = .85; s < len; s += 4.65) {
     if (s > 4 && s < track.sections[2].end + 6.5) continue
     const p = track.sample(s), yaw = -Math.atan2(p.tz, p.tx)
-    const a = at(s, -w + .32, -.39), b = at(s, w - .32, -.39), y = Math.min(a.y, b.y) - .15
+    const a = at(s, -w + .32, -.39), b = at(s, w - .32, -.39), y = lowestDeckY(track, s) - .64
     const beamA = a.clone(); beamA.y = y
     const beamB = b.clone(); beamB.y = y
     batch.rod(walnut, beamA, beamB, .21, 8)

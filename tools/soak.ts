@@ -6,6 +6,7 @@ import timberLayout from '../src/courses/timber-layout.json';
 import wireworksLayout from '../src/courses/wireworks-layout.json';
 import { checkKeplerReceiver, measureKeplerTransfer } from './check-kepler';
 import { checkWireworksContacts } from './check-wireworks';
+import { watchPace } from './check-pace';
 import { checkPrismBanks } from './check-prism';
 import { checkMotorway } from './check-motorway';
 import { motorwayCars, motorwayJumps } from '../src/courses/motorway';
@@ -95,8 +96,11 @@ function exerciseField(track: CourseTrack, count: number) {
   const branchStarts = [0, 0], branchWins = [0, 0];
   const forkExit = track.id === 'wireworks' ? track.sample(wireworksLayout.forkEnd) : undefined;
   const mixed = { branches: ['slateLower', 'aquaUpper'], heats: 0, mergeLeads: [0, 0], wins: [0, 0] };
-  const motorwayFlights = track.id === 'motorway' && count === track.laneCount ? motorwayJumps.map(() => [] as number[]) : undefined;
-  const carHits = motorwayFlights ? motorwayCars.map(() => 0) : undefined;
+  const fullField = count === track.laneCount;
+  const pace = fullField ? watchPace(track) : undefined;
+  const ramps = !fullField ? undefined : track.id === 'motorway' ? motorwayJumps : track.id === 'orrery' ? orreryJumps : undefined;
+  const flights = ramps?.map(() => [] as number[]);
+  const carHits = fullField && track.id === 'motorway' ? motorwayCars.map(() => 0) : undefined;
   let fanCrossings = 0;
   let replayFinishTimes: (number | null)[] | undefined;
 
@@ -116,13 +120,14 @@ function exerciseField(track: CourseTrack, count: number) {
       let mergeLeader: number | undefined;
       const transfer = track.id === 'kepler' ? measureKeplerTransfer(race) : undefined;
       const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined;
-      const jumps = motorwayFlights ? watchCourseJumps(track, race, motorwayJumps) : undefined;
+      const jumps = ramps ? watchCourseJumps(track, race, ramps) : undefined;
       const speedBefore = Array<number>(count).fill(0);
       let firstShedExit: number | undefined;
       let held = 0;
       while (!race.finished && !race.failure) {
         const impacts = race.step();
         jumps?.observe();
+        pace?.observe(race.marbles);
         if (carHits) for (const impact of impacts) {
           if (!impact.motorwayCar) continue;
           const s = race.marbles[impact.id].distance;
@@ -158,7 +163,7 @@ function exerciseField(track: CourseTrack, count: number) {
         }));
       } else {
         if (fan) fanCrossings += fan.verify();
-        if (jumps && motorwayFlights) jumps.seconds().forEach((times, i) => motorwayFlights[i].push(...times));
+        if (jumps && flights) jumps.seconds().forEach((times, i) => flights[i].push(...times));
         const finishers = [...race.marbles].sort((a, b) => a.finishTime! - b.finishTime!);
         for (const marble of finishers) {
           assert.ok(Number.isFinite(marble.finishTime) && marble.finishTime! > 0 && marble.finishTime! <= race.elapsed);
@@ -248,7 +253,8 @@ function exerciseField(track: CourseTrack, count: number) {
     seconds: durations.length ? [Math.min(...durations), Math.max(...durations)].map(s => +s.toFixed(2)) : [],
     meanSeconds: meanSeconds === null ? null : +meanSeconds.toFixed(2),
     ...(finishGapSeconds && { finishGapSeconds }),
-    ...(motorwayFlights && { carHits, jumps: motorwayFlights.map(times => ({
+    ...(pace && { pace: pace.report(repetitions) }),
+    ...(flights && { carHits, jumps: flights.map(times => ({
       landings: times.length, airSeconds: [Math.min(...times), Math.max(...times)].map(s => +s.toFixed(2)),
     })) }),
     ...(shedExitSeconds.length && { firstShedExitSeconds: {
@@ -337,10 +343,7 @@ for (const id of courseIds) {
   if (id === 'spectral') checkSpectralMechanics(track, firstSeed);
   if (id === 'timber') checkTimberLevels(track);
   if (id === 'wireworks') checkWireworksContacts(track);
-  if (id === 'orrery') {
-    checkOrreryCrossing(track);
-    checkCourseJumps(track, firstSeed, orreryJumps);
-  }
+  if (id === 'orrery') checkOrreryCrossing(track);
 }
 assert.equal(failures, 0, failures + ' heats failed; see the courses and seeds above.');
 assert.ok(!finishGapFailures.length, finishGapFailures.join('\n'));
