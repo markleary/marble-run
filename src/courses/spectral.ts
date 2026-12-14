@@ -26,7 +26,10 @@ function rampDrop(distance: number) {
 export function spectralPolarity(field: Field, s: number, seconds: number, gates?: readonly RaceCheckpoint[]) {
   // Coils alongside a deployed station switch off while the brake and launch belts steer the field.
   if (gates?.some(gate => gate.cut && s >= gate.entryS && s <= gate.s + checkpointRack.launchEnd)) return 0
-  return Math.cos((s - field.start) * Math.PI * 2 / field.pitch - seconds * 1.65 + field.phase)
+  // The final coils are closer together. Match the wave speed of the first
+  // gallery so the two pads see a changing pull through the short sprint.
+  const rate = field === spectralFields.at(-1) ? 1.65 * spectralFields[0].pitch / field.pitch : 1.65
+  return Math.cos((s - field.start) * Math.PI * 2 / field.pitch - seconds * rate + field.phase)
     * ease(field.start, field.start + 3, s) * (1 - ease(field.end - 3, field.end, s))
 }
 

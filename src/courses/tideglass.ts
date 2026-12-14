@@ -1,4 +1,4 @@
-import { bankAt, buildCourse, ease, launchTrim, type PathPiece, type Profile } from '../courseGeometry'
+import { bankAt, buildCourse, ease, launchTrim, shoulderFraction, type PathPiece, type Profile } from '../courseGeometry'
 import layout from './tideglass-layout.json'
 
 const [gate, , , wave, , sluice, , landing] = layout.sections
@@ -31,9 +31,11 @@ function flumeProfile(pieces: PathPiece[]): Profile {
     ],
     height(s, lateral) {
       const bank = bankAt(s, pieces[1], -.045) + bankAt(s, pieces[2], .045)
-        + bankAt(s, pieces[4], -.16, 5) + bankAt(s, pieces[6], .16, 5)
+        + bankAt(s, pieces[4], -.16, 5) + bankAt(s, pieces[6], .18, 5)
         + bankAt(s, pieces[8], .08) + bankAt(s, pieces[9], -.08)
-      const trough = .073 * (lateral - waveCenter(s)) ** 2 * envelope(s, wave.start, wave.end, 4)
+      // Curl the glass beyond the wave's reach, leaving its moving low line intact.
+      const shoulder = shoulderFraction(lateral, w, layout.waveTravel)
+      const trough = (.073 * (lateral - waveCenter(s)) ** 2 + 1.75 * shoulder ** 2) * envelope(s, wave.start, wave.end, 4)
       // The downstream leaf-shaped ridge creates two minima. A marble can cross
       // the crest or run either trough, then rejoin as the ridge sinks away.
       const twin = (.044 * lateral ** 2 + .89 * Math.exp(-(((lateral - frondCrest(s)) / 1.12) ** 2)))

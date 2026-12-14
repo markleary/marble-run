@@ -4,11 +4,10 @@ import layout from './santa-layout.json'
 // Both workshop conveyors run at the same speed. The parcel sorter has a grippier belt.
 export const santaBeltSpeed = 3.7
 const [, candyBelt, , parcelBelt] = layout.sections
-export function santaBeltTraction(s: number) {
-  if (s >= candyBelt.start && s <= candyBelt.end) return 1.4
-  if (s >= parcelBelt.start && s <= parcelBelt.end) return 1.7
-  return 0
-}
+export const santaBelts = [
+  { ...candyBelt, targetSpeed: santaBeltSpeed, traction: 2.8, brake: true },
+  { ...parcelBelt, targetSpeed: santaBeltSpeed, traction: 3.2, brake: true },
+]
 
 /** Dimensions are shared by the sugar arms, lift mechanisms and their collision shapes. */
 export const pinwheel = {

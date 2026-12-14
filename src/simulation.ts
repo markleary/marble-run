@@ -1,14 +1,14 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { CourseTrack, CourseSurface } from './track';
+import { clamp } from './courseGeometry';
 import { spectralFields, spectralOffset, spectralPolarity } from './courses/spectral';
 import { attachOrreryDrive } from './orreryDrive';
 import { attachAfterglowDrive } from './afterglowDrive';
 import { attachMotorwayDrive } from './motorwayDrive';
-import { motorwayBoosts } from './courses/motorway';
+import { courseBelts, type Belt } from './courses/belts';
 import { attachSantaDrive } from './santaDrive';
-import { santaBeltSpeed, santaBeltTraction } from './courses/santaObstacles';
 import { attachSpectralFan } from './spectralFanDrive';
-import { spectralFan } from './courses/spectralFan';
+import { spectralFan, spectralFanLateralShift } from './courses/spectralFan';
 import { attachCheckpointRacks } from './checkpointRackDrive';
 import { checkpointStations } from './courses/checkpoints';
 import { createCheckpointRace, type CheckpointFormat } from './checkpointRace';
@@ -87,6 +87,7 @@ export class RaceSimulation {
   private readonly lastImpact: number[] = [];
   private readonly finishLine: ReturnType<CourseTrack['sample']>;
   private readonly impacts: Impact[] = [];
+  private readonly belts: readonly Belt[];
   private readonly advanceDrive?: (seconds: number) => void;
   private readonly driveRacks?: ReturnType<typeof attachCheckpointRacks>;
   readonly competition?: ReturnType<typeof createCheckpointRace>;
@@ -101,6 +102,7 @@ export class RaceSimulation {
     this.world = new RAPIER.World({ x: 0, y: -GRAVITY, z: 0 });
     this.world.timestep = FIXED_DT;
     this.events = new RAPIER.EventQueue(true);
+    this.belts = courseBelts(track);
     const friction = { ice: 0.045, wood: 0.48, lacquer: 0.42, wire: 0.40, glass: 0.31, alloy: 0.38 };
     for (const mesh of track.collisions) {
       const collider = RAPIER.ColliderDesc.trimesh(
@@ -215,7 +217,7 @@ export class RaceSimulation {
     if (!this.racing || this.disposed || this.finished || this.failure) return this.impacts;
     this.advanceDrive?.((this.tick + 1) * FIXED_DT);
     if (this.track.id === 'spectral') this.driveSpectralTrack();
-    if (this.track.id === 'santa' || this.track.id === 'motorway') this.driveCourseBelts();
+    if (this.belts.length) this.driveCourseBelts();
     this.sweepWhereUseful();
     this.world.step(this.events);
     this.elapsed = ++this.tick * FIXED_DT;
@@ -253,16 +255,16 @@ export class RaceSimulation {
 
   private driveCourseBelts() {
     for (const marble of this.marbles) {
-      const boost = this.track.id === 'motorway'
-        ? motorwayBoosts.find(b => marble.distance >= b.start && marble.distance < b.end) : undefined;
-      const traction = boost?.traction ?? (this.track.id === 'santa' ? santaBeltTraction(marble.distance) : 0);
-      if (!traction || !this.rollingSurface(marble, 'support')) continue;
+      if (marble.cutAt !== undefined || marble.stagingAt !== undefined || marble.finishTime !== null) continue;
+      const belt = this.belts.find(b => marble.distance >= b.start && marble.distance < b.end);
+      if (!belt) continue;
       // A grounded marble picks up the belt's forward motion. Sideways deflections
       // from the machinery and airborne motion still come entirely from contact.
       const { tx, tz } = this.track.sample(marble.distance);
       const body = this.bodies[marble.id], velocity = body.linvel();
-      const slip = (boost?.targetSpeed ?? santaBeltSpeed) - (velocity.x * tx + velocity.z * tz);
-      const impulse = Math.max(boost ? 0 : -traction, Math.min(traction, 1.2 * slip)) * FIXED_DT;
+      const slip = belt.targetSpeed - (velocity.x * tx + velocity.z * tz);
+      const impulse = clamp(1.2 * slip, belt.brake ? -belt.traction : 0, belt.traction) * FIXED_DT;
+      if (!impulse || !this.rollingSurface(marble, 'support')) continue;
       body.applyImpulse({ x: tx * impulse, y: 0, z: tz * impulse }, true);
     }
   }
@@ -274,12 +276,14 @@ export class RaceSimulation {
       const intake = s >= spectralFan.startS - spectralFan.intakeLength && s < spectralFan.startS;
       const runout = s > spectralFan.endS && s <= spectralFan.endS + spectralFan.runoutLength;
       if ((intake || runout) && this.rollingSurface(marble, 'support')) {
-        // The intake meters the pack into the open pocket. The discharge belt
-        // gathers the sideways momentum after the vanes release the marble.
-        const { tx, tz } = this.track.sample(s);
+        // The outlet flares to the right. Aim its belt back toward the
+        // downstream racing line before the guard closes in on the pack.
+        const { x, z, tx, tz, rx, rz } = this.track.sample(s);
         const body = this.bodies[marble.id], v = body.linvel();
         const target = intake ? spectralFan.intakeSpeed : spectralFan.runoutSpeed;
-        const dx = target * tx - v.x, dz = target * tz - v.z;
+        const across = (marble.position.x - x) * rx + (marble.position.z - z) * rz + spectralFanLateralShift(s);
+        const gather = runout ? -clamp(1.25 * across, 0, 8) : 0;
+        const dx = target * tx + gather * rx - v.x, dz = target * tz + gather * rz - v.z;
         const scale = Math.min(1, 6.8 * FIXED_DT / Math.max(.001, Math.hypot(dx, dz)));
         body.applyImpulse({ x: dx * scale, y: 0, z: dz * scale }, true);
       }
@@ -287,8 +291,14 @@ export class RaceSimulation {
       if (!field) continue;
       const impulse = 4.2 * spectralPolarity(field, marble.distance, this.elapsed, this.competition?.gates) * FIXED_DT;
       if (impulse === 0) continue;
-      const { rx, rz } = this.track.sample(marble.distance);
-      this.bodies[marble.id].applyImpulse({ x: rx * impulse, y: 0, z: rz * impulse }, true);
+      // Ease off as the marble sweeps toward a pole, keeping full pull
+      // on reversal. The travelling field also carries slow racers forward.
+      const { rx, rz, tx, tz } = this.track.sample(s);
+      const body = this.bodies[marble.id], v = body.linvel();
+      const drift = (v.x * rx + v.z * rz) * Math.sign(impulse);
+      const lateral = impulse * clamp(3.5 - drift, 0, 1);
+      const forward = Math.abs(impulse) * clamp((5.8 - (v.x * tx + v.z * tz)) * .36, 0, .5);
+      body.applyImpulse({ x: rx * lateral + tx * forward, y: 0, z: rz * lateral + tz * forward }, true);
     }
   }
 

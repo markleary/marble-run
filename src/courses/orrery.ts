@@ -1,4 +1,4 @@
-import { bankAt, buildCourse, ease, launchTrim, type PathPiece, type Profile } from '../courseGeometry'
+import { bankAt, buildCourse, ease, launchTrim, shoulderFraction, type PathPiece, type Profile } from '../courseGeometry'
 import layout from './orrery-layout.json'
 import { catcherGuardLift, jumpHeight, jumpShieldCollision, orreryDeckSpans } from './orreryJumps'
 
@@ -21,7 +21,12 @@ function observatoryProfile(pieces: PathPiece[]): Profile {
       // Carry the gallery's steeper grade up that transition so a rebounding
       // marble can roll forward again even against the inside guard.
       const galleryApproach = .70 * (1 - ease(gallery.start - 9, gallery.start + 1, s))
-      return 21.7 - .069 * s - galleryDrop + galleryApproach - 1.46 * (1 - Math.exp(-s / 6.5)) + lateral * bank + launch + jumpHeight(s)
+      // Roll up the edges of Solar Orbit and the bend feeding Comet Skips.
+      // Open the channel again before the pendulums and the first kicker.
+      const bend = pieces[8]
+      const cometEntry = ease(bend.start - 10, bend.start, s) * (1 - ease(bend.end - 5, bend.end + 5, s))
+      const shoulder = (bankAt(s, pieces[4], 1, 6) + cometEntry) * 2.4 * shoulderFraction(lateral, layout.halfWidth) ** 4
+      return 21.7 + shoulder - .069 * s - galleryDrop + galleryApproach - 1.46 * (1 - Math.exp(-s / 6.5)) + lateral * bank + launch + jumpHeight(s)
     },
   }
 }

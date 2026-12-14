@@ -72,6 +72,10 @@ export const ease = (a: number, b: number, value: number) => {
   const t = clamp((value - a) / (b - a), 0, 1)
   return t * t * (3 - 2 * t)
 }
+// Stop the curl at the guard so rail caps beyond the bed stay level.
+export function shoulderFraction(lateral: number, halfWidth: number, flat = 0) {
+  return clamp((Math.abs(lateral) - flat) / (halfWidth - flat), 0, 1)
+}
 export function bankAt(s: number, piece: PathPiece, gradient: number, blend = 4.5) {
   return gradient * ease(piece.start - blend, piece.start + blend, s) * (1 - ease(piece.end - blend, piece.end + blend, s))
 }

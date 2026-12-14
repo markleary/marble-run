@@ -29,7 +29,7 @@ const shadowRight = new THREE.Vector3(0, 1, 0).cross(sunOffset).normalize();
 const shadowUp = new THREE.Vector3().crossVectors(sunOffset, shadowRight).normalize();
 
 type Offset = [number, number, number];
-interface Shot { offset: Offset; portraitOffset?: Offset; anchor?: number; fixed?: boolean; trackRelative?: boolean; aimHeight?: number; holdPastEnd?: number }
+interface Shot { offset: Offset; portraitOffset?: Offset; anchor?: number; fixed?: boolean; followPack?: boolean; trackRelative?: boolean; aimHeight?: number; holdPastEnd?: number }
 // Forward, height and lateral offsets. The low uphill blade view shows lanes
 // parting, while the elevated corner view exposes the elbow's two openings.
 const obstacleViews: Record<CruxBoardId, Offset> = {
@@ -45,8 +45,8 @@ const shots: Record<CourseId, Shot[]> = {
   timber: [
     { offset: [4.2, 5.4, -8.8] },
     { offset: [2, 11.5, -10.2], trackRelative: true },
-    { offset: [1.6, 6.8, -10.8], trackRelative: true },
-    { offset: [9.6, 6.3, 5.2], anchor: 0.12 },
+    { offset: [1.6, 8.6, -9], trackRelative: true },
+    { offset: [7.8, 12, 4.5], followPack: true },
     { offset: [-5.8, 5.1, 8.4] }, { offset: [4.5, 5.1, 8.8] },
   ],
   wireworks: [
@@ -57,7 +57,7 @@ const shots: Record<CourseId, Shot[]> = {
   ],
   frostline: [
     { offset: [3.2, 5.8, -9.4] }, { offset: [2, 10, -10.5], anchor: 0.12 },
-    { offset: [8, 5.3, -6.4] }, { offset: [13, 20, 2], portraitOffset: [0.4, 20, -8], fixed: true },
+    { offset: [3, 12, -3], followPack: true }, { offset: [13, 20, 2], portraitOffset: [0.4, 20, -8], fixed: true },
     { offset: [7.6, 7.3, 9.3], anchor: 0.12 }, { offset: [-3.4, 5.8, 9.6] },
   ],
   motorway: [
@@ -88,11 +88,11 @@ const shots: Record<CourseId, Shot[]> = {
   orrery: [
     { offset: [4, 6, -9], trackRelative: true },
     { offset: [-3, 7, 9], trackRelative: true },
-    { offset: [2, 10, -11], trackRelative: true },
+    { offset: [2, 12, -5], trackRelative: true },
     { offset: [3, 20, 14], portraitOffset: [13, 18, 1], fixed: true },
     { offset: [3, 9, -11], trackRelative: true },
-    { offset: [9, 2.8, -3], portraitOffset: [7, 1.15, -1], trackRelative: true },
-    { offset: [1.6, 3.8, 9], trackRelative: true },
+    { offset: [9, 2.8, -3], portraitOffset: [7, 1.15, -1], trackRelative: true, holdPastEnd: -5 },
+    { offset: [1.6, 8, 8], trackRelative: true },
     { offset: [4, 6, 9], trackRelative: true },
   ],
   crux: [
@@ -107,7 +107,7 @@ const shots: Record<CourseId, Shot[]> = {
   ],
   tideglass: [
     { offset: [4, 6, 9] }, { offset: [2, 8, 10] },
-    { offset: [6, 11, -9], trackRelative: true }, { offset: [4.5, 11, 8] },
+    { offset: [6, 11, -9], trackRelative: true }, { offset: [4.5, 13, 5] },
     { offset: [2, 8, 10], trackRelative: true }, { offset: [4, 10, 10] },
     { offset: [-4, 8, 9] }, { offset: [4, 6, 10] },
   ],
@@ -843,8 +843,8 @@ export class RaceBroadcast {
       if (shot.fixed) this.focusGoal.copy(this.sectionAnchors[this.shot]);
       else if (shot.anchor) this.focusGoal.lerp(this.sectionAnchors[this.shot], shot.anchor);
       offset = this.camera.aspect < 0.8 && shot.portraitOffset ? shot.portraitOffset : shot.offset;
-      if (shot.trackRelative) {
-        // Frame the pack in the local coordinates of the bend.
+      // In a deep trough the whole field can be several units off center.
+      if (shot.trackRelative || shot.followPack) {
         this.focusGoal.set(0, 0, 0);
         let totalWeight = 0;
         for (const marble of pack) {
@@ -855,6 +855,8 @@ export class RaceBroadcast {
         }
         this.focusGoal.divideScalar(totalWeight);
         this.focusGoal.y += shot.aimHeight ?? 0;
+      }
+      if (shot.trackRelative) {
         const [forward, up, side] = offset;
         offset = [forward * p.tx + side * p.rx, up, forward * p.tz + side * p.rz];
       }

@@ -12,7 +12,7 @@ import { buildMotorwayTrack } from './courses/motorway'
 import { buildSantaTrack } from './courses/santa'
 import type { CourseId } from './courses/catalog'
 
-import { bankAt, buildCourse, clamp, ease, launchTrim } from './courseGeometry'
+import { bankAt, buildCourse, clamp, ease, launchTrim, shoulderFraction } from './courseGeometry'
 import type { PathPiece, Profile } from './courseGeometry'
 export type { CourseTrack, CourseSurface, TrackSample } from './courseGeometry'
 export type { CourseId } from './courses/catalog'
@@ -57,13 +57,18 @@ function frostProfile(pieces: PathPiece[]): Profile {
       // Integrate a varying downhill grade: each crest can release a ball from rest.
       const phase = clamp((s - timber.start) / frostline.rollerPitch, 0, 3) * 2 * Math.PI
       const rollerDrop = 0.059 * (phase - Math.sin(phase))
+      // Feed the rollers down a steeper pitch and curl the wooden bed
+      // through the turn where the field sweeps across from the ice.
+      const approach = .85 * (1 - ease(timber.start - 1, field.start, s))
+      const turn = bankAt(s, pieces[4], 1, 5.6)
+      const shoulder = 2.4 * turn * shoulderFraction(lateral, frostline.halfWidth) ** 4
       const bank = bankAt(s, pieces[1], -0.044, 5.4) + bankAt(s, pieces[2], 0.049, 5.4)
-        + bankAt(s, pieces[4], -0.066, 5.6) + bankAt(s, pieces[6], -0.07, 5.6)
+        - .16 * turn + bankAt(s, pieces[6], -0.07, 5.6)
       // A small crossfall and the downhill pitch shed slow marbles around the round deflectors.
       const crossfall = 0.018 * Math.sin((s - field.start) * 0.22) * ease(field.start - 2, field.start + 2, s)
         * (1 - ease(field.end - 2, field.end + 2, s))
       const gate = (1 - ease(1.8, 17, s)) * launchTrim(lateral / frostline.halfWidth, frostline.launchTrims)
-      return 10.8 - drop - rollerDrop + lateral * (bank + crossfall) + gate
+      return 10.8 + approach + shoulder - drop - rollerDrop + lateral * (bank + crossfall) + gate
     },
   }
 }

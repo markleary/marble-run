@@ -18,7 +18,9 @@ const runs = [
 let length = 0
 const ends = runs.map(run => length += run.length)
 const jumps = [
-  { takeoff: ends[8] + 8.5, landing: ends[8] + 9.65, runUp: 3.5, rise: 1.02, dip: 1.18 },
+  // The bank now supplies most of the speed. Keep the first landing
+  // on the receiving plate, ahead of the dip for the second jump.
+  { takeoff: ends[8] + 8.5, landing: ends[8] + 9.65, runUp: 3.5, rise: .80, dip: .25 },
   { takeoff: ends[8] + 20.5, landing: ends[8] + 21.85, runUp: 3.7, rise: 1.14, dip: 1.26 },
 ]
 const bounds = [0, ends[0], ends[3], ends[4], ends[5], ends[6], ends[7], jumps[1].landing + 3, length]
