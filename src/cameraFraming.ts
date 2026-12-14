@@ -26,7 +26,7 @@ export function fitDistance(camera: THREE.PerspectiveCamera, focus: THREE.Vector
 }
 
 export class ChaseCamera {
-  readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, .12, 450);
+  readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, .5, 450);
   private projection = new THREE.Matrix4();
   private frustum = new THREE.Frustum();
   private sphere = new THREE.Sphere();

@@ -129,6 +129,7 @@ export function createSpectralScenery(track: CourseTrack) {
     batch.surface(mat, start, end, (s, t) => at(s, left + (right - left) * t, h), Math.abs(right - left), bands)
   addSpectralArena(group, track, hull, rail)
   const driveFan = addSpectralFan(group, track, hull, rail, nickel)
+  const gates = checkpointStations(track.id, track.sections)
 
   // The two banks either side of the fan use the usual raceway. The table
   // owns its flared bed, drum casing and guards all the way to its two mouths.
@@ -141,7 +142,9 @@ export function createSpectralScenery(track: CourseTrack) {
     batch = new SceneryBatch(shaft ? .30 : .72, { indexed: true, straightUntil: shaft ? spectralLaunch.drop : undefined })
     const deckStart = start === spectralFan.endS ? start + spectralFan.runoutLength : start
     const deckEnd = end === spectralFan.startS ? end - spectralFan.intakeLength : end
-    ribbon(shaft ? black : track.surfaceAt((start + end) / 2) === 'glass' ? glass : deck, deckStart, deckEnd, -w, w, 0, shaft ? 36 : 16)
+    // Sample each lane in quarters so the curved shoulders stay below the painted traces.
+    const floor = shaft ? black : track.surfaceAt((start + end) / 2) === 'glass' ? glass : deck
+    ribbon(floor, deckStart, deckEnd, -w, w, 0, track.laneCount * (shaft ? 6 : 4))
     for (const side of [-1, 1]) {
       const edge = side * w
       // The optical sill and its slim guard follow the surface normal even as the shaft goes vertical.
@@ -149,7 +152,7 @@ export function createSpectralScenery(track: CourseTrack) {
       batch.strip(nickel, start, end, (s, k) => at(s, side * (w + .018), k ? -.13 : -.19), .06)
       batch.strip(rail, start, end, (s, k) => at(s, side * (w + .025), k ? -.31 : -.44), .13)
       if ([2, 4, 6, 8, 10].includes(index)) {
-        batch.strip(shield, start, end, (s, k) => at(s, edge, k ? track.wallHeight(s) - .1 : .08), 4.8)
+        batch.strip(shield, start, end, (s, k) => at(s, edge, k ? track.wallHeight(s) - .14 : .11), 4.8)
       }
       batch.strip(hull, start, end, (s, k) => at(s, edge, track.wallHeight(s) - (k ? .14 : .014)), .13)
       batch.strip(shaft ? white : rail, start, end, (s, k) =>
@@ -173,23 +176,25 @@ export function createSpectralScenery(track: CourseTrack) {
         batch.rod(hull, at(s, -w - .27, -.61), at(s, w + .27, -.61), .16, 6)
       }
     } else if (index === 5 || index === 8) {
-      // The viaduct braids six fine optical filaments beneath the running surface.
-      // Through the esses the traces fan outward and converge at each change of direction.
-      for (let i = 0; i < 6; i++) {
+      // Leave the checkpoint belt clear. Resume the braid in phase on the other side.
+      const gate = gates.find(g => g.entryS >= start && g.entryS < end)
+      const spans = gate ? [[start, gate.entryS], [gate.s + checkpointRack.launchEnd, end]] : [[start, end]]
+      for (const [from, to] of spans) for (let i = 0; i < 6; i++) {
         const l = -w + (i + .5) * lane
-        batch.surface(inks[i], start, end, (s, t) => {
+        batch.surface(inks[i], from, to, (s, t) => {
           const phase = 2 * Math.PI * (s - start) / (index === 5 ? 46 : 33)
           const offset = index === 5 ? l * Math.cos(phase) : l * (.74 + .24 * Math.sin(phase))
-          return at(s, offset + (t - .5) * (index === 5 ? .12 : .23), .023 + i * .001)
+          return at(s, offset + (t - .5) * (index === 5 ? .12 : .23), .023 + i * .003)
         }, .23)
       }
     } else {
       for (let s = deckStart + 2, stripe = 0; s < deckEnd - 2; s += 6.4, stripe++) {
+        if (gates.some(g => s + 1.7 > g.entryS && s < g.s + checkpointRack.launchEnd)) continue
         for (const side of [-1, 1]) {
           const accent = inks[(index + Math.floor(stripe / 4)) % inks.length]
           const l = side * (w - .40)
           batch.surface(accent, s, s + 1.7, (d, t) =>
-            at(d, l - side * (.25 * (d - s) / 1.7 + .105 * t), .022), .105)
+            at(d, l - side * (.25 * (d - s) / 1.7 + .105 * t), .028), .105)
         }
       }
     }
@@ -219,9 +224,8 @@ export function createSpectralScenery(track: CourseTrack) {
     const shoulder = at(.2, side * (w + .2), -.22), crown = shoulder.clone().addScaledVector(axisY, 2.57)
     const socket = crown.clone().addScaledVector(axisY, -.62)
     batch.rod(hull, shoulder, socket, .22)
-    batch.rod(white, socket, crown, .14)
+    batch.rod(white, socket.clone().addScaledVector(axisY, -.04), crown, .14)
   }
-  const gates = checkpointStations(track.id, track.sections)
   const timingDisplays = gates.map(({ entryS, s, number }, i) => {
     const accent = spectralGateColors[i]
     const lamp = glow(accent, .65)
@@ -268,7 +272,7 @@ export function createSpectralScenery(track: CourseTrack) {
     const p = at(finish + (i - 2.5) * .54, side * (w + .38), -.34)
     const tip = p.clone().addScaledVector(axisY, 2.2 + Math.sin((i + .5) * Math.PI / 6) * 1.5)
     const socket = p.clone().lerp(tip, .48)
-    batch.rod(hull, p, socket, .15, 8)
+    batch.rod(hull, p, socket.clone().addScaledVector(axisY, .04), .15, 8)
     batch.rod(inks[i], socket, tip, .159, 8)
   }
   const end = track.sample(track.length)
@@ -294,14 +298,11 @@ export function createSpectralScenery(track: CourseTrack) {
     }
   }
   const coilLight = new THREE.MeshBasicMaterial({ toneMapped: false })
-  const fieldLights = new THREE.InstancedMesh(new THREE.BoxGeometry(.69, .20, .60), coilLight, coils.length)
+  const fieldLights = new THREE.InstancedMesh(new THREE.BoxGeometry(.60, .20, .60), coilLight, coils.length)
   coils.forEach((coil, index) => fieldLights.setMatrixAt(index, coil.matrix))
   group.add(fieldLights)
   batch.finish(group)
 
-  for (const object of group.children) {
-    if (object instanceof THREE.Mesh && object.material === shield) object.castShadow = false
-  }
   const warm = new THREE.Color('#ff5790'), cool = new THREE.Color('#41d9ff'), current = new THREE.Color()
   let activeGates: readonly RaceCheckpoint[] | undefined
   const setRaceTime = (seconds: number) => {

@@ -126,7 +126,7 @@ export function createTideglassGardens(batch: SceneryBatch, group: THREE.Group, 
   const glazing = new THREE.Mesh(new THREE.PlaneGeometry(110, 19), windowMat)
   glazing.position.set(0, 10.7, north - .22)
   group.add(glazing)
-  batch.box(stone, point(0, 1, north), [110, 2.1, .64])
+  batch.box(stone, point(0, 1, north), [110.2, 2.1, .64])
   batch.box(rim, point(0, 23.02, north - 5), [110, .27, .32])
   const roof = new THREE.Mesh(new THREE.PlaneGeometry(110, Math.hypot(5, 3)), material('#afd1c2', .38, .15))
   roof.position.set(0, 21.45, north - 2.55)
@@ -137,7 +137,7 @@ export function createTideglassGardens(batch: SceneryBatch, group: THREE.Group, 
   }
   for (let i = 0; i < 12; i++) {
     const x = -53 + i * 9.3
-    batch.box(iron, point(x, 10, north), [.25, 20, .4])
+    batch.box(iron, point(x, 11, north), [.25, 18, .4])
     batch.box(porcelain, point(x, 1.05, north + .1), [.76, 2.1, .78])
     batch.box(rim, point(x, 19.55, north), [.62, .6, .74])
     batch.rod(rim, point(x, 20, north), point(x, 23, north - 5), .13)

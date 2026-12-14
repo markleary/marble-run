@@ -20,6 +20,36 @@ import { createCheckpointStations } from './checkpointStations'
 
 const LANES = ['#e21e46', '#ff8900', '#f4c61d', '#19a76d', '#096aca', '#743ab6']
 
+/** A rolled edge on each lacquered lane, and a pair of recessed screws
+ * per guard panel. Keep all the fine detail in the mipmapped finish. */
+function prismFinish(width: number, guard = false) {
+  const map = canvasTexture(512, 160, ctx => {
+    const roll = ctx.createLinearGradient(0, 0, 0, 160)
+    roll.addColorStop(0, guard ? '#889397' : '#c0bfcc')
+    roll.addColorStop(.08, '#fafafa')
+    roll.addColorStop(.5, guard ? '#d0d5d7' : '#ffffff')
+    roll.addColorStop(.92, guard ? '#f3f6f7' : '#fafafa')
+    roll.addColorStop(1, guard ? '#889397' : '#c0bfcc')
+    ctx.fillStyle = roll
+    ctx.fillRect(0, 0, 512, 160)
+    if (guard) {
+      ctx.fillStyle = '#778185'
+      ctx.fillRect(0, 0, 3, 160)
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(3, 0, 2, 160)
+      for (const y of [31, 129]) {
+        ctx.fillStyle = '#697378'
+        ctx.beginPath(); ctx.arc(22, y, 9, 0, 2 * Math.PI); ctx.fill()
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath(); ctx.arc(22, y - 2, 6, 0, 2 * Math.PI); ctx.fill()
+      }
+    }
+  })
+  map.wrapS = THREE.RepeatWrapping
+  map.repeat.set(guard ? 4 / 2.8 : 1, 1.6 / width)
+  return map
+}
+
 const scenery = {
   prism: createPrismScenery, frostline: createFrostlineScenery, timber: createTimberScenery,
   wireworks: createWireworksScenery, orrery: createOrreryScenery, tideglass: createTideglassScenery,
@@ -54,18 +84,24 @@ function createPrismScenery(track: CourseTrack): THREE.Group {
   const rubber = material('#292e2d', 0.66, 0.13)
   const enamel = material('#f0eadd', 0.37, 0.19)
   const steel = material('#9aa5a0', 0.30, 0.67)
-  const matteSteel = material('#76817f', 0.48, 0.37)
+  const matteSteel = material('#879391', .39, .48)
+  matteSteel.map = prismFinish(.7, true)
   const caution = material('#f7ae32', 0.46)
   const bracing = material('#636965', 0.46, 0.42)
   const woodMap = woodTexture()
   const wood = ['#f9e3bd', '#fff0d3', '#f1d1a5', '#ffecd1'].map(tint => {
-    const woodMat = material(tint, 0.48)
+    const woodMat = material(tint, 0.39)
     woodMat.map = woodMap
     return woodMat
   })
   const ply = material('#e2b989', 0.55)
   const darkPly = material('#9a7352', 0.52)
-  const colorLanes = LANES.map(color => material(color, 0.27, 0.12))
+  const lacquer = prismFinish(track.laneWidth)
+  const colorLanes = LANES.map(color => {
+    const lane = material(color, .24, .17)
+    lane.map = lacquer
+    return lane
+  })
   const edgeColors = ['#b93249', '#bd7010', '#d09e16', '#118751', '#255fab', '#6028a2'].map(c => material(c))
   const w = track.halfWidth
   const bottom = -0.34
@@ -118,7 +154,7 @@ function createPrismScenery(track: CourseTrack): THREE.Group {
   // Steel sill, layered plywood fascia, low side guard and its dark rolled rim.
   for (const sign of [-1, 1]) {
     const lateral = sign * w
-    deckEdge(wood[1], lateral, -.36, .01)
+    deckEdge(wood[1], lateral, -.36, 0)
     deckEdge(darkPly, sign * (w + .011), -.315, -.29)
     deckEdge(ply, sign * (w + .014), -.27, -.225)
     deckEdge(gunmetal, sign * (w + .02), -.405, -.34)
@@ -215,7 +251,7 @@ function createPrismScenery(track: CourseTrack): THREE.Group {
     if (isFinish) {
       for (let col = 0; col < 16; col++) for (let row = 0; row < 2; row++) {
         ribbon((col + row) % 2 ? enamel : gunmetal, s + row * .26, s + (row + 1) * .26,
-          -w + 2 * w * col / 16, -w + 2 * w * (col + 1) / 16, .017)
+          -w + 2 * w * col / 16, -w + 2 * w * (col + 1) / 16, .03)
       }
     }
   }
@@ -295,7 +331,7 @@ function createPrismScenery(track: CourseTrack): THREE.Group {
       const planeTransform = new THREE.Matrix4().makeRotationY(yaw).setPosition(place(at, 8.35, .25))
       batch.add(window, pane, planeTransform)
       for (const fraction of [-.5, -.1667, .1667, .5]) {
-        batch.box(frame, place(at + fraction * windowWidth, 8.35, .32), [.14, 10.9, .14], yaw)
+        batch.box(frame, place(at + fraction * windowWidth, 8.35, .30), [.14, 10.9, .14], yaw)
       }
       for (const y of [2.97, 6.4, 10.3, 13.73]) {
         batch.box(mullion, place(at, y, .34), [windowWidth + .15, .16, .16], yaw)
@@ -319,8 +355,8 @@ function createPrismScenery(track: CourseTrack): THREE.Group {
   }
   const pencilStart = new THREE.Vector3(1.2, bottom + .16, 7.03)
   const pencilEnd = new THREE.Vector3(6.8, bottom + .16, 7.62)
-  batch.rod(colorLanes[0], pencilStart, pencilEnd, .125, 6)
   const pencilAxis = pencilEnd.clone().sub(pencilStart).normalize()
+  batch.rod(colorLanes[0], pencilStart.clone().addScaledVector(pencilAxis, .12), pencilEnd, .125, 6)
   const cone = new THREE.ConeGeometry(.125, .52, 6)
   const coneRotation = new THREE.Quaternion().setFromUnitVectors(axisY, pencilAxis)
   batch.add(ply, cone, new THREE.Matrix4().compose(pencilEnd.clone().addScaledVector(pencilAxis, .26), coneRotation, new THREE.Vector3(1, 1, 1)))

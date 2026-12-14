@@ -37,7 +37,7 @@ export function createWireworksScenery(course: CourseTrack) {
   // Twelve separate cylindrical running wires. Nothing fills the air underneath
   // a marble between the two contact points.
   for (let lane = 0; lane < track.laneCount; lane++) for (const side of sides) {
-    batch.surface(zinc, 0, design.railEnd, (s, t) => rail(s, lane, side, 2 * Math.PI * t), .56, 12)
+    batch.surface(zinc, 0, design.railEnd, (s, t) => rail(s, lane, side, 2 * Math.PI * t), .56, 16)
   }
   // The gallery purlins curl up from below the outer wires. Their colored
   // saddles and brass collars are deliberately below the sphere contact line.
@@ -175,48 +175,53 @@ export function createWireworksScenery(course: CourseTrack) {
     batch.rod(red, p.clone().addScaledVector(axisY, -.42), p.clone().addScaledVector(axisY, .53), .10)
   }
   const tray = track.sample(track.length)
-  batch.box(rubber, at(track.length, 0, .48), [.20, 1.05, w * 2], -Math.atan2(tray.tz, tray.tx))
+  batch.box(rubber, at(track.length, 0, .48), [.20, 1.05, w * 2 - .06], -Math.atan2(tray.tz, tray.tx))
 
   // Heavy exhibition plinth, sheet-metal seams and an industrial window wall.
   batch.box(foundation, new THREE.Vector3(-11, bed - .40, 4), [66, .78, 76])
   batch.box(apron, new THREE.Vector3(-11, bed - .035, 4), [65.7, .08, 75.7])
-  for (let x = -41; x < 21; x += 5) batch.box(grid, new THREE.Vector3(x, bed + .009, 4), [.016, .008, 75.7])
-  for (let z = -32; z < 42; z += 5) batch.box(grid, new THREE.Vector3(-11, bed + .011, z), [65.7, .008, .016])
+  for (let x = -41; x < 21; x += 5) batch.box(grid, new THREE.Vector3(x, bed + .009, 4), [.016, .016, 75.65])
+  for (let z = -32; z < 42; z += 5) batch.box(grid, new THREE.Vector3(-11, bed + .009, z), [65.65, .016, .016])
   batch.box(iron, new THREE.Vector3(0, bed - .93, 0), [260, .20, 220])
   const window = material('#a8c5c5', .52, .12), enamel = material('#85928a', .75, .25)
-  batch.box(enamel, new THREE.Vector3(3, 8, -47), [140, 22, .62])
+  // Leave two extra window bays behind the rail descent. The portrait
+  // follow camera pulls back past z = -53 as the pack rounds the bend.
+  const backZ = -69
+  batch.box(enamel, new THREE.Vector3(3, 8, backZ), [140, 22, .62])
   for (let x = -56; x < 61; x += 10) {
-    batch.box(frame, new THREE.Vector3(x, 8, -46.57), [8.8, 7.0, .27])
-    batch.box(window, new THREE.Vector3(x, 8, -46.39), [8.5, 6.7, .13])
-    for (let i = -1; i <= 1; i++) batch.box(frame, new THREE.Vector3(x + i * 2.15, 8, -46.30), [.11, 6.8, .12])
-    batch.box(frame, new THREE.Vector3(x, 8, -46.29), [8.57, .13, .12])
-    batch.box(frame, new THREE.Vector3(x - 4.65, 8, -46.32), [.30, 20, .36])
+    batch.box(frame, new THREE.Vector3(x, 8, backZ + .43), [8.8, 7.0, .27])
+    batch.box(window, new THREE.Vector3(x, 8, backZ + .61), [8.5, 6.7, .13])
+    for (let i = -1; i <= 1; i++) batch.box(frame, new THREE.Vector3(x + i * 2.15, 8, backZ + .70), [.11, 6.8, .12])
+    batch.box(frame, new THREE.Vector3(x, 8, backZ + .71), [8.57, .13, .12])
+    batch.box(frame, new THREE.Vector3(x - 4.65, 8, backZ + .68), [.30, 20, .36])
   }
 
   // The return wall keeps the bench inside the same high-bay workshop in the
   // elevated establishing shot and in the side view looking across the wires.
   const wallX = -54
-  batch.box(enamel, new THREE.Vector3(wallX, 8, 3), [.65, 22, 101])
-  batch.box(frame, new THREE.Vector3(wallX + .37, .30, 3), [.16, 4.4, 101])
-  batch.box(frame, new THREE.Vector3(3, .30, -46.61), [140, 4.4, .16])
-  for (let z = -43; z < 50; z += 11) {
+  const wallLength = 54 - backZ
+  const wallCenter = backZ - .5 + wallLength / 2
+  batch.box(enamel, new THREE.Vector3(wallX, 8, wallCenter), [.65, 22, wallLength])
+  batch.box(frame, new THREE.Vector3(wallX + .37, .30, wallCenter), [.16, 4.4, wallLength - .1])
+  batch.box(frame, new THREE.Vector3(3, .30, backZ + .36), [139.9, 4.4, .16])
+  for (let z = backZ + 4; z < 50; z += 11) {
     batch.box(frame, new THREE.Vector3(wallX + .4, 8, z), [.30, 20, .35])
     batch.box(frame, new THREE.Vector3(wallX + .40, 10.0, z + 5.5), [.18, 5.0, 9.6])
     batch.box(window, new THREE.Vector3(wallX + .55, 10.0, z + 5.5), [.14, 4.75, 9.35])
     for (const offset of [-2.35, 0, 2.35]) {
       batch.box(frame, new THREE.Vector3(wallX + .65, 10.0, z + 5.5 + offset), [.10, 4.8, .12])
     }
-    batch.box(frame, new THREE.Vector3(wallX + .65, 10, z + 5.5), [.10, .12, 9.35])
+    batch.box(frame, new THREE.Vector3(wallX + .65, 10, z + 5.5), [.10, .12, 9.42])
     batch.box(blued, new THREE.Vector3(wallX + .62, 4.8, z + 5.5), [.23, 1.5, 3.2])
     for (let row = 0; row < 5; row++) {
       batch.box(sidewall, new THREE.Vector3(wallX + .79, 4.30 + row * .23, z + 5.5), [.15, .12, 2.95])
     }
   }
   for (const [height, radius, color] of [[14.0, .13, gold], [14.65, .20, sidewall]] as const) {
-    const elbow = new THREE.Vector3(wallX + .96, height, -46.0)
-    batch.rod(color, elbow, new THREE.Vector3(66, height, -46.0), radius)
+    const elbow = new THREE.Vector3(wallX + .96, height, backZ + 1)
+    batch.rod(color, elbow, new THREE.Vector3(66, height, backZ + 1), radius)
     batch.rod(color, elbow, new THREE.Vector3(wallX + .96, height, 52), radius)
-    for (let z = -42; z < 50; z += 8) {
+    for (let z = backZ + 5; z < 50; z += 8) {
       batch.box(blued, new THREE.Vector3(wallX + .97, height, z), [radius * 2.5, radius * 2.5, .10])
     }
   }
@@ -226,7 +231,7 @@ export function createWireworksScenery(course: CourseTrack) {
     const spool = new THREE.Vector3(x, bed + .14, z)
     const h = 1.55 * scale
     batch.rod(gold, spool, spool.clone().addScaledVector(axisY, .13), 1.46 * scale, 28)
-    batch.rod(iron, spool, spool.clone().addScaledVector(axisY, h), 1.13 * scale, 28)
+    batch.rod(iron, spool.clone().addScaledVector(axisY, .07), spool.clone().addScaledVector(axisY, h), 1.13 * scale, 28)
     for (let y = .25; y < h - .05; y += .17) batch.rod(zinc, spool.clone().addScaledVector(axisY, y), spool.clone().addScaledVector(axisY, y + .085), 1.14 * scale, 28)
     batch.rod(gold, spool.clone().addScaledVector(axisY, h), spool.clone().addScaledVector(axisY, h + .13), 1.46 * scale, 28)
     batch.rod(blued, spool.clone().addScaledVector(axisY, h + .13), spool.clone().addScaledVector(axisY, h + .22), .29 * scale, 12)

@@ -66,7 +66,7 @@ export function addKeplerStation(group: THREE.Group, track: CourseTrack, batch: 
   const start = track.sample(magnet.start), end = track.sample(magnet.end)
   const pedestal = v((start.x + end.x) / 2, (start.y + end.y) / 2 - 2.0, (start.z + end.z) / 2)
   const tower = (up: number) => pedestal.clone().addScaledVector(axisY, up)
-  batch.rod(foil, tower(-3.5), tower(-.1), 2.05, 12)
+  batch.rod(foil, tower(-3.42), tower(-.1), 2.05, 12)
   for (const y of [-3.5, -2.9, -.65, -.2]) batch.rod(frame, tower(y), tower(y + .18), 2.16, 12)
   for (let i = 0; i < 12; i++) {
     const a = i * tau / 12

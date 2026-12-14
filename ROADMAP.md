@@ -2,6 +2,8 @@
 
 All twelve courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
+For every new or changed course, pass `npm run test:overlaps -- <courseId>` and verify that track markings, rails, scenery and moving parts stay free of flicker as the camera moves in both landscape and portrait.
+
 Across all courses, the lower-right Chase Cam opens when a racer trails the running leader by at least nine track units and stays completely outside the main shot for 0.35 seconds. Follow the last group at the same race time as the leaders. Exclude finished, eliminated and staged marbles from the inset. Allow 0.45 seconds for a brief return to view during a camera cut. Widen the main shot as needed to keep the lead pack clear of the inset.
 
 With six marbles, check Frostline seed 2 at 19 seconds (wide shot, no inset), Afterglow Endurance seed 23 at 14 seconds (entrants three, four and five in the inset), and Santa seed 25 at 55 seconds (one trailer). On Timber seed 14 at 33 seconds, keep the leading pair visible above the inset. Verify that the frame stays aligned on rotation and clears for a restart, a regrouped field and results.

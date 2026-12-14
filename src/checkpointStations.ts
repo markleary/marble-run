@@ -115,17 +115,18 @@ export function createCheckpointStations(track: CourseTrack, group: THREE.Group)
     }
     markLine(pass, entryS - s, width, entryLabel)
     markLine(metalwork, 0, checkpointRack.throatHalfWidth + checkpointRack.railHeight / 2, cutLabel)
-    plate(metalwork, graphite, checkpointRack.seatOffset - .76, checkpointRack.barOffset + .39, -width + .15, width - .15, .046)
+    const stripeStart = checkpointRack.barOffset + .29
+    plate(metalwork, graphite, checkpointRack.seatOffset - .76, stripeStart, -width + .17, width - .17, .049)
     for (let block = 0; block < 22; block++) {
       const l = -width + .17 + (2 * width - .34) * block / 22
-      plate(metalwork, block % 2 ? white : red, checkpointRack.barOffset + .29, checkpointRack.barOffset + .58,
+      plate(metalwork, block % 2 ? white : red, stripeStart, checkpointRack.barOffset + .58,
         l, l + (2 * width - .34) / 22, .049)
     }
     // Low-profile brake ribs follow the converging width and end at the fork.
     for (let d = -checkpointRack.funnelLength + .70; d < -.45; d += .88) {
       const half = innerEdge(d) - .14
-      plate(metalwork, graphite, d, d + .105, -half, half, .048)
       plate(metalwork, steel, d, d + .025, -half, half, .050)
+      plate(metalwork, graphite, d + .025, d + .105, -half, half, .050)
     }
     for (const tube of checkpointFunnelTubes(track, s, number)) {
       const a = new THREE.Vector3().copy(tube.start), b = new THREE.Vector3().copy(tube.end)

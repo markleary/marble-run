@@ -8,7 +8,12 @@ const GATE_COLORS = ['#1c6984', '#5dabc2', '#d6ebed', '#e87653', '#bb3743', '#39
 /** Marks frozen into the ice repeat with the track UVs. All racing surfaces are opaque. */
 function iceTexture() {
   const ice = canvasTexture(512, 256, ctx => {
-    ctx.fillStyle = '#c6edf4'
+    const frost = ctx.createLinearGradient(0, 0, 0, 256)
+    frost.addColorStop(0, '#c6edf4')
+    frost.addColorStop(.33, '#d7f5fb')
+    frost.addColorStop(.72, '#b4e3ee')
+    frost.addColorStop(1, '#c6edf4')
+    ctx.fillStyle = frost
     ctx.fillRect(0, 0, 512, 256)
     let state = 1907
     const random = () => {
@@ -18,7 +23,7 @@ function iceTexture() {
     for (let i = 0; i < 190; i++) {
       const x = random() * 512, y = random() * 256
       const length = 8 + random() ** 2 * 165, bend = (random() - .5) * 32
-      ctx.strokeStyle = i % 4 === 0 ? 'rgba(72,149,180,.15)' : 'rgba(255,255,255,.28)'
+      ctx.strokeStyle = i % 4 === 0 ? 'rgba(72,149,180,.22)' : 'rgba(255,255,255,.42)'
       ctx.lineWidth = .4 + random() * 1.3
       for (const offset of [-512, 0]) {
         ctx.beginPath()
@@ -40,6 +45,11 @@ export function createFrostlineScenery(track: CourseTrack) {
   const navy = material('#243d4a', .53, .20)
   const steel = material('#7598a7', .4, .48)
   const red = material('#bd3a3f', .42, .13)
+  const acrylic = material('#cceaf5', .16)
+  acrylic.transparent = true
+  acrylic.opacity = .10
+  acrylic.depthWrite = false
+  acrylic.forceSinglePass = true
   const cream = material('#f5eed9', .6)
   const wood = material('#c2916d', .67)
   wood.map = woodTexture()
@@ -79,12 +89,19 @@ export function createFrostlineScenery(track: CourseTrack) {
     }
     for (const side of [-1, 1]) {
       const l = side * w
-      const bank = index === 5 ? red : navy
-      batch.strip(bank, start, end, (s, k) => at(s, l, k ? 0 : -.42), .42)
-      batch.strip(steel, start, end, (s, k) => at(s, l, k ? track.wallHeight(s) : .0), .75)
-      batch.strip(navy, start, end, (s, k) => at(s, side * (w + (k ? .12 : -.04)), track.wallHeight(s) + .006), .16)
-      batch.strip(bank, start, end, (s, k) => at(s, side * (w + .12), k ? track.wallHeight(s) : -.35), 1)
-      if (index !== 5) {
+      if (index === 5) {
+        // The side camera looks through the bridge guard at the nearest lane.
+        // Keep the red truss below the marbles and a thin cap at wall height.
+        batch.strip(red, start, end, (s, k) => at(s, l, k ? .10 : -.42), .52)
+        batch.strip(red, start, end, (s, k) => at(s, side * (w + .12), k ? .10 : -.35), .45)
+        batch.strip(navy, start, end, (s, k) => at(s, side * (w + k * .12), .10), .12)
+        batch.strip(acrylic, start, end, (s, k) => at(s, side * (w + .06), k ? track.wallHeight(s) - .024 : .10), .76)
+        batch.strip(steel, start, end, (s, k) => at(s, side * (w + .06), track.wallHeight(s) - k * .024), .024)
+      } else {
+        batch.strip(navy, start, end, (s, k) => at(s, l, k ? 0 : -.42), .42)
+        batch.strip(steel, start, end, (s, k) => at(s, l, k ? track.wallHeight(s) : 0), .75)
+        batch.strip(navy, start, end, (s, k) => at(s, side * (w + (k ? .12 : -.04)), track.wallHeight(s) + .006), .16)
+        batch.strip(navy, start, end, (s, k) => at(s, side * (w + .12), k ? track.wallHeight(s) : -.35), 1)
         batch.strip(snow, start, end, (s, k) => at(s, side * (w + (k ? .12 : .075)), track.wallHeight(s) + .017), .045)
       }
     }
@@ -92,13 +109,13 @@ export function createFrostlineScenery(track: CourseTrack) {
   }
 
   // Gate grooves taper into the open S-bend exactly as their Rapier dividers do.
-  const dividerEnd = track.sections[1].end
+  const dividerEnd = track.sections[0].end
   for (let lane = 1; lane < track.laneCount; lane++) {
     const l = -w + lane * track.laneWidth
     for (const side of [-1, 1]) {
       batch.strip(cream, 0, dividerEnd, (s, k) => {
         const f = track.divider(s)
-        return at(s, l + side * (k ? .018 : .048) * f, k ? .205 * f + .008 : .004)
+        return at(s, l + side * (k ? 0 : .048) * f, .004 + k * .205 * f)
       }, .22)
     }
   }
@@ -109,7 +126,7 @@ export function createFrostlineScenery(track: CourseTrack) {
       const p = at(s, side * (w + .09), track.wallHeight(s))
       const h = .4
       batch.rod(cream, p.clone().addScaledVector(axisY, -.25), p.clone().addScaledVector(axisY, h), .062)
-      batch.rod(red, p.clone().addScaledVector(axisY, .11), p.clone().addScaledVector(axisY, .26), .064)
+      batch.rod(red, p.clone().addScaledVector(axisY, .11), p.clone().addScaledVector(axisY, .26), .072)
     }
   }
 
@@ -184,7 +201,7 @@ export function createFrostlineScenery(track: CourseTrack) {
     signBoard(group, batch, navy, GATE_COLORS, finish ? 'FINISH' : 'START', finish ? 'finish' : 'start',
       new THREE.Vector3(p.x, top, p.z), 2 * w + .67, .78, new THREE.Vector3(p.tx, 0, p.tz))
     if (finish) for (let col = 0; col < 20; col++) for (let row = 0; row < 2; row++) {
-      ribbon((col + row) % 2 ? cream : navy, s + row * .25, s + (row + 1) * .25, -w + 2 * w * col / 20, -w + 2 * w * (col + 1) / 20, .017)
+      ribbon((col + row) % 2 ? cream : navy, s + row * .25, s + (row + 1) * .25, -w + 2 * w * col / 20, -w + 2 * w * (col + 1) / 20, .033)
     }
   }
   const end = track.sample(track.length)

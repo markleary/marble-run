@@ -48,6 +48,8 @@ npm run dev
 
 `npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [CLAUDE.md](CLAUDE.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
 
+`npm run test:overlaps` checks the initial scenery for overlapping, same-facing triangles with different materials. Use `npm run test:overlaps -- prism` to check a single course. The report gives material colors and a sample position for each possible source of flicker. Check those positions in a moving camera shot, since hidden joints can also trigger the check.
+
 Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLabs instrumental scores and sound effects. Sound begins with player interaction.
 
 `npm run audio:generate -- --crux` remasters the cached recording of “Contour Line”. With an empty source cache, it uses the ElevenLabs key in `.env` to generate a new rendition.
