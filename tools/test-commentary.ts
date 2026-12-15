@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { RaceCommentary } from '../src/commentary'
+import { buildTrack } from '../src/track'
+import { courseIds, checkpointCourseIds, type CourseId } from '../src/courses/catalog'
+import { initPhysics, RaceSimulation } from '../src/simulation'
+import { compareRacePosition } from '../src/raceTiming'
+import { finishContenders } from '../src/finishContenders'
+import index from '../src/viraj.json'
+
+const lines = new Map(Object.values(index).flatMap(pack => Object.entries(pack.lines)))
+const colors = [3, 2, 5, 0, 4, 1] // shuffled liveries, distinct from the randomized starting grid
+await initPhysics()
+
+function run(id: CourseId, seed: number, count: number, knockout = false) {
+  const track = buildTrack(id)
+  const race = new RaceSimulation(track, count, seed, knockout ? 'knockout' : 'endurance')
+  const commentator = new RaceCommentary(track, colors.slice(0, count))
+  const calls: string[] = []
+  const contacts = new Map<string, number>()
+  let busyUntil = 0
+  function record(key: string) {
+    const takes = lines.get(key)
+    assert(takes, 'Missing line ' + key)
+    // Use the longest take to exercise busy periods at normal speed.
+    busyUntil = race.elapsed + Math.max(...takes.map(t => Number(t[1]))) / 8000
+    calls.push(key)
+  }
+  try {
+    record(commentator.start())
+    assert(['start', 'start/' + count].includes(calls[0]))
+    race.release()
+    let tick = 0
+    while (!race.finished) {
+      for (const impact of race.step()) {
+        commentator.contact(impact, race.elapsed)
+        if (impact.obstacle) contacts.set('hit/' + impact.obstacle + '/' + colors[impact.id], race.elapsed)
+      }
+      assert(!race.failure, race.failure ?? '')
+      if (++tick % 5 && !race.finished) continue
+      const photo = finishContenders(race.marbles, track, 1 / 60).length > 0
+      const line = commentator.update(race, photo, race.elapsed < busyUntil)
+      if (!line) continue
+      const [topic, a, b] = line.split('/')
+      const order = [...race.marbles].sort(compareRacePosition)
+      if (topic === 'win' || topic === 'narrow') {
+        assert.notEqual(order[0].finishTime, null)
+        assert.equal(Number(a), colors[order[0].id])
+        if (topic === 'narrow') assert(order[1].finishTime! - order[0].finishTime! <= .18)
+      } else {
+        assert(race.elapsed >= busyUntil)
+        assert.equal(order[0].finishTime, null)
+        if (['early', 'lead', 'retake', 'pass', 'hold', 'clear'].includes(topic)) assert.equal(Number(a), colors[order[0].id])
+        if (topic === 'chase') assert.equal(Number(a), colors[order[1].id])
+        if (topic === 'duel') assert.deepEqual([Number(a), Number(b)], order.slice(0, 2).map(m => colors[m.id]).sort())
+        if (topic === 'hit') assert(race.elapsed - contacts.get(line)! < 1)
+        if (topic === 'cut') assert(order.some(m => m.cutAt && colors[m.id] === Number(a)))
+        if (topic === 'course') assert.equal(a, id)
+      }
+      record(line)
+    }
+    assert.equal(calls.filter(s => /^(win|narrow)\//.test(s)).length, 1)
+    assert(calls.length >= 4)
+    if (knockout) assert(calls.some(s => s.startsWith('cut/')))
+    return calls
+  } finally { race.dispose() }
+}
+
+for (const id of courseIds) {
+  const calls = run(id, 1, 6)
+  if (id === 'santa') {
+    assert.equal(calls.at(-1), 'win/1')
+    assert(calls.some(key => key.startsWith('hit/')))
+  }
+  console.log(id, calls.length, 'calls')
+}
+for (const id of checkpointCourseIds) run(id, 1, 6, true)
+assert.match(run('prism', 34, 2).at(-1)!, /^narrow\//)
+for (const count of [3, 4, 5]) run('frostline', 2, count)

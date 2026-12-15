@@ -29,6 +29,10 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 
 Each track has its own instrumental loop. The music sits underneath the rolling marbles, starting gate and finish bell. The speaker button mutes or restores the full mix.
 
+Turn on **Commentary** with the microphone button beside the speaker to hear Viraj call the race. You can switch it on or off mid-race. It starts off and remembers your choice on this browser. The speaker mutes everything without changing that choice. Viraj uses the colors Vermilion, Golden yellow, Emerald, Azure, Violet and Rose, even when you enter custom names.
+
+On first use, leave sound and commentary enabled while online to download about 15 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
 On Crux Mountain Masters, Spectral Relay, Afterglow FM and Matchbox Motorway, choose **Knockout** to race for a spot behind each release bar. Marbles can pass each other all the way to the white **CUT** stripe at the narrow exit of the funnel. The checkpoint times each marble’s nose at the stripe. Red rollers steer the last marble into the side pocket. The bar releases the qualifiers together once the pocket catches that marble and every qualifier reaches a pad. Smaller fields start the cuts later so two finalists race to the finish. Open gates record a split at the **ENTRY** stripe. Choose **Endurance** to keep every gate open. In the results, open **Checkpoint splits** and select a gate to see its passing order and times.
@@ -55,3 +59,13 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 `npm run audio:generate -- --crux` remasters the cached recording of “Contour Line”. With an empty source cache, it uses the ElevenLabs key in `.env` to generate a new rendition.
 
 `npm run audio:generate -- --santa` mixes the “Deck the Halls” music-box parts into “Special Delivery”. It reuses the cached ensemble recording when available.
+
+### Viraj commentary
+
+The game selects complete prerecorded sentences from 696 takes. Edit `tools/commentary-lines.mjs` for race situations and `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+
+- `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
+- `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.
+- `npm run test:commentary` checks the index, MP3 frames and seeded race calls. Use `node tools/check-commentary.mjs --audio` to decode every take and check levels with FFmpeg.
+- After building, run `npm run test:browser:commentary` to verify opt-in, playback with a stalled download, offline relaunch, mute and restart in Chromium.
+- The manual **Generate Viraj commentary** Actions workflow can use a repository secret named `ELEVENLABS_API_KEY`. Download the resulting artifact and review the packs and index together before committing them. The normal Pages workflow needs no API key and generates no paid audio.

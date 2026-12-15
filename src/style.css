@@ -50,6 +50,7 @@ button svg, .standings-empty svg { width: 19px; height: 19px; flex: none; }
 .top-button, .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 0 11px; border: 0; background: transparent; font-size: 14px; font-weight: 600; }
 .top-button:hover, .icon-button:hover { background: #e9e8df; }
 .sound-button, .fullscreen-button { padding: 0; width: 39px; border: 1px solid #c4cbbb; border-radius: 50%; }
+.commentary-button { border: 1px solid #c4cbbb; border-radius: 24px; }
 .standings-button svg { color: #56645a; }
 .preview-caption { --gutter: clamp(20px, 3.7vw, 64px); position: fixed; left: 0; right: var(--sidebar); bottom: 0; padding: 6vh var(--gutter) calc(clamp(22px, 4vh, 46px) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left)); color: white; background: linear-gradient(0deg,rgba(15,28,25,.85),rgba(15,28,25,.47) 58%,transparent); text-shadow: 0 1px 8px #1729243b; }
 .preview-label, .small-label, .table-key, .on-air { font: 500 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: 1.25px; }
@@ -132,6 +133,7 @@ body:is([data-view=race],[data-view=countdown]) .masthead { inset: calc(var(--sa
 body:is([data-view=race],[data-view=countdown]) .brand { display: none; }
 body:is([data-view=race],[data-view=countdown]) .top-actions { gap: 6px; }
 body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper); border: 1px solid #ffffff50; background: #172724e8; border-radius: 4px; min-height: 36px; }
+body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); background: var(--accent); border-color: #ffffff50; }
 .race-hud { position: fixed; top: calc(var(--safe-top) + 15px); left: calc(var(--safe-left) + 16px); width: min(215px, 44vw); background: #192925ef; color: var(--paper); border-radius: 4px; overflow: hidden; }
 .hud-title { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 11px; background: #12201e; }
 .order-toggle { display: none; }
@@ -288,8 +290,11 @@ body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper
     .entrant-list { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 24px; }
   }
 }
-@media (max-width: 360px) {
+@media (max-width: 479px) {
   .standings-button span { display: none; }
+}
+@media (max-width: 374px) {
+  .masthead:has(.fullscreen-button:not([hidden])) .brand { font-size: clamp(20px, 20vw - 44px, 30px); gap: 4px; }
 }
 @media (max-height: 530px) and (orientation: landscape) and (min-width: 480px) {
   :root { --bar-height: 48px; --panel-width: clamp(260px, 37vw, 360px); --padding: 14px; }
@@ -319,8 +324,18 @@ body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper
   body:is([data-view=race],[data-view=countdown]) .masthead { top: calc(var(--safe-top) + 8px); right: calc(var(--safe-right) + 8px); }
   body:is([data-view=race],[data-view=countdown]) .top-actions { gap: 4px; }
   body:is([data-view=race],[data-view=countdown]) .top-button { width: 44px; min-height: 44px; }
-  .restart-button span { display: none; }
+  .restart-button span, .commentary-button span { display: none; }
+  .commentary-button { width: 44px; padding: 0; }
   .race-hud { top: calc(var(--safe-top) + 8px); left: calc(var(--safe-left) + 8px); width: min(183px, calc(100% - var(--safe-left) - var(--safe-right) - 164px)); }
+  /* Four controls need another 48px beside the running order. Stack them on narrow phones. */
+  @media (min-width: 370px) {
+    #ui:has(.fullscreen-button:not([hidden])) .race-hud { width: min(183px, calc(100% - var(--safe-left) - var(--safe-right) - 212px)); }
+  }
+  @media (max-width: 369px) {
+    body:is([data-view=race],[data-view=countdown]) .top-actions:has(.fullscreen-button:not([hidden])) {
+      display: grid; grid-template-columns: 44px 44px;
+    }
+  }
   .hud-title { min-height: 44px; padding: 6px 8px; gap: 4px; }
   .on-air { gap: 5px; font-size: 9px; letter-spacing: .5px; }
   .race-clock { margin-left: auto; }
