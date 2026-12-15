@@ -8,6 +8,7 @@ import { checkKeplerReceiver, measureKeplerTransfer } from './check-kepler';
 import { checkWireworksContacts } from './check-wireworks';
 import { watchPace } from './check-pace';
 import { checkPrismBanks } from './check-prism';
+import { checkFrostline, watchCurlingStones } from './check-frostline';
 import { checkMotorway } from './check-motorway';
 import { motorwayCars, motorwayJumps } from '../src/courses/motorway';
 import { checkAfterglow } from './check-afterglow';
@@ -98,6 +99,7 @@ function exerciseField(track: CourseTrack, count: number) {
   const mixed = { branches: ['slateLower', 'aquaUpper'], heats: 0, mergeLeads: [0, 0], wins: [0, 0] };
   const fullField = count === track.laneCount;
   const pace = fullField ? watchPace(track) : undefined;
+  const curling = fullField && track.id === 'frostline' ? watchCurlingStones(track) : undefined;
   const ramps = !fullField ? undefined : track.id === 'motorway' ? motorwayJumps : track.id === 'orrery' ? orreryJumps : undefined;
   const flights = ramps?.map(() => [] as number[]);
   const carHits = fullField && track.id === 'motorway' ? motorwayCars.map(() => 0) : undefined;
@@ -128,6 +130,7 @@ function exerciseField(track: CourseTrack, count: number) {
         const impacts = race.step();
         jumps?.observe();
         pace?.observe(race.marbles);
+        curling?.observe(race);
         if (carHits) for (const impact of impacts) {
           if (!impact.motorwayCar) continue;
           const s = race.marbles[impact.id].distance;
@@ -238,6 +241,10 @@ function exerciseField(track: CourseTrack, count: number) {
     }
   }
   const meanSeconds = durations.length ? durations.reduce((sum, seconds) => sum + seconds, 0) / durations.length : null;
+  if (track.id === 'frostline' && repetitions >= 100) {
+    assert.ok(meanSeconds !== null && meanSeconds < 38,
+      `Frostline with ${count} marbles averaged ${meanSeconds}s. Check the downhill pace and recovery after impacts.`);
+  }
   if (track.id === 'motorway' && repetitions >= 100) {
     assert.ok(meanSeconds !== null && meanSeconds >= 105 && meanSeconds <= 135,
       `Motorway with ${count} marbles averaged ${meanSeconds}s. A heat should take about two minutes.`);
@@ -254,6 +261,7 @@ function exerciseField(track: CourseTrack, count: number) {
     meanSeconds: meanSeconds === null ? null : +meanSeconds.toFixed(2),
     ...(finishGapSeconds && { finishGapSeconds }),
     ...(pace && { pace: pace.report(repetitions) }),
+    ...curling?.report(repetitions),
     ...(flights && { carHits, jumps: flights.map(times => ({
       landings: times.length, airSeconds: [Math.min(...times), Math.max(...times)].map(s => +s.toFixed(2)),
     })) }),
@@ -333,6 +341,7 @@ for (const id of courseIds) {
   const track = buildTrack(id);
   for (let count = 2; count <= track.laneCount; count++) failures += exerciseField(track, count);
   if (id === 'prism') checkPrismBanks(track);
+  if (id === 'frostline') checkFrostline(track);
   if (id === 'afterglow') checkAfterglow(track);
   if (id === 'santa') checkSantaObstacles(track);
   if (id === 'motorway') checkMotorway(track);

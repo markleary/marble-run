@@ -13,17 +13,19 @@ function randomSequence(seed: number) {
   }
 }
 
-const brookX = (z: number) => 12.4 + 1.5 * Math.sin(z * .18 + .4) + 2.8 * Math.sin(z * .086)
+// The brook flows between the hillside chalets and the square, under the finish bridge.
+const brookCenter = -17.1
+const brookX = (z: number) => brookCenter - 1.2 * Math.sin(z * .18 + .4) + 1.5 * Math.sin(z * .086)
 const brookWidth = (z: number) => 1.7 + .38 * Math.sin(z * .31)
 const waterLevel = (z: number) => -.60 - .007 * z
 
 export function createSnowTerrain(track: CourseTrack, group: THREE.Group): Ground {
   const start = track.sample(0)
   const ground: Ground = (x, z) => {
-    const hill = (start.y - 1.65) * Math.exp(-(((x - start.x) / 16) ** 2 + ((z - start.z) / 15) ** 2))
+    const hill = (start.y - 2.4) * Math.exp(-(((x - start.x) / 16) ** 2 + ((z - start.z) / 12) ** 2))
     const snow = -.06 + hill + .16 * Math.sin(x * .29 + z * .13) + .13 * Math.cos(z * .41 - x * .09)
     const bank = THREE.MathUtils.smoothstep(Math.abs(x - brookX(z)), brookWidth(z) * .66, brookWidth(z) + .72)
-    const stream = (1 - bank) * THREE.MathUtils.smoothstep(z, -14, -7)
+    const stream = (1 - bank) * THREE.MathUtils.smoothstep(z, 0, 6)
     return THREE.MathUtils.lerp(snow, waterLevel(z) - .35, stream)
   }
   const mesh = new THREE.PlaneGeometry(170, 166, 156, 152)
@@ -35,7 +37,7 @@ export function createSnowTerrain(track: CourseTrack, group: THREE.Group): Groun
   for (let i = 0; i < coords.count; i++) {
     const t = coords.getX(i) / 85, z = coords.getZ(i)
     // Concentrate vertices along the stream, so its curved banks stay smooth up close.
-    const x = 12.4 + 85 * (.24 * t + .76 * t ** 3)
+    const x = brookCenter + 85 * (.24 * t + .76 * t ** 3)
     coords.setXYZ(i, x, ground(x, z), z)
     const variation = .48 + .22 * Math.sin(x * .44 + z * .17) + .20 * Math.cos(x * .22 - z * .31)
     snowColor.copy(cool).lerp(white, variation)
@@ -51,7 +53,7 @@ export function createSnowTerrain(track: CourseTrack, group: THREE.Group): Groun
   const bed = new THREE.PlaneGeometry(1, 1, 1, 150)
   const points = bed.getAttribute('position')
   for (let i = 0; i < points.count; i++) {
-    const z = THREE.MathUtils.lerp(-13.5, 83, Math.floor(i / 2) / 150)
+    const z = THREE.MathUtils.lerp(0, 83, Math.floor(i / 2) / 150)
     const x = brookX(z) + (i % 2 ? 1 : -1) * (brookWidth(z) + .6)
     points.setXYZ(i, x, waterLevel(z), z)
   }
@@ -210,7 +212,7 @@ export function buildWinterVillage(track: CourseTrack, ground: Ground, batch: Sc
     [-9, -.2, 3.55, 3.55, 2.3, .12, 0], [-4.2, -.65, 4.4, 3.8, 3.35, .03, 1],
     [1.65, -.85, 4.3, 3.5, 2.65, -.09, 2], [-11.7, 5.05, 3.3, 3.65, 2.4, Math.PI * .46, 4],
     [-29.3, -7.2, 4.4, 3.8, 3.25, .7, 2], [-23.8, -4.3, 3.7, 3.35, 2.6, .9, 1],
-    [-35.3, -13, 4.2, 3.85, 2.6, .72, 0], [-23, 10.4, 4.6, 4.0, 2.7, -1.1, 3],
+    [-35.3, -13, 4.2, 3.85, 2.6, .72, 0], [-24, 7.6, 4.6, 4.0, 2.7, .36, 0],
     [8.8, -30, 4.4, 3.5, 2.7, .20, 0], [15.6, -30.2, 4.2, 4.0, 3.0, -.15, 2],
     [23.7, -32.0, 5.0, 4.0, 3.5, -.45, 1],
   ]) house(x, z, width, depth, height, yaw, tint)
@@ -270,4 +272,10 @@ export function buildWinterVillage(track: CourseTrack, ground: Ground, batch: Sc
     if (line.some(p => Math.hypot(p.x - x, p.z - z) < track.halfWidth + 4.8 + h * .24)) continue
     spruce(x, z, h)
   }
+  // Frame the new finish sightline from the far bank of the brook.
+  spruce(-29, 9, 4.8)
+  spruce(-27.5, 10.4, 3)
+  spruce(-20.7, 5, 3.8)
+  spruce(-19.7, 7.1, 2.7)
+  spruce(-13.6, 9.6, 3.4)
 }

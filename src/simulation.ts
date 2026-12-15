@@ -2,6 +2,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import type { CourseTrack, CourseSurface } from './track';
 import { clamp } from './courseGeometry';
 import { spectralFields, spectralOffset, spectralPolarity } from './courses/spectral';
+import { attachFrostlineDrive } from './frostlineDrive';
 import { attachOrreryDrive } from './orreryDrive';
 import { attachAfterglowDrive } from './afterglowDrive';
 import { attachMotorwayDrive } from './motorwayDrive';
@@ -126,6 +127,7 @@ export class RaceSimulation {
     if (track.id === 'motorway') {
       this.advanceDrive = attachMotorwayDrive(this.world, track, seed, collider => this.carColliders.add(collider.handle));
     }
+    if (track.id === 'frostline') this.advanceDrive = attachFrostlineDrive(this.world, track, seed);
     if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track);
     if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed);
     if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed);

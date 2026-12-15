@@ -9,6 +9,7 @@ import type { RaceCheckpoint } from './checkpointRace';
 import { cruxJumps } from './courses/crux';
 import { cruxObstacleBoards, type CruxBoardId } from './courses/cruxObstacles';
 import { checkpointRack } from './courses/checkpointRack';
+import { frostlineCue } from './courses/frostline';
 import { afterglowCue } from './courses/afterglow';
 import { santaCue } from './courses/santaObstacles';
 import { motorwayCue, motorwayJumps } from './courses/motorway';
@@ -58,7 +59,9 @@ const shots: Record<CourseId, Shot[]> = {
   frostline: [
     { offset: [3.2, 5.8, -9.4] }, { offset: [2, 10, -10.5], anchor: 0.12 },
     { offset: [3, 12, -3], followPack: true }, { offset: [13, 20, 2], portraitOffset: [0.4, 20, -8], fixed: true },
-    { offset: [7.6, 7.3, 9.3], anchor: 0.12 }, { offset: [-3.4, 5.8, 9.6] },
+    { offset: [-5.4, 10.8, -3.8], portraitOffset: [-7.5, 9, -1], trackRelative: true, holdPastEnd: 1.5 },
+    { offset: [-4.5, 9.4, -6.8], portraitOffset: [-7, 6.7, -1.1], trackRelative: true },
+    { offset: [2.6, 5.8, 9.6], portraitOffset: [7.5, 6.2, 3.5] },
   ],
   motorway: [
     { offset: [9.8, 4.0, -4.6], aimHeight: .6, trackRelative: true },
@@ -154,7 +157,7 @@ const shots: Record<CourseId, Shot[]> = {
 
 const settings: Record<CourseId, { sky: string; fog: string; haze: number; preview: Offset; finishApproach?: number }> = {
   prism: { sky: '#dedfd6', fog: '#e5e5db', haze: 0.006, preview: [0.57, 0.83, -1.28] },
-  frostline: { sky: '#b8d8e8', fog: '#cedfe7', haze: 0.004, preview: [-0.55, 1.05, 1.35] },
+  frostline: { sky: '#b8d8e8', fog: '#cedfe7', haze: 0.004, preview: [.35, 1.05, 1.35] },
   motorway: { sky: '#e4e8d9', fog: '#dbe1d4', haze: .0032, preview: [-13, 11, 14], finishApproach: 5.0 },
   santa: { sky: '#192d45', fog: '#748699', haze: .0022, preview: [58, 20, 14], finishApproach: 5.2 },
   timber: { sky: '#edd5b3', fog: '#e6d4bd', haze: 0.005, preview: [0.9, 0.95, 1.2] },
@@ -471,6 +474,14 @@ export class RaceBroadcast {
     }
     this.gateRaised = false;
     this.marker.visible = false;
+    if (this.track.id === 'frostline' && this.canvas.clientHeight < 360) {
+      // Keep both curling houses above the title on the compact setup screen.
+      this.focusGoal.copy(this.sectionAnchors[5]);
+      this.focusGoal.y -= 2.4;
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(5, 11, 14));
+      this.snap();
+      return;
+    }
     if (this.track.id === 'motorway') {
       const street = this.track.sections[4];
       const p = this.track.sample(street.start + 12);
@@ -522,6 +533,7 @@ export class RaceBroadcast {
     if (this.track.id === 'kepler' && this.canvas.clientHeight < 360) {
       this.focusGoal.addScaledVector(up, -distance * tan * .14);
     }
+    if (this.track.id === 'frostline') this.focusGoal.addScaledVector(up, -distance * tan * .09);
     this.positionGoal.copy(this.focusGoal).addScaledVector(direction, distance);
     this.snap();
   }
@@ -583,7 +595,7 @@ export class RaceBroadcast {
 
   setHeatSeed(seed: number) {
     this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed)
-      : this.track.id === 'motorway' ? motorwayCue(seed) : 0;
+      : this.track.id === 'motorway' ? motorwayCue(seed) : this.track.id === 'frostline' ? frostlineCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
   podium() { this.mode = 'podium'; }
@@ -835,8 +847,12 @@ export class RaceBroadcast {
         offset = [-8.8 * line.tx + side * line.rx, 5.7, -8.8 * line.tz + side * line.rz];
       } else {
         feature = 'finish-line';
-        offset = this.track.id === 'spectral' || this.track.id === 'motorway' ? [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz]
-          : [1.8 * line.tx, 5.5, 10.4];
+        if (this.track.id === 'frostline') {
+          // Stay upstream so the bridge gantry leaves the stripe visible.
+          offset = this.camera.aspect < .8 ? [7.5, 6.7, 4.7] : [4.8, 6.3, 9.5];
+        } else if (this.track.id === 'spectral' || this.track.id === 'motorway') {
+          offset = [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz];
+        } else offset = [1.8 * line.tx, 5.5, 10.4];
       }
     } else {
       const shot = shots[this.track.id][Math.max(0, this.shot)];

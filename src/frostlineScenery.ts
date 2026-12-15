@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { CourseTrack } from './track'
+import { addCurlingStones, curlingIce } from './frostlineCurling'
 import { SceneryBatch, axisY, canvasTexture, lifted, material, signBoard, woodTexture, type Material } from './sceneryKit'
 import { buildWinterVillage, createSnowTerrain } from './winterVillage'
 
@@ -55,12 +56,14 @@ export function createFrostlineScenery(track: CourseTrack) {
   wood.map = woodTexture()
   const woodEnd = material('#8b5f4a', .78)
   const ice = material('#63b8d4', .21, .12)
-  ice.map = iceTexture()
+  const scratches = iceTexture()
+  ice.map = scratches
   const frostedIce = material('#b5e8f0', .43, .1)
   const pinBlue = material('#247f96', .30, .2)
   const rubber = material('#2d3843', .78)
   const snow = material('#f3f7f9', .92)
   const w = track.halfWidth
+  const bridge = track.sections.at(-1)!
   const ground = createSnowTerrain(track, group)
   const at = (s: number, l: number, dy = 0) => lifted(track.sample(s, l), dy)
   const ribbon = (mat: Material, s0: number, s1: number, a: number, b: number, h = .014, bands = 1) =>
@@ -69,7 +72,8 @@ export function createFrostlineScenery(track: CourseTrack) {
   for (const [index, section] of track.sections.entries()) {
     const { start, end } = section
     if (track.surfaceAt((start + end) * .5) === 'ice') {
-      ribbon(ice, start, end, -w, w, 0, 24)
+      const surface = section.name === 'Curling Run' ? curlingIce(section, 2 * w, scratches.image) : ice
+      ribbon(surface, start, end, -w, w, 0, 24)
       for (const side of [-1, 1]) {
         ribbon(frostedIce, start, end, side * (w - .15), side * (w - .035))
       }
@@ -89,21 +93,19 @@ export function createFrostlineScenery(track: CourseTrack) {
     }
     for (const side of [-1, 1]) {
       const l = side * w
-      if (index === 5) {
-        // The side camera looks through the bridge guard at the nearest lane.
-        // Keep the red truss below the marbles and a thin cap at wall height.
-        batch.strip(red, start, end, (s, k) => at(s, l, k ? .10 : -.42), .52)
-        batch.strip(red, start, end, (s, k) => at(s, side * (w + .12), k ? .10 : -.35), .45)
-        batch.strip(navy, start, end, (s, k) => at(s, side * (w + k * .12), .10), .12)
-        batch.strip(acrylic, start, end, (s, k) => at(s, side * (w + .06), k ? track.wallHeight(s) - .024 : .10), .76)
-        batch.strip(steel, start, end, (s, k) => at(s, side * (w + .06), track.wallHeight(s) - k * .024), .024)
+      // Low sills keep the nearest lane visible where the clear guards rise out of the banks.
+      const sill = section === bridge ? .10 : .32
+      if (section === bridge) {
+        batch.strip(red, start, end, (s, k) => at(s, l, k ? sill : -.42), sill + .42)
       } else {
         batch.strip(navy, start, end, (s, k) => at(s, l, k ? 0 : -.42), .42)
-        batch.strip(steel, start, end, (s, k) => at(s, l, k ? track.wallHeight(s) : 0), .75)
-        batch.strip(navy, start, end, (s, k) => at(s, side * (w + (k ? .12 : -.04)), track.wallHeight(s) + .006), .16)
-        batch.strip(navy, start, end, (s, k) => at(s, side * (w + .12), k ? track.wallHeight(s) : -.35), 1)
-        batch.strip(snow, start, end, (s, k) => at(s, side * (w + (k ? .12 : .075)), track.wallHeight(s) + .017), .045)
+        batch.strip(steel, start, end, (s, k) => at(s, l, k * sill), sill)
+        batch.strip(snow, start, end, (s, k) => at(s, side * (w + (k ? .10 : .02)), track.wallHeight(s)), .08)
       }
+      batch.strip(section === bridge ? red : navy, start, end, (s, k) => at(s, side * (w + .12), k ? sill : -.35), sill + .35)
+      batch.strip(navy, start, end, (s, k) => at(s, side * (w + k * .12), sill), .12)
+      batch.strip(acrylic, start, end, (s, k) => at(s, side * (w + .06), k ? track.wallHeight(s) - .024 : sill), 1)
+      batch.strip(steel, start, end, (s, k) => at(s, side * (w + .06), track.wallHeight(s) - k * .024), .024)
     }
     ribbon(woodEnd, start, end, -w, w, -.42, 18)
   }
@@ -123,9 +125,11 @@ export function createFrostlineScenery(track: CourseTrack) {
   // Snow poles and painted edge blocks mark the banks without placing props in a racing lane.
   for (let s = 2.5; s < track.finishS - 4; s += 3.2) {
     for (const side of [-1, 1]) {
-      const p = at(s, side * (w + .09), track.wallHeight(s))
-      const h = .4
-      batch.rod(cream, p.clone().addScaledVector(axisY, -.25), p.clone().addScaledVector(axisY, h), .062)
+      const l = side * (w + .09)
+      const p = at(s, l, track.wallHeight(s))
+      const joint = p.clone().addScaledVector(axisY, -.25)
+      batch.rod(steel, at(s, l), joint, .024)
+      batch.rod(cream, joint, p.clone().addScaledVector(axisY, .4), .062)
       batch.rod(red, p.clone().addScaledVector(axisY, .11), p.clone().addScaledVector(axisY, .26), .072)
     }
   }
@@ -170,7 +174,6 @@ export function createFrostlineScenery(track: CourseTrack) {
   }
 
   // Red timber trusses under the finish deck span a frozen brook.
-  const bridge = track.sections[5]
   const bridgeEnd = track.length - .10
   const panels = Math.max(2, Math.round((bridgeEnd - bridge.start) / 3))
   for (const side of [-1, 1]) {
@@ -208,5 +211,5 @@ export function createFrostlineScenery(track: CourseTrack) {
   batch.box(rubber, lifted(end, .56), [.20, 1.12, 2 * w + .27], -Math.atan2(end.tz, end.tx))
   buildWinterVillage(track, ground, batch)
   batch.finish(group)
-  return group
+  return Object.assign(group, { setRaceTime: addCurlingStones(track, group) })
 }

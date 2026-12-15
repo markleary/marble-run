@@ -20,8 +20,8 @@ export const courses = {
   },
   frostline: {
     title: 'Frostline Rally',
-    averageSeconds: 42.4,
-    features: ['Ice sweeper', 'Deflector field', 'Finish bridge'],
+    averageSeconds: 33.5,
+    features: ['Banked ice', 'Snowcap Slalom', 'Curling stones'],
   },
   orrery: {
     title: 'Midnight Orrery',
