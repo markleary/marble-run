@@ -1,0 +1,125 @@
+// Each variant is a complete take. Never splice names into another recording.
+import { liveries } from '../src/liveries.ts'
+import { courseCalls } from './course-commentary.mjs'
+
+export const packs = {
+  broadcast: {
+    start: [
+      "And they're off! What a race we have in store!",
+      "The gate is up, and away we go!",
+      "We're racing! Who'll get the jump?",
+      "There's the signal! And they're off!",
+      "Down comes the field! Here we go!",
+      "The wait is over! We're underway!",
+    ],
+    'start/2': ["Two marbles, one trophy, and they're off!", "Head to head, right from the gate!", "It's a straight duel for the win!"],
+    'start/3': ["All three are away!", "A three-way contest, and we're off!", "A trio on the move! Who takes command?"],
+    'start/4': ["Four contenders, and away they go!", "All four are rolling! Let's race!", "Four marbles chasing that top spot!"],
+    'start/5': ["All five are off and running!", "Five on the track! Who'll lead the way?", "Five marbles, one winner. We're racing!"],
+    'start/6': ["All six are charging out of the gate!", "A full field of six, and we're off!", "Six contenders! Here comes the pack!"],
+    sprint: [
+      "Here comes the dash for the line!", "One last push to the stripe!",
+      "The finish line's in sight!", "We're down to the final stretch!",
+      "Here we go, the run for home!", "No more room for mistakes!",
+      "They're bringing it home now!", "Keep your eyes on that line!",
+    ],
+    photo: [
+      "Too close to call!", "Right to the wire!", "Look at that finish!",
+      "I can't split them!", "Oh, this is close!", "Watch the stripe!",
+    ],
+    changes: [
+      "They keep trading the lead!", "Who's going to hold on to first?",
+      "What a tussle for the lead!", "Back and forth they go!",
+      "Another change up front!", "The lead changes hands again!",
+    ],
+    release: [
+      "And away they go again!", "The survivors are back in action!",
+      "A fresh start for the qualifiers!", "The gate opens! We're racing again!",
+    ],
+    finalPair: [
+      "Just two left! Here we go!", "Two finalists, one last sprint!",
+      "The final pair are away!", "Down to two! Who wants it more?",
+      "And we're off! Winner takes it!", "Side by side for the final leg!",
+    ],
+  },
+  racing: {},
+  passes: {},
+  obstacles: {},
+  checkpoints: {},
+  courses: {},
+}
+const colors = liveries.map(livery => livery.label)
+for (const [id, color] of colors.entries()) {
+  packs.broadcast['win/' + id] = [
+    `${color} wins it!`, `First across the line, it's ${color}!`,
+    `Victory for ${color}! What a race!`, `${color} takes the checkered flag!`,
+    `Give it up for ${color}, today's winner!`, `${color} gets the win! Beautiful finish!`,
+  ]
+  packs.broadcast['narrow/' + id] = [
+    `${color} takes it by a whisker!`, `Oh, it's ${color}! Just barely!`,
+    `What a finish! ${color} edges it!`,
+  ]
+  packs.racing['early/' + id] = [
+    `${color} takes the early lead!`, `A quick start from ${color}!`,
+    `Out in front early, it's ${color}!`, `${color} sets the pace off the start!`,
+  ]
+  packs.racing['lead/' + id] = [
+    `${color} hits the front!`, `Through goes ${color} into first!`,
+    `A new leader! It's ${color}!`, `${color} grabs the lead!`,
+    `What a move by ${color} to take over!`, `And now it's ${color} in front!`,
+  ]
+  packs.racing['clear/' + id] = [
+    `${color} has opened up a gap!`, `Look at the daylight behind ${color}!`,
+    `${color} has room to breathe now!`, `It's clear track ahead for ${color}!`,
+    `Look how far ahead ${color} is!`,
+  ]
+  packs.racing['retake/' + id] = [
+    `${color} takes the lead back!`, `It's ${color} back in front!`,
+    `A fightback from ${color} to reclaim first!`,
+  ]
+  packs.racing['chase/' + id] = [
+    `${color} is reeling in the leader!`, `Watch out for ${color} closing in!`,
+    `Here comes ${color}, eating into that lead!`, `${color} is making up ground fast!`,
+    `That gap is shrinking! Here comes ${color}!`,
+  ]
+  packs.racing['surge/' + id] = [
+    `What a charge through the field by ${color}!`, `${color} is picking them off!`,
+    `Two places gained by ${color}!`, `Look who's on the move! It's ${color}!`,
+  ]
+  packs.racing['hold/' + id] = [
+    `${color} is still out in front.`, `Can anyone catch ${color}?`,
+    `${color} continues to set the pace.`, `It's still ${color} leading the way.`,
+  ]
+  packs.checkpoints['cut/' + id] = [
+    `${color} misses the cut!`, `That's the end of the race for ${color}.`,
+    `And we say goodbye to ${color}!`, `${color} is knocked out at the gate!`,
+  ]
+  packs.checkpoints['split/' + id] = [
+    `${color} is first through the checkpoint!`, `First to the split, it's ${color}!`,
+    `It's ${color} at the timing beam, first to arrive!`,
+  ]
+  const hits = {
+    fan: [`Contact for ${color} on the carousel!`, `That spinning fan catches ${color}!`],
+    pinwheel: [`Oh! ${color} catches the peppermint pinwheel!`, `That candy rotor clips ${color}!`],
+    parcel: [`${color} hits a pop-up parcel!`, `Oh, a present for ${color}! What a bump!`],
+    stone: [`The curling stone catches ${color}!`, `Oh! ${color} collides with a stone!`],
+    car: [`${color} gets caught in traffic!`, `Oh! A car clips ${color}!`],
+    puck: [`The crossfader catches ${color}!`, `${color} takes a hit from the puck!`],
+    pendulum: [`That swinging pendulum catches ${color}!`, `Oh! ${color} runs into the pendulum!`],
+  }
+  for (const [kind, lines] of Object.entries(hits)) packs.obstacles[`hit/${kind}/${id}`] = lines
+  for (const [other, rival] of colors.entries()) {
+    if (id === other) continue
+    packs.passes[`pass/${id}/${other}`] = [
+      `${color} slips past ${rival}!`, `Look at ${color} go by ${rival}!`,
+      `A change at the front! ${color} gets the better of ${rival}!`,
+    ]
+    if (id < other) packs.passes[`duel/${id}/${other}`] = [
+      `${color} and ${rival}, neck and neck!`, `There's nothing between ${rival} and ${color}!`,
+      `What a battle between ${color} and ${rival}!`,
+    ]
+  }
+}
+for (const [id, sections] of Object.entries(courseCalls)) {
+  for (const [section, lines] of Object.entries(sections)) packs.courses[`course/${id}/${section}`] = lines
+}

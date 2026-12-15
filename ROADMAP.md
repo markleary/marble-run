@@ -2,6 +2,8 @@
 
 All twelve courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
+Optional Viraj commentary follows the live running order. Verify that the microphone starts off, survives a reload and toggles independently of master mute. Check swapped colors and custom names, obstacle impacts, checkpoint cuts and restarts, and a close race for first. Only the recorded winner gets a victory call, including when a later group triggers slow motion. For Santa seed 1 with the six liveries in palette order, Violet hits the pinwheel at 9.13 seconds and Rose wins at 72.02 seconds. Confirm commentary stops on restart and plays at normal speed through photo finishes. After enabling it online, check an offline relaunch and make sure a missing voice pack cannot block a race.
+
 For every new or changed course, pass `npm run test:overlaps -- <courseId>` and verify that track markings, rails, scenery and moving parts stay free of flicker as the camera moves in both landscape and portrait.
 
 Across all courses, the lower-right Chase Cam opens when a racer trails the running leader by at least nine track units and stays completely outside the main shot for 0.35 seconds. Follow the last group at the same race time as the leaders. Exclude finished, eliminated and staged marbles from the inset. Allow 0.45 seconds for a brief return to view during a camera cut. Widen the main shot as needed to keep the lead pack clear of the inset.

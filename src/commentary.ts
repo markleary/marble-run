@@ -1,0 +1,165 @@
+import type { CourseTrack } from './courseGeometry';
+import type { Impact, RaceSimulation } from './simulation';
+import { compareRacePosition } from './raceTiming';
+import { courseCallsAvailable } from './viraj';
+
+type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed'>;
+type Snapshot = { at: number; order: number[]; gap: number };
+
+// Observe the same positions as the HUD. Sample on its clock but collect impacts
+// every tick, since Rapier clears them on the next step.
+export class RaceCommentary {
+  private lastCall = -Infinity;
+  private lastByTopic = new Map<string, number>();
+  private candidate = -1;
+  private since = 0;
+  private leader = -1;
+  private leaders = new Set<number>();
+  private changes: number[] = [];
+  private history: Snapshot[] = [];
+  private hit?: { key: string; at: number; strength: number };
+  private sections = new Set<string>();
+  private gates = new Set<string>();
+  private winner = false;
+
+  constructor(private track: CourseTrack, private colors: number[]) {}
+
+  start() {
+    this.lastCall = 0;
+    return Math.random() < .6 ? 'start/' + this.colors.length : 'start';
+  }
+
+  contact(impact: Impact, at: number) {
+    if (!impact.obstacle || impact.strength < .17) return;
+    if (this.hit && at - this.hit.at < .6 && this.hit.strength > impact.strength) return;
+    const key = 'hit/' + impact.obstacle + '/' + this.colors[impact.id];
+    this.hit = { key, at, strength: impact.strength };
+  }
+
+  private landmark(distance: number, speed: number, seed: number) {
+    const { sections, id } = this.track;
+    const i = sections.findIndex(s => s.start <= distance && s.end > distance);
+    const section = sections[i];
+    if (!section || this.sections.has(section.name) || distance - section.start > Math.max(2, speed * 1.6)) return;
+    const key = 'course/' + id + '/';
+    this.sections.add(section.name);
+    if (!courseCallsAvailable(key + section.name)) return;
+    // Alternate between adjacent landmarks, e.g. the Catch Deck and Tower Fork.
+    const next = sections[i + 1];
+    if (next && seed % 2 === 0 && next.start - distance < speed * 5 && courseCallsAvailable(key + next.name)) return;
+    return key + section.name;
+  }
+
+  update(race: RaceState, photo: boolean, speaking: boolean): string | undefined {
+    if (this.winner) return;
+    const { elapsed: now, competition } = race;
+    const field = race.marbles.filter(m => m.cutAt === undefined).sort(compareRacePosition);
+    const [first, second] = field;
+    const a = this.colors[first.id], b = this.colors[second.id];
+    const age = (topic: string) => now - (this.lastByTopic.get(topic) ?? -Infinity);
+    const say = (topic: string, key = topic) => {
+      this.lastCall = now;
+      this.lastByTopic.set(topic, now);
+      return key;
+    };
+
+    if (first.finishTime !== null) {
+      // Wait a fraction of a second to distinguish a narrow win, even when
+      // both crossings land on the same tick. Later photo groups aren't winners.
+      if (second.finishTime === null && now - first.finishTime < .2) return;
+      this.winner = true;
+      const close = second.finishTime !== null && second.finishTime - first.finishTime <= .18;
+      return (close ? 'narrow/' : 'win/') + a;
+    }
+    const rest = now - this.lastCall;
+    for (const gate of competition?.gates ?? []) {
+      if (gate.phase === 'loading') {
+        // Don't announce artificial overtakes while the conveyors sort the pads.
+        this.leader = this.candidate = -1;
+        this.history.length = 0;
+        this.leaders.clear();
+        this.changes.length = 0;
+        if (!speaking && gate.divertedAt !== null && now - gate.divertedAt < 2 && !this.gates.has('cut' + gate.number)) {
+          this.gates.add('cut' + gate.number);
+          return say('cut', 'cut/' + this.colors[gate.arrivals.at(-1)!.id]);
+        }
+        return;
+      }
+      if (gate.releasedAt !== null && now - gate.releasedAt < 1 && !this.gates.has('release' + gate.number)) {
+        if (speaking) return;
+        this.gates.add('release' + gate.number);
+        return say('release', gate.field === 3 ? 'finalPair' : 'release');
+      }
+      const arrival = gate.arrivals[0];
+      if (!gate.cut && arrival && now - arrival.time < 1 && !speaking && rest > 3 && !this.gates.has('split' + gate.number)) {
+        this.gates.add('split' + gate.number);
+        return say('split', 'split/' + this.colors[arrival.id]);
+      }
+    }
+
+    // A fleeting lead on a bank is often gone before the color is spoken.
+    const gap = first.distance - second.distance;
+    if (this.candidate !== a) {
+      this.candidate = a;
+      this.since = now;
+    }
+    if (now - this.since >= .55 && this.leader !== a) {
+      if (this.leader >= 0 && now > 4) this.changes.push(now);
+      this.leader = a;
+    }
+    const snapshot = { at: now, order: field.map(m => this.colors[m.id]), gap };
+    this.history.push(snapshot);
+    while (this.history.length > 1 && now - this.history[1].at > 2.5) this.history.shift();
+    const past = this.history[0];
+    const stable = this.leader === a;
+    const remaining = this.track.finishS - first.distance - this.track.radius;
+    const seconds = remaining / Math.max(1, first.speed);
+    if (speaking || now < 3.5) return;
+    if (photo && !this.lastByTopic.has('photo') && seconds > .45) return say('photo');
+    if (seconds < 3 || remaining < 4) return;
+    if (seconds < 5 && remaining < 40 && rest > 3 && !this.lastByTopic.has('sprint')) return say('sprint');
+
+    if (this.hit && now - this.hit.at < .9 && rest > 2.7 && age('hit') > 10) {
+      return say('hit', this.hit.key);
+    }
+    // On some grids give the first landmark priority over the opening order.
+    const featureStart = race.seed % 3 === 0 && now < 6.5;
+    if (rest >= 3.8 && age('course') > 6 && (featureStart || now >= 6)) {
+      const section = this.landmark(first.distance, first.speed, race.seed);
+      if (section) return say('course', section);
+    }
+    if (featureStart) return;
+    // At launch the apparent lead can come down to millimeters of grid jitter.
+    const clearNose = stable && now - this.since >= .55 && gap > .2 * this.track.radius;
+    if (clearNose && rest >= 3.5 && now < 6 && !this.lastByTopic.has('early')) {
+      this.leaders.add(a);
+      return say('early', 'early/' + a);
+    }
+    if (rest < 3.8) return;
+    const change = this.changes.at(-1);
+    if (clearNose && change && now - change < 1.2 && age('lead') > 6 && age('release') > 4) {
+      const retake = this.leaders.has(a);
+      this.leaders.add(a);
+      if (this.changes.filter(t => now - t < 9).length >= 3 && age('changes') > 20) {
+        this.lastByTopic.set('changes', now);
+        return say('lead', 'changes');
+      }
+      if (retake) return say('lead', 'retake/' + a);
+      if (past.order[0] === b && Math.random() < .65) return say('lead', 'pass/' + a + '/' + b);
+      return say('lead', 'lead/' + a);
+    }
+    if (now < 6 || rest < 5 || now - past.at < 2.4) return;
+    // One of the takes explicitly calls a two-place gain.
+    const gained = snapshot.order.find((id, rank) => past.order.indexOf(id) - rank === 2);
+    if (gained !== undefined && age('surge') > 13) return say('surge', 'surge/' + gained);
+    if (gap < this.track.radius * 1.6 && age('duel') > 13) {
+      return say('duel', 'duel/' + Math.min(a, b) + '/' + Math.max(a, b));
+    }
+    if (!stable) return;
+    if (past.order[0] === a && past.order[1] === b && past.gap - gap > 2 && age('chase') > 12) {
+      return say('chase', 'chase/' + b);
+    }
+    if (gap > 5 && age('clear') > 17) return say('clear', 'clear/' + a);
+    if (now - this.since > 8 && rest > 9 && age('hold') > 20) return say('hold', 'hold/' + a);
+  }
+}

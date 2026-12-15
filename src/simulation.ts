@@ -47,10 +47,14 @@ export interface MarbleState {
   rackSlot?: number;
 }
 
+export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan';
+export type RegisterObstacle = (body: RAPIER.RigidBody, obstacle: Obstacle) => void;
+
 export interface Impact {
   id: number;
   strength: number;
   motorwayCar?: boolean;
+  obstacle?: Obstacle;
 }
 
 function seededRandom(seed: number) {
@@ -82,7 +86,7 @@ export class RaceSimulation {
   private readonly events: RAPIER.EventQueue;
   private readonly bodies: RAPIER.RigidBody[] = [];
   private readonly idByCollider = new Map<number, number>();
-  private readonly carColliders = new Set<number>();
+  private readonly obstacleByCollider = new Map<number, Obstacle>();
   private readonly surfaceByCollider = new Map<number, CourseSurface>();
   private readonly checkpoints: { distance: number; time: number }[] = [];
   private readonly lastImpact: number[] = [];
@@ -124,18 +128,26 @@ export class RaceSimulation {
         .setFriction(0.22).setRestitution(0.28);
       this.world.createCollider(collider);
     }
-    if (track.id === 'motorway') {
-      this.advanceDrive = attachMotorwayDrive(this.world, track, seed, collider => this.carColliders.add(collider.handle));
-    }
-    if (track.id === 'frostline') this.advanceDrive = attachFrostlineDrive(this.world, track, seed);
-    if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track);
-    if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed);
-    if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed);
+    // Record every part of a moving obstacle, so a nearby wall or marble hit
+    // never gets attributed to the obstacle just because it shares a section.
+    const register: RegisterObstacle = (body, obstacle) => {
+      for (let i = 0; i < body.numColliders(); i++) {
+        this.obstacleByCollider.set(body.collider(i).handle, obstacle);
+      }
+    };
+    if (track.id === 'motorway') this.advanceDrive = attachMotorwayDrive(this.world, track, seed, register);
+    if (track.id === 'frostline') this.advanceDrive = attachFrostlineDrive(this.world, track, seed, register);
+    if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track, register);
+    if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed, register);
+    if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed, register);
     this.finishLine = track.sample(track.finishS);
     const stations = checkpointStations(track.id, track.sections);
     if (stations.length) this.competition = createCheckpointRace(track, entrantCount, stations, format);
     if (track.id === 'spectral') {
-      this.advanceDrive = attachSpectralFan(this.world, track, collider => this.surfaceByCollider.set(collider.handle, 'alloy'));
+      this.advanceDrive = attachSpectralFan(this.world, track, collider => {
+        this.surfaceByCollider.set(collider.handle, 'alloy');
+        this.obstacleByCollider.set(collider.handle, 'fan');
+      });
     }
     const random = seededRandom(seed);
     const slots = startingSlots(track.laneCount, random);
@@ -227,13 +239,16 @@ export class RaceSimulation {
     this.competition?.step(this.marbles, this.elapsed, FIXED_DT);
     this.driveRacks?.(this.marbles, this.elapsed, FIXED_DT);
     this.events.drainContactForceEvents(event => {
-      const id = this.idByCollider.get(event.collider1()) ?? this.idByCollider.get(event.collider2());
+      const a = event.collider1(), b = event.collider2();
+      const id = this.idByCollider.get(a) ?? this.idByCollider.get(b);
       if (id === undefined || this.elapsed - this.lastImpact[id] < 0.12) return;
       const impulse = event.totalForceMagnitude() * FIXED_DT;
       if (impulse < 0.45) return;
       this.lastImpact[id] = this.elapsed;
       const impact: Impact = { id, strength: Math.min(1, impulse / 4) };
-      if (this.carColliders.has(event.collider1()) || this.carColliders.has(event.collider2())) impact.motorwayCar = true;
+      const obstacle = this.obstacleByCollider.get(a) ?? this.obstacleByCollider.get(b);
+      if (obstacle) impact.obstacle = obstacle;
+      if (obstacle === 'car') impact.motorwayCar = true;
       this.impacts.push(impact);
     });
     this.finished = this.marbles.every(marble => marble.finishTime !== null || marble.cutAt !== undefined);

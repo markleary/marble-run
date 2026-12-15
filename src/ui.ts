@@ -7,6 +7,7 @@ import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './style.css';
 import { setupInstall } from './install';
+import { liveries } from './liveries';
 import { checkpointCourseIds, courseIds, courses, fieldSizes, standardCourseIds } from './courses/catalog';
 import type { CourseId } from './courses/catalog';
 import { checkpointCount } from './courses/checkpoints';
@@ -32,21 +33,15 @@ export interface UIActions {
   onStart: (racers: Racer[], format: CheckpointFormat) => void;
   onSetup: () => void;
   onSound: (enabled: boolean) => void;
+  onCommentary: (enabled: boolean) => void;
   onPreview: (racers: Racer[], course: CourseId) => void;
 }
-
-const liveries = [
-  { color: '#ef442a', label: 'Vermilion', name: 'Comet' },
-  { color: '#edae17', label: 'Golden yellow', name: 'Sunbeam' },
-  { color: '#179a74', label: 'Emerald', name: 'Clover' },
-  { color: '#168bd2', label: 'Azure', name: 'Riptide' },
-  { color: '#995bd8', label: 'Violet', name: 'Orbit' },
-  { color: '#e95d97', label: 'Rose', name: 'Rosie' },
-];
 
 const icons = {
   sound: '<path d="M11.5 4.5 6.7 8.4H3v7.2h3.7l4.8 3.9z"/><path d="M15 8a5.6 5.6 0 0 1 0 8m3-11a9.5 9.5 0 0 1 0 14"/>',
   mute: '<path d="M11.5 4.5 6.7 8.4H3v7.2h3.7l4.8 3.9z"/><path d="m16 9 6 6m0-6-6 6"/>',
+  commentary: '<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5V22m-3 0h6"/>',
+  commentaryOff: '<path d="M8.6 4.6A3.5 3.5 0 0 1 15.5 5.5v6M8.5 8.5v3a3.5 3.5 0 0 0 5.8 2.6M5 10.5v1a7 7 0 0 0 11.9 5M19 10.5v1q0 .9-.25 1.8M12 18.5V22m-3 0h6M2 2l20 20"/>',
   expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>',
   collapse: '<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>',
   trophy: '<path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm5 12v5m-4 1h8M7 6H3v2c0 2.4 1.8 4 4.6 4m9.4-6h4v2c0 2.4-1.8 4-4.6 4"/>',
@@ -110,6 +105,7 @@ function writeSetting(key: string, value: string) {
 
 const setupKey = 'marble-run:setup:v2';
 const soundKey = 'marble-run:sound:v1';
+const commentaryKey = 'marble-run:commentary:v1';
 interface Entry { name: string; livery: number }
 interface Setup { course: CourseId; format: CheckpointFormat; count: number; entries: Entry[]; marker: number | null }
 
@@ -157,6 +153,7 @@ function courseButton(id: CourseId) {
 export function createUI(container: HTMLElement, actions: UIActions) {
   const config = readSetup();
   let sound = readSetting(soundKey) !== 'off';
+  let commentary = readSetting(commentaryKey) === 'on';
   let ready = false;
   let racers: Racer[] = [];
   let raceId = '';
@@ -173,6 +170,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
         <button type="button" class="top-button restart-button" aria-label="Restart race" hidden>${icon('replay')}<span>Restart</span></button>
         <button type="button" class="top-button standings-button" aria-label="Standings">${icon('trophy')}<span>Standings</span></button>
         <button type="button" class="top-button fullscreen-button" hidden></button>
+        <button type="button" class="top-button commentary-button" aria-label="Commentary by Viraj"></button>
         <button type="button" class="top-button sound-button"></button>
       </div>
     </header>
@@ -235,6 +233,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   const countdown = element<HTMLElement>('.countdown-overlay');
   const countdownValue = element<HTMLElement>('.countdown-value');
   const soundButton = element<HTMLButtonElement>('.sound-button');
+  const commentaryButton = element<HTMLButtonElement>('.commentary-button');
   const standingsButton = element<HTMLButtonElement>('.standings-button');
   const restartButton = element<HTMLButtonElement>('.restart-button');
   const orderToggle = element<HTMLButtonElement>('.order-toggle');
@@ -273,6 +272,9 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     soundButton.innerHTML = icon(sound ? 'sound' : 'mute');
     soundButton.setAttribute('aria-label', sound ? 'Mute sound' : 'Enable sound');
     soundButton.title = sound ? 'Mute sound' : 'Enable sound';
+    commentaryButton.innerHTML = icon(commentary ? 'commentary' : 'commentaryOff') + '<span>Commentary</span>';
+    commentaryButton.setAttribute('aria-pressed', String(commentary));
+    commentaryButton.title = (commentary ? 'Turn off' : 'Turn on') + ' commentary by Viraj' + (sound ? '' : ' (sound muted)');
   }
 
   let scope: StandingsScope = 'all-time';
@@ -588,6 +590,13 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   }
 
   soundButton.addEventListener('click', () => { sound = !sound; writeSetting(soundKey, sound ? 'on' : 'off'); updateSound(); actions.onSound(sound); });
+  commentaryButton.addEventListener('click', () => {
+    commentary = !commentary;
+    writeSetting(commentaryKey, commentary ? 'on' : 'off');
+    updateSound();
+    actions.onCommentary(commentary);
+    if (commentary && !sound) status.textContent = 'Enable sound to hear commentary.';
+  });
   restartButton.addEventListener('click', start);
   orderToggle.addEventListener('click', () => {
     orderToggle.setAttribute('aria-expanded', String(orderToggle.getAttribute('aria-expanded') !== 'true'));
@@ -599,5 +608,5 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   setupInstall(installButton, element<HTMLDialogElement>('#install-help'));
 
   return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady,
-    chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound };
+    chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound, commentaryEnabled: () => commentary };
 }

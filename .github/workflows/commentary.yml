@@ -1,0 +1,27 @@
+name: Generate Viraj commentary
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: generate-viraj
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: node tools/generate-commentary.mjs
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+      - run: node tools/check-commentary.mjs --audio
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viraj-commentary
+          path: |
+            public/viraj/
+            src/viraj.json

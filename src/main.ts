@@ -1,6 +1,8 @@
 import { createUI } from './ui';
 import type { Racer, RaceRow } from './ui';
 import { RaceSound } from './sound';
+import { RaceCommentary } from './commentary';
+import { warmCommentary } from './viraj';
 import type { CourseId } from './courses/catalog';
 import type { RaceBroadcast } from './broadcast';
 import type { RaceSimulation } from './simulation';
@@ -14,6 +16,8 @@ const STRIPE_HOLD_SECONDS = 0.22;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const sound = new RaceSound();
 let heat: RaceSimulation | undefined;
+let commentary: RaceCommentary | undefined;
+let syncCommentary: (() => void) | undefined;
 let broadcast: RaceBroadcast | undefined;
 let entrants: Racer[] = [];
 let racingState: 'setup' | 'countdown' | 'race' | 'results' | 'failure' = 'setup';
@@ -42,6 +46,7 @@ const ui = createUI(document.querySelector('#ui')!, {
   onSetup() {
     racingState = 'setup';
     heat?.dispose(); heat = undefined;
+    syncCommentary?.();
     sound.stopRolling(); sound.stopMusic(); broadcast?.preview();
     broadcast?.entrants(ui.previewRacers());
     requestFrame?.();
@@ -49,6 +54,11 @@ const ui = createUI(document.querySelector('#ui')!, {
   onSound(enabled) {
     sound.enable(enabled);
     if (enabled) sound.unlock();
+    syncCommentary?.();
+  },
+  onCommentary(enabled) {
+    if (enabled) sound.unlock();
+    syncCommentary?.();
   },
   onPreview(field, course) {
     if (selectedCourse !== course) {
@@ -123,6 +133,17 @@ async function boot() {
   broadcast.entrants(ui.previewRacers());
   broadcast.update([], 1, 1, 0);
   await initPhysics();
+  syncCommentary = () => {
+    sound.stopCommentary();
+    commentary = undefined;
+    if (!ui.commentaryEnabled() || !ui.soundEnabled()) return;
+    warmCommentary();
+    if (heat && (racingState === 'countdown' || racingState === 'race') &&
+        !heat.marbles.some(m => m.finishTime !== null)) {
+      commentary = new RaceCommentary(track, entrants.map(r => r.symbol));
+    }
+  };
+  syncCommentary();
   stageHeat = (field, format) => {
     heat?.dispose(); sound.stopRolling();
     photoFinish = undefined;
@@ -134,6 +155,7 @@ async function boot() {
     broadcast!.entrants(entrants);
     countdownRemaining = 3; accumulator = 0; lastFinishCount = 0; lastGateReleases = 0; lastHUD = -1;
     racingState = 'countdown';
+    syncCommentary!();
     void syncScreenLock();
     ui.showCountdown(3); broadcast!.grid();
     ui.updateRace(0, ordered(), heat.competition?.gates);
@@ -190,6 +212,7 @@ async function boot() {
       if (countdownRemaining <= 0) {
         racingState = 'race'; heat.release(); ui.showRace(); broadcast!.race();
         sound.play(track.id === 'motorway' ? 'motorway-launch' : 'gate');
+        if (commentary) sound.announce(commentary.start());
       } else if (before !== after) ui.showCountdown(after);
       broadcast!.update(heat.marbles, 1, dt, 0, heat.competition?.gates);
       return;
@@ -199,6 +222,7 @@ async function boot() {
       while (accumulator >= FIXED_DT && !heat.finished && !heat.failure) {
         const impacts = heat.step();
         for (const impact of impacts) {
+          commentary?.contact(impact, heat.elapsed);
           sound.play(impact.motorwayCar ? 'motorway-bump' : 'contact', Math.max(0.14, impact.strength * 0.7));
         }
         if (track.id === 'motorway' && heat.marbles.some(marble => marble.cutAt === undefined
@@ -227,11 +251,14 @@ async function boot() {
         if (photoFinish) sound.play('slow-motion-exit');
         photoFinish = undefined;
         racingState = 'failure'; sound.stopRolling(); sound.stopMusic(); ui.showFailure(heat.failure);
+        sound.stopCommentary();
         void syncScreenLock();
         return;
       }
       if (heat.elapsed - lastHUD >= 0.08 || (heat.finished && heat.elapsed !== lastHUD)) {
         lastHUD = heat.elapsed; ui.updateRace(heat.elapsed, ordered(), heat.competition?.gates);
+        const line = commentary?.update(heat, !!photoFinish, sound.speaking);
+        if (line) sound.announce(line);
         const active = heat.marbles.filter(m => m.finishTime === null && !m.cutAt);
         const surfaces = { lacquer: 0, wood: 0, ice: 0, wire: 0, glass: 0, alloy: 0 };
         let rolling = 0, speed = 0;

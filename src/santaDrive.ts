@@ -1,10 +1,11 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import type { CourseTrack } from './courseGeometry'
+import type { RegisterObstacle } from './simulation'
 import { parcel, parcelHeight, pinwheel, pinwheelAngle, pinwheelLift, santaCue, santaMachines } from './courses/santaObstacles'
 
 const turn = (angle: number) => ({ x: 0, y: Math.sin(angle / 2), z: 0, w: Math.cos(angle / 2) })
 
-export function attachSantaDrive(world: RAPIER.World, track: CourseTrack, seed: number) {
+export function attachSantaDrive(world: RAPIER.World, track: CourseTrack, seed: number, register?: RegisterObstacle) {
   const cue = santaCue(seed)
   const { wheels, boxes } = santaMachines(track)
   const rotors = wheels.map(wheel => {
@@ -25,6 +26,7 @@ export function attachSantaDrive(world: RAPIER.World, track: CourseTrack, seed: 
       world.createCollider(RAPIER.ColliderDesc.ball(pinwheel.tipRadius)
         .setTranslation(dx * reach, pinwheel.armY, dz * reach).setFriction(.12).setRestitution(.24), body)
     }
+    register?.(body, 'pinwheel')
     return body
   })
   const lifts = boxes.map(box => {
@@ -38,6 +40,7 @@ export function attachSantaDrive(world: RAPIER.World, track: CourseTrack, seed: 
     world.createCollider(RAPIER.ColliderDesc.capsule(parcel.bowSpan, parcel.bowRadius)
       .setRotation({ x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 })
       .setTranslation(0, parcel.height / 2 + parcel.bowHeight, 0).setFriction(.18), body)
+    register?.(body, 'parcel')
     return body
   })
   return (seconds: number) => {

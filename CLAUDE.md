@@ -15,6 +15,8 @@ Use Node 24 and `npm ci`.
 - `npm run test:browser` (`-- --mobile` for a phone viewport): Playwright playtest (`tools/playtest.mjs`). Run it after building. Install Chromium with `npx playwright install chromium` or point `MARBLE_CHROME` at an existing Chrome executable. Set `MARBLE_URL` to exercise an existing preview or the live site.
 - `npm run track:generate`: rebuilds the versioned layouts (`src/courses/*-layout.json`) from their design seeds in `tools/generate-*.mjs`. Each generator can also be run alone with `node tools/generate-<course>.mjs`.
 - `npm run audio:generate`: optional. Uses the local ElevenLabs key in `.env` to create missing effects and per-course instrumental loops under `public/audio/`; music generation uses FFmpeg to trim, crossfade and level the loops. The browser and CI only use the committed audio files.
+- `npm run commentary:generate -- --dry-run` counts the new Viraj recordings and billable characters. `npm run commentary:generate` generates missing lines with ElevenLabs and FFmpeg, reusing existing recordings. Keep `ELEVENLABS_API_KEY` in the local `.env` or the manual generation workflow's repository secret.
+- `npm run test:commentary` checks the recordings, section names and seeded race calls. After building, `npm run test:browser:commentary` checks the toggle, a stalled download, offline playback, mute and restart.
 
 ## Architecture
 
@@ -41,7 +43,14 @@ The game is a static Vite + TypeScript site: Rapier (WASM) runs the race, Three.
 
 ## Adding or changing a course
 
-A new course touches: a generator in `tools/` and the `track:generate` script, a layout JSON and builder in `src/courses/`, the `builders` map in `src/track.ts`, `courses` in `catalog.ts`, a `shots` entry in `broadcast.ts`, scenery wired into `scenery.ts`, a music loop in `public/audio/`, a row in README.md, and a section plus status row in ROADMAP.md with acceptance criteria backed by soak results.
+A new course needs a generator in `tools/` and the `track:generate` script, a layout JSON and builder in `src/courses/`, the `builders` map in `src/track.ts`, `courses` in `catalog.ts`, a `shots` entry in `broadcast.ts`, scenery wired into `scenery.ts`, a music loop in `public/audio/`, track-specific Viraj commentary, a row in README.md, and a section plus status row in ROADMAP.md with acceptance criteria backed by soak results.
+
+**Generate Viraj commentary for every new course.** Keep the recordings in sync when sections or obstacles change.
+
+1. Add the course ID to `courseCalls` in `tools/course-commentary.mjs`. Use exact section names from the generated layout. Pick distinctive landmarks spaced along the route and write at least two unique, short, complete lines per chosen section. Each line should be true when the leader enters, regardless of field size, starting order or format.
+2. For a new obstacle type, register its colliders with the simulation and add matching hit lines in `tools/commentary-lines.mjs`. Only call impacts confirmed by the physics simulation. Use the official colors from `src/liveries.ts` for all racer references.
+3. Run the dry run above and check that only new or changed lines need recording. Run `npm run commentary:generate`, then commit the changed `public/viraj/*.bin` packs and `src/viraj.json` together. The browser plays these files locally.
+4. Run `npm run test:commentary` and `node tools/check-commentary.mjs --audio`. Play the new track with Commentary enabled and listen for landmark timing, pronunciation and correct colors with a shuffled grid. Check both formats on checkpoint tracks.
 
 **Prevent surface flicker (z-fighting).** When designing or changing a track, make adjacent surfaces meet at shared edges. Trim the underlying geometry where curbs, checkpoint belts or signs replace it. Paint flush markings into the surface texture or give raised details real clearance, including across banked turns.
 

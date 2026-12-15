@@ -1,4 +1,5 @@
 import type { CourseId } from './courses/catalog';
+import { Viraj } from './viraj';
 
 const sharedClips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell',
   'slow-motion-enter', 'slow-motion-exit'] as const;
@@ -28,6 +29,8 @@ const rollingSurfaces: { clip: RollClip; trim: number }[] = [
 export class RaceSound {
   private context?: AudioContext;
   private output?: GainNode;
+  private musicBus?: GainNode;
+  private voice = new Viraj();
   private buffers = new Map<Clip, AudioBuffer>();
   private loadingClips = new Set<Clip>();
   private rollingLoops = new Map<RollClip, Loop>();
@@ -64,6 +67,8 @@ export class RaceSound {
         this.output = context.createGain();
         this.output.gain.value = MASTER_GAIN;
         this.output.connect(context.destination);
+        this.musicBus = context.createGain();
+        this.musicBus.connect(this.output);
         this.loadClips(sharedClips, context);
         void this.syncMusic();
       } catch { return; }
@@ -78,9 +83,22 @@ export class RaceSound {
     }
     if (value) void this.syncMusic();
     else {
+      this.stopCommentary();
       this.stopMusicSource();
       this.stopRolling();
     }
+  }
+
+  get speaking() { return this.voice.speaking; }
+
+  announce(key: string) {
+    if (!this.context || !this.output || !this.musicBus || !this.enabled || this.paused) return;
+    void this.voice.speak(key, this.context, this.output, this.musicBus);
+  }
+
+  stopCommentary() {
+    this.voice.stop();
+    if (this.musicBus && this.context) this.musicBus.gain.setTargetAtTime(1, this.context.currentTime, .08);
   }
 
   setPaused(value: boolean) {
@@ -127,7 +145,7 @@ export class RaceSound {
   }
 
   private async syncMusic() {
-    const { context, output, course } = this;
+    const { context, musicBus: output, course } = this;
     if (!course || !context || !output || !this.enabled || this.paused || this.music) return;
     if (course === 'motorway') this.loadClips(motorwayClips, context);
     const request = ++this.musicRequest;
