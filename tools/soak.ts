@@ -13,6 +13,7 @@ import { checkMotorway } from './check-motorway';
 import { motorwayCars, motorwayJumps } from '../src/courses/motorway';
 import { checkAfterglow } from './check-afterglow';
 import { checkSantaObstacles } from './check-santa';
+import { watchTilt } from './check-tilt';
 import { checkCheckpointKnockouts } from './check-checkpoints';
 import { checkpointCount } from '../src/courses/checkpoints';
 import { cruxJumps } from '../src/courses/crux';
@@ -98,6 +99,7 @@ function exerciseField(track: CourseTrack, count: number) {
   const forkExit = track.id === 'wireworks' ? track.sample(wireworksLayout.forkEnd) : undefined;
   const mixed = { branches: ['slateLower', 'aquaUpper'], heats: 0, mergeLeads: [0, 0], wins: [0, 0] };
   const fullField = count === track.laneCount;
+  const tilt = fullField && track.id === 'tilt' ? watchTilt(track) : undefined;
   const pace = fullField ? watchPace(track) : undefined;
   const curling = fullField && track.id === 'frostline' ? watchCurlingStones(track) : undefined;
   const ramps = !fullField ? undefined : track.id === 'motorway' ? motorwayJumps : track.id === 'orrery' ? orreryJumps : undefined;
@@ -124,10 +126,12 @@ function exerciseField(track: CourseTrack, count: number) {
       const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined;
       const jumps = ramps ? watchCourseJumps(track, race, ramps) : undefined;
       const speedBefore = Array<number>(count).fill(0);
+      const pinball = tilt?.watch();
       let firstShedExit: number | undefined;
       let held = 0;
       while (!race.finished && !race.failure) {
         const impacts = race.step();
+        pinball?.observe(race, impacts);
         jumps?.observe();
         pace?.observe(race.marbles);
         curling?.observe(race);
@@ -166,6 +170,7 @@ function exerciseField(track: CourseTrack, count: number) {
         }));
       } else {
         if (fan) fanCrossings += fan.verify();
+        pinball?.finish(race);
         if (jumps && flights) jumps.seconds().forEach((times, i) => flights[i].push(...times));
         const finishers = [...race.marbles].sort((a, b) => a.finishTime! - b.finishTime!);
         for (const marble of finishers) {
@@ -183,6 +188,10 @@ function exerciseField(track: CourseTrack, count: number) {
           assert.ok(winnerTime >= 60, 'Kepler Relay must take at least 60 seconds from release to the first finisher.');
           winnerSeconds.push(winnerTime);
           transferSeconds.push(...transfer.seconds(seed));
+        }
+        if (track.id === 'tilt') {
+          assert.equal(race.competition, undefined);
+          winnerSeconds.push(finishers[0].finishTime!);
         }
         if (track.id === 'santa') {
           assert.equal(checkpointCount(track.id), 0);
@@ -261,6 +270,7 @@ function exerciseField(track: CourseTrack, count: number) {
     meanSeconds: meanSeconds === null ? null : +meanSeconds.toFixed(2),
     ...(finishGapSeconds && { finishGapSeconds }),
     ...(pace && { pace: pace.report(repetitions) }),
+    ...(tilt && { tilt: tilt.report(repetitions) }),
     ...curling?.report(repetitions),
     ...(flights && { carHits, jumps: flights.map(times => ({
       landings: times.length, airSeconds: [Math.min(...times), Math.max(...times)].map(s => +s.toFixed(2)),
@@ -348,7 +358,7 @@ for (const id of courseIds) {
   if (id === 'kepler') checkKeplerReceiver(track);
   if (checkpointCount(id)) checkCheckpointKnockouts(track, firstSeed, repetitions);
   if (id === 'crux') checkCourseJumps(track, firstSeed, cruxJumps);
-  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'spectral', 'afterglow', 'santa', 'motorway'].includes(id)) checkSectionStarts(track);
+  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'spectral', 'afterglow', 'santa', 'motorway', 'tilt'].includes(id)) checkSectionStarts(track);
   if (id === 'spectral') checkSpectralMechanics(track, firstSeed);
   if (id === 'timber') checkTimberLevels(track);
   if (id === 'wireworks') checkWireworksContacts(track);

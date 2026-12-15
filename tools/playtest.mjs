@@ -636,7 +636,8 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23 };
+  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22 };
+  const tilt = await landmarkTimes('tilt', seeds.tilt, ['Bumper Alley', 'Drop Target Gauntlet', 'Slingshot Row', 'Jackpot Ramp', 'Flipper Finale']);
   const orrery = await landmarkTimes('orrery', seeds.orrery, ['Escapement Gallery', 'Ecliptic Underpass']);
   const tideglass = await landmarkTimes('tideglass', seeds.tideglass, ['Standing Wave Gallery', 'Twin Frond Sluice']);
   const kepler = await landmarkTimes('kepler', seeds.kepler, ['Solar Array Esses', 'Gravity Dive', 'Aurora Catch', 'Orbital Return']);
@@ -650,6 +651,7 @@ try {
     jumpShots[id] = clock(time - .04);
   }
   for (const [title, id, shots] of [
+    ['Tilt City', 'tilt', Object.entries(tilt).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ["Santa's Balls", 'santa', Object.entries(santa).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ['Timber Corkscrew', 'timber', [['0:13.00', 'racing'], ['0:29.00', 'switchbacks']]],
     ['Wireworks Drop', 'wireworks', [['0:07.00', 'rails'], ['0:25.00', 'racing']]],
@@ -743,7 +745,7 @@ try {
       await page.evaluate(() => { delete window.playtestActionShot; });
     }
     for (const [time, shot] of shots) {
-      const freeze = id === 'spectral' || id === 'motorway' || time === jumpShots[id]
+      const freeze = id === 'spectral' || id === 'motorway' || id === 'tilt' || time === jumpShots[id]
         || ['chase-camera', 'peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
       if (freeze) {
         const approach = clock(Math.max(0, clockSeconds(time) - 1));
@@ -791,6 +793,7 @@ try {
     assert.ok(loadedMusic.has(id), title + ' must load its own soundtrack.');
     const musicSeconds = await page.evaluate(() => window.playtestMusicSeconds);
     assert.ok(musicSeconds > (id === 'spectral' ? 120 : 10), title + ' must play its decoded music loop.');
+    if (id === 'tilt') assert.ok(musicSeconds >= 90, 'Quarter After Midnight must play its full arrangement.');
     if (id === 'crux') {
       const scoreSeconds = cruxScore.bars * 4 * 60 / cruxScore.bpm;
       assert.ok(Math.abs(musicSeconds - scoreSeconds) < .25, 'Crux must play the full house arrangement.');
@@ -838,7 +841,7 @@ try {
       await page.getByRole('button', { name: 'Change setup' }).click();
     }
   }
-  assert.equal(await tally(), 27);
+  assert.equal(await tally(), 29);
   assert.deepEqual([...loadedMusic].sort(), Object.keys(courses).sort());
   await page.reload();
   await fieldButton(6).click();
@@ -847,7 +850,7 @@ try {
   await assertStandings(expectedScores);
   await capture('standings');
   await resetStandings('all-time', true);
-  assert.equal(await tally(), 27);
+  assert.equal(await tally(), 29);
   await assertStandings(expectedScores);
   await resetStandings('all-time');
   assert.equal(await tally(), 0);
@@ -861,7 +864,7 @@ try {
   await assertStandings(sessionScores);
   await page.getByRole('button', { name: 'Close standings' }).click();
   assert.deepEqual(issues, []);
-  console.log('Passed twelve courses, twelve soundtracks, named entrants, restart, twenty-seven timed heats and cumulative podium scoring:', game);
+  console.log('Passed thirteen courses, thirteen soundtracks, named entrants, restart, twenty-nine timed heats and cumulative podium scoring:', game);
 } finally {
   await browser.close();
   if (server) await new Promise(resolve => server.httpServer.close(resolve));

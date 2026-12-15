@@ -47,6 +47,8 @@ export const packs = {
   obstacles: {},
   checkpoints: {},
   courses: {},
+  // Keep the new table in one pack so returning players can reuse their cached library.
+  tilt: {},
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {
@@ -108,6 +110,19 @@ for (const [id, color] of colors.entries()) {
     pendulum: [`That swinging pendulum catches ${color}!`, `Oh! ${color} runs into the pendulum!`],
   }
   for (const [kind, lines] of Object.entries(hits)) packs.obstacles[`hit/${kind}/${id}`] = lines
+  const pinballHits = {
+    bumper: [`Oh! ${color} clips a bumper!`, `A jolt for ${color} off the bumper!`],
+    target: [`${color} knocks a target down!`, `Down goes the target! A hit for ${color}!`],
+    sling: [`${color} trips the slingshot!`, `What a kick from the slingshot for ${color}!`],
+    flipper: [`Oh! The flipper catches ${color}!`, `${color} takes a whack from the flipper!`],
+  }
+  for (const [kind, lines] of Object.entries(pinballHits)) packs.tilt[`hit/${kind}/${id}`] = lines
+  packs.tilt['jackpot/' + id] = [
+    `Jackpot! ${color} takes the high road!`, `${color} is up on the jackpot ramp!`,
+  ]
+  packs.tilt['comeback/' + id] = [
+    `From last to first! What a comeback by ${color}!`, `${color} leads! And to think, that marble was dead last!`,
+  ]
   for (const [other, rival] of colors.entries()) {
     if (id === other) continue
     packs.passes[`pass/${id}/${other}`] = [
@@ -121,5 +136,6 @@ for (const [id, color] of colors.entries()) {
   }
 }
 for (const [id, sections] of Object.entries(courseCalls)) {
-  for (const [section, lines] of Object.entries(sections)) packs.courses[`course/${id}/${section}`] = lines
+  const pack = id === 'tilt' ? packs.tilt : packs.courses
+  for (const [section, lines] of Object.entries(sections)) pack[`course/${id}/${section}`] = lines
 }

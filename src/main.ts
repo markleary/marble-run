@@ -223,6 +223,7 @@ async function boot() {
         const impacts = heat.step();
         for (const impact of impacts) {
           commentary?.contact(impact, heat.elapsed);
+          if (track.id === 'tilt' && impact.obstacle) sound.chime(impact.obstacle);
           sound.play(impact.motorwayCar ? 'motorway-bump' : 'contact', Math.max(0.14, impact.strength * 0.7));
         }
         if (track.id === 'motorway' && heat.marbles.some(marble => marble.cutAt === undefined
@@ -275,7 +276,7 @@ async function boot() {
       }
       const alpha = Math.min(1, accumulator / FIXED_DT);
       const sceneTime = heat.elapsed + coastTime;
-      broadcast!.update(heat.marbles, alpha, dt, sceneTime, heat.competition?.gates, photoFinish?.racers);
+      broadcast!.update(heat.marbles, alpha, dt, sceneTime, heat.competition?.gates, photoFinish?.racers, heat.tiltHits);
       updatePhotoFinish(heat, sceneTime - (1 - alpha) * FIXED_DT);
       if (heat.finished && !photoFinish) {
         racingState = 'results'; settling = 2;
@@ -286,7 +287,7 @@ async function boot() {
       settling -= dt;
       accumulator += dt;
       while (accumulator >= FIXED_DT) { heat.coast(); accumulator -= FIXED_DT; }
-      broadcast!.update(heat.marbles, accumulator / FIXED_DT, dt, heat.elapsed + coastTime, heat.competition?.gates);
+      broadcast!.update(heat.marbles, accumulator / FIXED_DT, dt, heat.elapsed + coastTime, heat.competition?.gates, undefined, heat.tiltHits);
     }
   }
   // Static menus and finished podiums need another frame only after an interaction or resize.

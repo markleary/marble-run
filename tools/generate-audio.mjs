@@ -7,7 +7,7 @@ import { santaMusicBoxes, santaTineFormat, santaTitle } from './santa-score.mjs'
 
 const directory = new URL('../public/audio/', import.meta.url);
 // Remaster an individual recording from the local source cache.
-const scoreOnly = process.argv.includes('--crux') ? 'crux' : process.argv.includes('--santa') ? 'santa' : undefined;
+const scoreOnly = ['crux', 'santa', 'tilt'].find(id => process.argv.includes('--' + id));
 function elevenLabsKey() {
   if (!process.env.ELEVENLABS_API_KEY) throw new Error('Set ELEVENLABS_API_KEY in the local .env file.');
   return process.env.ELEVENLABS_API_KEY;
@@ -54,6 +54,7 @@ const scores = [
   ['spectral', 124, 'An original instrumental called Chromatic Slipstream for Spectral Relay, a marble race inside a dark neon velodrome. Electro breaks in F minor, 4/4. The hook is a four-note descending glassy FM pluck, passed left to right over a syncopated sub bass and tight, dry drum-machine breaks. Shape four sixteen-bar sections: start with the plunging pluck and bass in unison, bring in a clipped chord answer from the opposite side, stretch that answer into luminous harmonies above half-time drums, then return to the full-speed opening groove with the hook in octaves. Keep bass centered, the backbeat soft, and the mix lean enough to hear the marbles.', 64],
   ['afterglow', 128, 'Afterglow FM, a rainbow marble race above a city after dark. Original late-night electro instrumental titled Dial Tone at Midnight. A two-note FM synth call in F minor gets a syncopated response from a rubbery octave bass. Tight drum-machine kick, soft gated handclaps, clipped offbeat chord stabs and a glassy lead with short stereo echoes. Across five eight-bar phrases introduce the hook, trade it between left and right, lift it an octave over sustained chords, strip back to the bass response, then bring the full hook home. Keep a playful driving four-on-the-floor pulse with room for the sound of glass marbles.', 40],
   ['motorway', 136, 'An original early-sixties instrumental racing single titled Axle Hop at the miniature die-cast motorway. A tight four-piece garage and surf combo in E major: clipped, palm-muted low electric guitar and a melodic picked bass push the straight eighths. A clean twang guitar bends a short rising three-note call; a compact combo organ gives a bright syncopated answer. Four sixteen-bar choruses: introduce the call over a dry pocket backbeat, hand it to the organ over walking bass, visit the relative minor with tremolo guitar chords, then reunite both parts for a playful checkered-flag reprise. Tape-warm, nimble, buoyant and clear, leave sonic space for the toy motor and bodywork to be heard.', 64],
+  ['tilt', 144, 'Quarter After Midnight, an original late 1980s arcade rock instrumental for a race across a neon pinball machine. A Dorian, 4/4. Tight palm-muted electric guitar eighth notes and pulsing octave synth bass drive a crisp, lightly gated snare backbeat. A playful four-note rising analog synth riff gets a two-note answer on crunchy guitar. Four sixteen-bar phrases. Start with the riff, flip the exchange to put guitar in front, open up to wide sustained major chords over the same racing bass, then bring both parts home in octaves. Buoyant, punchy and nimble. Short hooks with space between them for a sports commentator. Keep the upper midrange clear and the drums tucked in.', 64],
 ];
 // Compare short windows of the original recording to find a matching pair of bar lines.
 // Moving the exit a little allows for an imperfect generated tempo.
@@ -153,7 +154,7 @@ for (const [id, bpm, brief, loopBars = 8] of scores) {
         '-filter_complex', '[0:a][1:a]amix=inputs=2:duration=first:normalize=0', '-c:a', 'pcm_f32le', mix]);
       masterLoop(id, ['-i', mix], mastered, santaTitle);
     } else {
-      const title = id === 'crux' ? cruxScore.title : id === 'motorway' ? 'Axle Hop' : undefined;
+      const title = { crux: cruxScore.title, motorway: 'Axle Hop', tilt: 'Quarter After Midnight' }[id];
       masterLoop(id, ['-i', loop], mastered, title);
     }
     await rename(mastered, output);

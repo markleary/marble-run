@@ -2,6 +2,7 @@ import type { CourseTrack } from './courseGeometry';
 import type { Impact, RaceSimulation } from './simulation';
 import { compareRacePosition } from './raceTiming';
 import { courseCallsAvailable } from './viraj';
+import { onJackpot } from './courses/tiltObstacles';
 
 type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed'>;
 type Snapshot = { at: number; order: number[]; gap: number };
@@ -15,6 +16,7 @@ export class RaceCommentary {
   private since = 0;
   private leader = -1;
   private leaders = new Set<number>();
+  private trailed = new Set<number>();
   private changes: number[] = [];
   private history: Snapshot[] = [];
   private hit?: { key: string; at: number; strength: number };
@@ -112,6 +114,14 @@ export class RaceCommentary {
     while (this.history.length > 1 && now - this.history[1].at > 2.5) this.history.shift();
     const past = this.history[0];
     const stable = this.leader === a;
+    const pinball = this.track.id === 'tilt';
+    // Count a comeback only after a sustained last place well clear of the grid.
+    if (pinball && now > 8 && field.length >= 3 && now - past.at > 1) {
+      const last = field.at(-1)!;
+      const color = this.colors[last.id];
+      if (first.distance - last.distance > 3 &&
+          this.history.every(h => now - h.at > 1 || h.order.at(-1) === color)) this.trailed.add(color);
+    }
     const remaining = this.track.finishS - first.distance - this.track.radius;
     const seconds = remaining / Math.max(1, first.speed);
     if (speaking || now < 3.5) return;
@@ -119,6 +129,18 @@ export class RaceCommentary {
     if (seconds < 3 || remaining < 4) return;
     if (seconds < 5 && remaining < 40 && rest > 3 && !this.lastByTopic.has('sprint')) return say('sprint');
 
+    if (pinball && rest > 2.7) {
+      if (!this.lastByTopic.has('jackpot')) {
+        const ramp = field.find(m => onJackpot(this.track, m.distance, m.position));
+        if (ramp) return say('jackpot', 'jackpot/' + this.colors[ramp.id]);
+      }
+      if (stable && gap > this.track.radius && now - this.since > .8 && this.trailed.has(a)
+          && !this.lastByTopic.has('comeback') && age('lead') > 5) {
+        this.leaders.add(a);
+        this.lastByTopic.set('lead', now);
+        return say('comeback', 'comeback/' + a);
+      }
+    }
     if (this.hit && now - this.hit.at < .9 && rest > 2.7 && age('hit') > 10) {
       return say('hit', this.hit.key);
     }

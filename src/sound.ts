@@ -1,5 +1,6 @@
 import type { CourseId } from './courses/catalog';
 import { Viraj } from './viraj';
+import type { Obstacle } from './simulation';
 
 const sharedClips = ['gate', 'roll-lacquer', 'roll-timber', 'roll-ice', 'roll-wire', 'contact', 'bell',
   'slow-motion-enter', 'slow-motion-exit'] as const;
@@ -37,6 +38,7 @@ export class RaceSound {
   private enabled = true;
   private paused = false;
   private lastCue = new Map<Cue, number>();
+  private lastChime = -Infinity;
   private course?: CourseId;
   private music?: Loop;
   private musicLoad?: { course: CourseId; buffer: Promise<AudioBuffer> };
@@ -171,6 +173,24 @@ export class RaceSound {
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start();
     this.music = { source, gain };
+  }
+
+  // Short, pitched pinball switch sounds under the physical contact and voice.
+  chime(obstacle: Obstacle) {
+    const { context, output } = this;
+    if (!this.enabled || this.paused || !context || !output || context.currentTime - this.lastChime < .16) return;
+    const note = obstacle === 'bumper' ? 880 : obstacle === 'target' ? 659 : obstacle === 'sling' ? 440 : 330;
+    const t = this.lastChime = context.currentTime;
+    const tone = context.createOscillator(), env = context.createGain();
+    tone.frequency.setValueAtTime(note, t);
+    if (obstacle === 'sling') tone.frequency.exponentialRampToValueAtTime(note * 2, t + .11);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(.045, t + .003);
+    env.gain.exponentialRampToValueAtTime(.0001, t + .28);
+    tone.connect(env).connect(output);
+    tone.onended = () => { tone.disconnect(); env.disconnect(); };
+    tone.start(t);
+    tone.stop(t + .29);
   }
 
   play(clip: Cue, volume = 1) {

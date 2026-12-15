@@ -263,6 +263,51 @@ export const courseCalls = {
       'The fourth and final leap is coming up!',
     ],
   },
+  tilt: {
+    'Bumper Alley': [
+      'Welcome to Bumper Alley! Hang on!',
+      'Look at those mushroom bumpers!',
+      'First test in Tilt City! Can they dodge the bumpers?',
+    ],
+    'Neon Bend': [
+      'Round the bright lights of Neon Bend!',
+      'A chance to breathe before the drop targets!',
+    ],
+    'Drop Target Gauntlet': [
+      'Knock a target down and you open the door!',
+      'Here come the drop targets! Who gets through?',
+      'Watch for a gap as those targets drop!',
+    ],
+    'Slingshot Row': [
+      'Here comes Slingshot Row!',
+      'Watch those slingshots on the wings!',
+    ],
+    'High Score Hairpin': [
+      'All the way around the High Score Hairpin!',
+      'One big turn before the jackpot!',
+    ],
+    'Jackpot Ramp': [
+      'Right up the middle for a shot at the jackpot!',
+      'Take the ramp or brave the bumpers?',
+    ],
+    'Bonus Bank': [
+      'Slingshots, targets, bumpers! Take your pick!',
+      'Into the Bonus Bank! Trouble on both sides!',
+    ],
+    'Skyline Turn': [
+      'Round Skyline Turn and the flippers await!',
+      'Last turn in Tilt City!',
+    ],
+    'Flipper Finale': [
+      'Two flippers stand between here and the finish!',
+      'Watch the timing on those flippers!',
+      'One flick could change everything!',
+    ],
+    'Cash Out': [
+      'Time to cash out in Tilt City!',
+      'Clear track all the way to the stripe!',
+    ],
+  },
   spectral: {
     'Halo Carousel': [
       'Eight spinning pockets on the carousel!',
