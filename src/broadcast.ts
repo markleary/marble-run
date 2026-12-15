@@ -12,6 +12,7 @@ import { checkpointRack } from './courses/checkpointRack';
 import { frostlineCue } from './courses/frostline';
 import { afterglowCue } from './courses/afterglow';
 import { santaCue } from './courses/santaObstacles';
+import { tiltCue } from './courses/tiltObstacles';
 import { motorwayCue, motorwayJumps } from './courses/motorway';
 import { motorwayStuntVehicle } from './motorwayScenery';
 import { createCourseScenery, type CourseScenery } from './scenery';
@@ -38,6 +39,19 @@ const obstacleViews: Record<CruxBoardId, Offset> = {
   volume: [-8.6, 6.2, 2.7], return: [-7.8, 7.6, 1.6],
 };
 const shots: Record<CourseId, Shot[]> = {
+  tilt: [
+    { offset: [8, 5, 6], portraitOffset: [9.2, 6, 2.3], trackRelative: true },
+    { offset: [-6.7, 7, 7.4], portraitOffset: [-8, 7.7, 2], trackRelative: true },
+    { offset: [4, 11, 6], trackRelative: true },
+    { offset: [-8.3, 5.6, -4.2], portraitOffset: [-8, 6.4, -.9], trackRelative: true },
+    { offset: [-3.5, 8.8, 6.4], portraitOffset: [-6, 8.4, 1.6], trackRelative: true },
+    { offset: [-5.4, 8.1, -6.6], trackRelative: true },
+    { offset: [-9, 5.2, 5.4], portraitOffset: [-8, 7, 1.7], trackRelative: true, aimHeight: .45 },
+    { offset: [-4.6, 7.2, -7.4], portraitOffset: [-8.5, 6.9, -1.9], trackRelative: true },
+    { offset: [-2, 11, 6], trackRelative: true },
+    { offset: [-7.6, 9.3, -3.2], portraitOffset: [-7, 9.4, -.75], trackRelative: true },
+    { offset: [-5.6, 4.6, 6.1], portraitOffset: [-8.6, 5.3, 1.1], trackRelative: true },
+  ],
   prism: [
     { offset: [4.5, 4.2, -7.8] }, { offset: [4.5, 4.2, -7.8] },
     { offset: [7.7, 8.2, -4.4], anchor: 0.22 }, { offset: [-3.8, 5, 8.6] },
@@ -156,6 +170,7 @@ const shots: Record<CourseId, Shot[]> = {
 };
 
 const settings: Record<CourseId, { sky: string; fog: string; haze: number; preview: Offset; finishApproach?: number }> = {
+  tilt: { sky: '#221743', fog: '#422d67', haze: .0035, preview: [7, 10, 27], finishApproach: 6 },
   prism: { sky: '#dedfd6', fog: '#e5e5db', haze: 0.006, preview: [0.57, 0.83, -1.28] },
   frostline: { sky: '#b8d8e8', fog: '#cedfe7', haze: 0.004, preview: [.35, 1.05, 1.35] },
   motorway: { sky: '#e4e8d9', fog: '#dbe1d4', haze: .0032, preview: [-13, 11, 14], finishApproach: 5.0 },
@@ -356,8 +371,9 @@ export class RaceBroadcast {
     this.scene.environmentIntensity = track.id === 'spectral' || christmas ? .35 : .48;
     this.hemisphere.color.set(christmas ? '#9dbfe9' : '#fff7e4');
     this.hemisphere.groundColor.set(christmas ? '#4c546b' : '#786e68');
-    this.sun.color.set(track.id === 'spectral' ? '#e7efff' : christmas ? '#ffdec0' : '#ffecd1');
-    this.sun.intensity = christmas ? .88 : track.id === 'spectral' ? 1.55 : 2.3;
+    const cool = track.id === 'spectral' || track.id === 'tilt';
+    this.sun.color.set(cool ? '#e7efff' : christmas ? '#ffdec0' : '#ffecd1');
+    this.sun.intensity = christmas ? .88 : cool ? 1.55 : 2.3;
     this.scene.background = new THREE.Color(theme.sky);
     this.scene.fog = new THREE.FogExp2(theme.fog, theme.haze);
     const redraw = () => {
@@ -482,6 +498,14 @@ export class RaceBroadcast {
       this.snap();
       return;
     }
+    if (this.track.id === 'tilt') {
+      const alley = this.track.sections[1];
+      const p = this.track.sample((alley.start + alley.end) / 2);
+      this.focusGoal.set(p.x + 2.1, p.y + 1.9, p.z - .3);
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(...settings.tilt.preview).multiplyScalar(Math.max(1.1, 1.23 / this.camera.aspect)));
+      this.snap();
+      return;
+    }
     if (this.track.id === 'motorway') {
       const street = this.track.sections[4];
       const p = this.track.sample(street.start + 12);
@@ -581,6 +605,10 @@ export class RaceBroadcast {
     this.focusGoal.set(p.x + 0.4 * p.tx, p.y + 0.45, p.z + 0.4 * p.tz);
     const k = Math.max(1, 1.4 / this.camera.aspect);
     this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(7.2 * p.tx - 8 * p.rx, 5.4, 7.2 * p.tz - 8 * p.rz).multiplyScalar(k));
+    if (this.track.id === 'tilt') {
+      this.focusGoal.set(p.x, p.y + 1.65, p.z);
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(11, 5.7, -5.7).multiplyScalar(k));
+    }
     if (this.track.id === 'santa') {
       this.focusGoal.set(p.x, p.y + 1.45, p.z);
       this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(12.4 * p.tx - 4.7 * p.rx, 3.7, 12.4 * p.tz - 4.7 * p.rz).multiplyScalar(k));
@@ -595,7 +623,8 @@ export class RaceBroadcast {
 
   setHeatSeed(seed: number) {
     this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed)
-      : this.track.id === 'motorway' ? motorwayCue(seed) : this.track.id === 'frostline' ? frostlineCue(seed) : 0;
+      : this.track.id === 'motorway' ? motorwayCue(seed) : this.track.id === 'frostline' ? frostlineCue(seed)
+      : this.track.id === 'tilt' ? tiltCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
   podium() { this.mode = 'podium'; }
@@ -605,9 +634,10 @@ export class RaceBroadcast {
   }
 
   update(marbles: MarbleState[], alpha: number, dt: number, elapsed: number,
-    gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
+    gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[], tiltHits?: readonly number[]) {
     const displayTime = this.mode === 'race' ? Math.max(0, elapsed - (1 - alpha) * FIXED_DT) : elapsed;
     this.scenery?.updateStations?.(gates, displayTime);
+    this.scenery?.updateTilt?.(tiltHits ?? [], displayTime);
     this.scenery?.setRaceTime?.(displayTime + this.sceneryCue);
     for (const marble of marbles) {
       const mesh = this.balls[marble.id];
@@ -630,7 +660,9 @@ export class RaceBroadcast {
     if (this.mode === 'podium') {
       const end = this.track.sample(this.track.finishS + 1.9);
       this.focusGoal.set(end.x, end.y + 0.35, end.z);
-      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(5.8, 5.2, 8).multiplyScalar(Math.max(1, 1.05 / this.camera.aspect)));
+      if (this.track.id === 'tilt') this.focusGoal.y += 1;
+      const view = this.track.id === 'tilt' ? new THREE.Vector3(12, 6.4, 3) : new THREE.Vector3(5.8, 5.2, 8);
+      this.positionGoal.copy(this.focusGoal).add(view.multiplyScalar(Math.max(1, 1.05 / this.camera.aspect)));
     }
     if (this.track.id === 'spectral') {
       this.gate.position.x = THREE.MathUtils.damp(this.gate.position.x, this.gateRaised ? -1.04 : 0, 24, dt);
@@ -641,7 +673,7 @@ export class RaceBroadcast {
     if (this.track.id === 'crux' && this.mode === 'preview') {
       this.sun.target.position.copy(this.previewCenter);
       this.sun.position.copy(sunOffset).multiplyScalar(5).add(this.previewCenter);
-    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway') {
+    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway' || this.track.id === 'tilt') {
       // Move in whole shadow-map texels along the light's axes. Otherwise
       // shadows on static railings crawl as the camera tracks the pack.
       const texel = 2 * this.sun.shadow.camera.right / this.sun.shadow.mapSize.x;
@@ -850,6 +882,8 @@ export class RaceBroadcast {
         if (this.track.id === 'frostline') {
           // Stay upstream so the bridge gantry leaves the stripe visible.
           offset = this.camera.aspect < .8 ? [7.5, 6.7, 4.7] : [4.8, 6.3, 9.5];
+        } else if (this.track.id === 'tilt') {
+          offset = this.camera.aspect < .8 ? [9, 6.8, 1.3] : [6, 6.4, 8.5];
         } else if (this.track.id === 'spectral' || this.track.id === 'motorway') {
           offset = [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz];
         } else offset = [1.8 * line.tx, 5.5, 10.4];

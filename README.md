@@ -10,7 +10,7 @@ Use the fullscreen button in the top-right corner to expand the game or return t
 
 On a phone, rotate between portrait and landscape at any point. Tap the chevron beside the race clock to expand the full running order. Switching apps pauses the race and audio until you return.
 
-To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all twelve tracks and their soundtracks work offline. When a new release finishes downloading, a notice offers to reload into it; otherwise it takes over at the next launch.
+To play from your home screen, choose **Install game** in race setup. On iPhone or iPad, use Safari’s **Share → Add to Home Screen** and enable **Open as Web App** if shown. On Android, follow Chrome’s install prompt or choose the install option in its menu. After the first online launch finishes downloading the game, all thirteen tracks and their soundtracks work offline. When a new release finishes downloading, a notice offers to reload into it; otherwise it takes over at the next launch.
 
 | Track | Race highlights | Soundtrack |
 | --- | --- | --- |
@@ -22,6 +22,7 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 | Midnight Orrery | Three swinging pendulums, an orbital underpass and two ramp jumps across open gaps | Celesta, bass clarinet and viola in a clockwork ostinato |
 | Kepler Relay | A solar-array station, a steep gravity dive and an open-space jump into a banked glass half-pipe | “Signal Return,” an analog sequencer, string-synth pads and a gliding lead |
 | Santa's Balls | A steep sleigh ramp feeds workshop conveyors with sweeping peppermint pinwheels and pop-up parcels. An icy sleigh run leads to North Pole Post | “Special Delivery” opens with “Deck the Halls” on music box, backed by celesta, bass clarinet, pizzicato strings and sleigh bells |
+| Tilt City | A pinball race above a neon skyline. Knock down targets for the chasing pack, ride the elevated Jackpot Ramp and dodge two sweeping flippers | “Quarter After Midnight,” an arcade-rock loop with an analog synth riff and a palm-muted guitar reply |
 | Afterglow FM | A neon ribbon with a 270° bank, a narrow bridge beneath the upper deck and two moving crossfaders on the final sprint | “Dial Tone at Midnight,” a late-night electro instrumental with a two-note FM synth hook |
 | Matchbox Motorway | Marbles hit twin-wheel boosters, jump two open gaps and dodge five moving die-cast cars between four knockout stations on orange plastic track | “Axle Hop,” a surf-guitar and combo-organ instrumental, with exclusive spring-motor, roller and die-cast collision effects |
 | Crux Mountain Masters | A two-minute-plus climbing gym race with four gap jumps, bumper and blade slaloms, a double-apex turnaround and knockout gates | “Contour Line,” melodic electronic house with a rolling bass line and a rising synth hook |
@@ -29,9 +30,11 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 
 Each track has its own instrumental loop. The music sits underneath the rolling marbles, starting gate and finish bell. The speaker button mutes or restores the full mix.
 
+On **Tilt City**, all marbles stay in the race until the stripe. The illuminated switch counter shows how many of the cabinet's 40 obstacles the field has hit. Finishing order alone decides the podium. Try a full field with commentary to hear Viraj spot a comeback from last place or call a run up the Jackpot Ramp.
+
 Turn on **Commentary** with the microphone button beside the speaker to hear Viraj call the race. You can switch it on or off mid-race. It starts off and remembers your choice on this browser. The speaker mutes everything without changing that choice. Viraj uses the colors Vermilion, Golden yellow, Emerald, Azure, Violet and Rose, even when you enter custom names.
 
-On first use, leave sound and commentary enabled while online to download about 15 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+On first use, leave sound and commentary enabled while online to download about 18 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
@@ -62,7 +65,7 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 
 ### Viraj commentary
 
-The game selects complete prerecorded sentences from 696 takes. Edit `tools/commentary-lines.mjs` for race situations and `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+The game selects complete prerecorded sentences from 791 takes. Edit `tools/commentary-lines.mjs` for race situations and `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
 
 - `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
 - `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.

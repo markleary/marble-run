@@ -1,0 +1,123 @@
+{
+  "seed": 465943,
+  "origin": {
+    "x": -48,
+    "z": -42,
+    "angle": 0
+  },
+  "halfWidth": 4.8,
+  "laneCount": 6,
+  "startS": 1.1,
+  "finishS": 541.9468914507713,
+  "runs": [
+    {
+      "length": 18,
+      "curvature": 0
+    },
+    {
+      "length": 82,
+      "curvature": 0
+    },
+    {
+      "length": 43.982297150257104,
+      "curvature": 0.07142857142857142
+    },
+    {
+      "length": 56,
+      "curvature": 0
+    },
+    {
+      "length": 52,
+      "curvature": 0
+    },
+    {
+      "length": 43.982297150257104,
+      "curvature": -0.07142857142857142
+    },
+    {
+      "length": 62,
+      "curvature": 0
+    },
+    {
+      "length": 46,
+      "curvature": 0
+    },
+    {
+      "length": 43.982297150257104,
+      "curvature": 0.07142857142857142
+    },
+    {
+      "length": 68,
+      "curvature": 0
+    },
+    {
+      "length": 32,
+      "curvature": 0
+    }
+  ],
+  "sections": [
+    {
+      "name": "Plunger Lane",
+      "start": 0,
+      "end": 18
+    },
+    {
+      "name": "Bumper Alley",
+      "start": 18,
+      "end": 100
+    },
+    {
+      "name": "Neon Bend",
+      "start": 100,
+      "end": 143.9822971502571
+    },
+    {
+      "name": "Drop Target Gauntlet",
+      "start": 143.9822971502571,
+      "end": 199.9822971502571
+    },
+    {
+      "name": "Slingshot Row",
+      "start": 199.9822971502571,
+      "end": 251.9822971502571
+    },
+    {
+      "name": "High Score Hairpin",
+      "start": 251.9822971502571,
+      "end": 295.9645943005142
+    },
+    {
+      "name": "Jackpot Ramp",
+      "start": 295.9645943005142,
+      "end": 357.9645943005142
+    },
+    {
+      "name": "Bonus Bank",
+      "start": 357.9645943005142,
+      "end": 403.9645943005142
+    },
+    {
+      "name": "Skyline Turn",
+      "start": 403.9645943005142,
+      "end": 447.9468914507713
+    },
+    {
+      "name": "Flipper Finale",
+      "start": 447.9468914507713,
+      "end": 515.9468914507713
+    },
+    {
+      "name": "Cash Out",
+      "start": 515.9468914507713,
+      "end": 547.9468914507713
+    }
+  ],
+  "launchTrims": [
+    0.15,
+    -0.08,
+    0.11,
+    0.03,
+    -0.05,
+    0.13
+  ]
+}

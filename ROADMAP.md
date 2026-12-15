@@ -1,6 +1,8 @@
 # Marble Run course roadmap
 
-All twelve courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
+See [Future tracks](FUTURE_TRACKS.md) for the four unbuilt concepts, proposed obstacles, camera coverage and sample Viraj calls.
+
+All thirteen courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
 Optional Viraj commentary follows the live running order. Verify that the microphone starts off, survives a reload and toggles independently of master mute. Check swapped colors and custom names, obstacle impacts, checkpoint cuts and restarts, and a close race for first. Only the recorded winner gets a victory call, including when a later group triggers slow motion. For Santa seed 1 with the six liveries in palette order, Violet hits the pinwheel at 9.13 seconds and Rose wins at 72.02 seconds. Confirm commentary stops on restart and plays at normal speed through photo finishes. After enabling it online, check an offline relaunch and make sure a missing voice pack cannot block a race.
 
@@ -28,6 +30,7 @@ On the finish-line camera, a group within two marble diameters of the running le
 | Midnight Orrery | Playable | Tabletop observatory | Pendulum gallery, orbital underpass and two Comet Skips jumps | 48–67 seconds |
 | Kepler Relay | Playable | Orbital communications station | Gravity dive and ballistic transfer from alloy to aurora glass | At least 60 seconds to first place |
 | Santa's Balls | Playable | Snow-covered Christmas village | Peppermint pinwheels and pop-up parcels between two banked hairpins | 60–120 seconds |
+| Tilt City | Playable | A neon pinball cabinet above a miniature skyline | Pop bumpers, drop targets, slingshots, a raised jackpot lane and two flippers | 100–120 seconds |
 | Afterglow FM | Playable | Midnight radio arena | Sliding crossfader pucks, a narrow bridge and a downhill sprint through a pair of crossfaders | 60–90 seconds in Endurance |
 | Matchbox Motorway | Playable | Die-cast car playset | Boosted stunt jumps and moving toy cars on an orange snap-together raceway | About two minutes |
 | Crux Mountain Masters | Playable | Indoor climbing competition | Four jumps, four obstacle boards, a double-apex return and knockout gates | At least two minutes to the first finish |
@@ -144,6 +147,18 @@ Service Plaza, Cross Traffic, Customs Lane and Pit Lane each have a checkpoint. 
 **Cameras and acceptance.** Follow the pack off each ramp and through touchdown in landscape and portrait. Show the moving cars across the racing line, the qualifying pads at active cuts and the last two cars ahead of the finish. Check each boost from a standing start and let each moving car displace an isolated marble. Measure both jumps on every six-marble Endurance heat, including unsupported ascent, descent and contact with the catch deck. Run seeds 1–100 at every field size in both formats, keep the mean Endurance heat at each field size within 15 seconds of two minutes, and apply the final-pad win and finish-gap thresholds below.
 
 Across seeds 1–100, all 500 Endurance and 500 Knockout heats finished. Endurance averaged 115.6 seconds from release to the last marble across all five field sizes. Six-marble Knockout winners crossed in 117.33–137.22 seconds. All 1,200 observed six-marble Endurance jumps landed. Time in the air ranged from 2.70 to 2.83 seconds at Transporter Leap and 2.53 to 2.95 seconds at Double-Decker Gap. All five cars registered impacts during those races. The first qualifying pad won 52, 46, 45 and 43 of the 100 finals at starting field sizes three through six respectively. Median gaps ranged from 3.176 to 4.044 seconds. One of the 400 pairs finished less than a hundredth apart and showed matching clocks.
+
+## Tilt City
+
+Six plungers face a lacquered playfield above a miniature city. The course has four straights, three banked hairpins and no knockouts. Bumper Alley kicks marbles sideways. Each switch in the Drop Target Gauntlet sinks on the first hit, clearing a passage for other racers. Triangular kickers on Slingshot Row turn side impacts into forward motion. Beyond High Score Hairpin, the narrow Jackpot Ramp rises between two lower routes with mushroom bumpers. All three paths rejoin at Bonus Bank. Skyline Turn leads to two independently timed flippers and the Cash Out sprint.
+
+The cabinet's coils provide alternating bursts of speed, with the same forces for any racer at the same time and position. The seed sets the phase of the coils and flippers. The switch counter records distinct obstacles struck across the whole field and resets with the targets on restart. Contact chimes play over “Quarter After Midnight,” a 100-second arcade-rock loop. Viraj has 95 new recordings covering ten landmarks, four types of impact, the raised jackpot lane and comebacks from last place.
+
+**Cameras and acceptance.** Frame the illustrated backglass in setup and the spring bank during countdown. Use high tracking shots to show the openings around the slingshots and flippers. Look over the pack at the faces of standing targets, and hold the center ramp and bypasses together when the field splits. Check the stripe and switch display in the results view. Try six marbles with seed 22 for multiple ramp entrants and a pass by a former last-place racer. Verify that the announcer uses the chosen colors and only calls a marble on the elevated lane while it is there.
+
+Run `npm run test:physics -- 100 1 tilt`. For six entrants, target 6–10 sustained lead changes per race on average. Start four seconds after release, count a leader after two continuous seconds in front, and stop at the first finish. Check every type of switch fires, racers pass through cleared targets, both elevated and lower routes see traffic, each section can restart from rest and the replay produces identical finish times.
+
+Seeds 1–100 produced 500 completed heats and 2,000 finishers across fields of two through six. All six starting positions won at each field size. The last finisher averaged 106.7 seconds, with a maximum of 118.70. Six-marble races averaged 9.19 sustained lead changes and 4.95 distinct leaders. First and second finished within 0.18 seconds in 27 of 100 races. There were 714 crossings by other marbles through previously knocked-down targets.
 
 ## Adding courses to the game
 

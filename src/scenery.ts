@@ -14,6 +14,7 @@ import { createKeplerScenery } from './keplerScenery'
 import { createSpectralScenery } from './spectralScenery'
 import { createAfterglowScenery } from './afterglowScenery'
 import { createSantaScenery } from './santaScenery'
+import { createTiltScenery } from './tiltScenery'
 import { createMotorwayScenery } from './motorwayScenery'
 import { hasCheckpoints } from './courses/checkpoints'
 import { createCheckpointStations } from './checkpointStations'
@@ -54,10 +55,11 @@ const scenery = {
   prism: createPrismScenery, frostline: createFrostlineScenery, timber: createTimberScenery,
   wireworks: createWireworksScenery, orrery: createOrreryScenery, tideglass: createTideglassScenery,
   kepler: createKeplerScenery, crux: createCruxScenery, spectral: createSpectralScenery,
-  afterglow: createAfterglowScenery, santa: createSantaScenery, motorway: createMotorwayScenery,
+  afterglow: createAfterglowScenery, santa: createSantaScenery, motorway: createMotorwayScenery, tilt: createTiltScenery,
 }
 
 export type CourseScenery = THREE.Group & {
+  updateTilt?(hits: readonly number[], seconds: number): void
   setRaceTime?(seconds: number): void
   frameCamera?(camera: THREE.Camera): void
   updateStations?(gates: readonly RaceCheckpoint[] | undefined, seconds: number): void

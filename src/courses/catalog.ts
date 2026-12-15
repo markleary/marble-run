@@ -43,6 +43,11 @@ export const courses = {
     averageSeconds: 76.5,
     features: ['Peppermint pinwheels', 'Pop-up parcels', 'Tannenbaum Turn'],
   },
+  tilt: {
+    title: 'Tilt City',
+    averageSeconds: 106.7,
+    features: ['Pinball bumpers', 'Drop targets', 'Jackpot ramp', 'Twin flippers'],
+  },
   spectral: {
     title: 'Spectral Relay',
     averageSeconds: 157.6,

@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
+import { mock } from 'node:test'
 import { RaceCommentary } from '../src/commentary'
 import { buildTrack } from '../src/track'
 import { courseIds, checkpointCourseIds, type CourseId } from '../src/courses/catalog'
 import { initPhysics, RaceSimulation } from '../src/simulation'
 import { compareRacePosition } from '../src/raceTiming'
 import { finishContenders } from '../src/finishContenders'
+import { jackpot } from '../src/courses/tiltObstacles'
 import index from '../src/viraj.json'
 
 const lines = new Map(Object.values(index).flatMap(pack => Object.entries(pack.lines)))
@@ -17,6 +19,7 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
   const commentator = new RaceCommentary(track, colors.slice(0, count))
   const calls: string[] = []
   const contacts = new Map<string, number>()
+  const trailed = new Set<number>()
   let busyUntil = 0
   function record(key: string) {
     const takes = lines.get(key)
@@ -38,10 +41,11 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
       assert(!race.failure, race.failure ?? '')
       if (++tick % 5 && !race.finished) continue
       const photo = finishContenders(race.marbles, track, 1 / 60).length > 0
+      const order = [...race.marbles].sort(compareRacePosition)
+      if (race.elapsed > 7) trailed.add(colors[order.at(-1)!.id])
       const line = commentator.update(race, photo, race.elapsed < busyUntil)
       if (!line) continue
       const [topic, a, b] = line.split('/')
-      const order = [...race.marbles].sort(compareRacePosition)
       if (topic === 'win' || topic === 'narrow') {
         assert.notEqual(order[0].finishTime, null)
         assert.equal(Number(a), colors[order[0].id])
@@ -49,7 +53,13 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
       } else {
         assert(race.elapsed >= busyUntil)
         assert.equal(order[0].finishTime, null)
-        if (['early', 'lead', 'retake', 'pass', 'hold', 'clear'].includes(topic)) assert.equal(Number(a), colors[order[0].id])
+        if (['early', 'lead', 'retake', 'pass', 'hold', 'clear', 'comeback'].includes(topic)) assert.equal(Number(a), colors[order[0].id])
+        if (topic === 'comeback') assert(trailed.has(Number(a)))
+        if (topic === 'jackpot') {
+          const m = race.marbles[colors.indexOf(Number(a))]
+          assert(m.distance > jackpot.start && m.distance < jackpot.end)
+          assert(Math.abs(track.locate(m.position.x, m.position.z, m.distance).lateral) < jackpot.halfWidth)
+        }
         if (topic === 'chase') assert.equal(Number(a), colors[order[1].id])
         if (topic === 'duel') assert.deepEqual([Number(a), Number(b)], order.slice(0, 2).map(m => colors[m.id]).sort())
         if (topic === 'hit') assert(race.elapsed - contacts.get(line)! < 1)
@@ -74,5 +84,14 @@ for (const id of courseIds) {
   console.log(id, calls.length, 'calls')
 }
 for (const id of checkpointCourseIds) run(id, 1, 6, true)
+// Pin the opener and overtake variants so their different durations cannot
+// move this particular coverage fixture into the next call's time slot.
+const take = mock.method(Math, 'random', () => .2)
+const pinball = run('tilt', 22, 6)
+take.mock.restore()
+for (const key of ['hit/bumper/', 'hit/target/', 'hit/sling/', 'hit/flipper/', 'comeback/', 'jackpot/', 'course/tilt/']) {
+  assert(pinball.some(line => line.startsWith(key)), 'Missing Tilt City call ' + key)
+}
+assert.equal(pinball.at(-1), 'win/4')
 assert.match(run('prism', 34, 2).at(-1)!, /^narrow\//)
 for (const count of [3, 4, 5]) run('frostline', 2, count)
