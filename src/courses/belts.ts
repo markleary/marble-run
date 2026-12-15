@@ -1,4 +1,5 @@
 import type { CourseTrack } from '../courseGeometry'
+import { frostlineBelts } from './frostline'
 import { faders } from './afterglow'
 import { motorwayBoosts, motorwayCars } from './motorway'
 import { pendulums } from './orrery'
@@ -20,7 +21,7 @@ function recovery(first: number, last: number): Belt {
 
 export function courseBelts(track: CourseTrack): readonly Belt[] {
   switch (track.id) {
-    case 'frostline': return [recovery(track.deflectors[0].s, track.deflectors.at(-1)!.s)]
+    case 'frostline': return frostlineBelts
     case 'orrery': return [recovery(pendulums[0].s, pendulums.at(-1)!.s)]
     case 'afterglow': return [recovery(faders[0].s, faders[2].s)]
     case 'motorway': return [

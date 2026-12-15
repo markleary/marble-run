@@ -17,7 +17,7 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 | Wireworks Drop | Six pairs of steel rails, two routes around a tower and a banked reunion | Pulsing organ and a mechanical synth groove |
 | Prism Speedway | Six lacquered lanes, a rainbow hairpin and a shared wooden finish | Electric piano and syncopated synth-funk |
 | Timber Corkscrew | A descending wooden helix around a maple drum, trestle switchbacks and a felt catch tray | Fingerpicked guitar, pizzicato bass and marimba |
-| Frostline Rally | Ice sweepers, timber rollers, a ten-post slalom and a striped finish bridge | Felt piano, strings and clarinet |
+| Frostline Rally | A steep ice descent, timber rollers, a ten-post slalom and two sliding curling stones before the finish bridge | Felt piano, strings and clarinet |
 | Tideglass Conservatory | A botanical glasshouse with a winding half-pipe and twin sea-glass sluices | Alto flute and nylon-string guitar in a bossa nova |
 | Midnight Orrery | Three swinging pendulums, an orbital underpass and two ramp jumps across open gaps | Celesta, bass clarinet and viola in a clockwork ostinato |
 | Kepler Relay | A solar-array station, a steep gravity dive and an open-space jump into a banked glass half-pipe | “Signal Return,” an analog sequencer, string-synth pads and a gliding lead |

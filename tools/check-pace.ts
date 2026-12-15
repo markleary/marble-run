@@ -5,7 +5,8 @@ import type { CourseTrack } from '../src/track'
 // Maximum mean seconds per racer below two units/s on a full grid.
 const freeRunning: Record<string, number> = {
   'Trestle Switchbacks': 1,
-  'Timber Rollers': 2.5,
+  'Timber Rollers': .5,
+  'Skating Turn': .5,
   'Standing Wave Gallery': 2,
   'Solar Orbit': 1,
   'Comet Skips': .3,
@@ -17,7 +18,8 @@ const freeRunning: Record<string, number> = {
 // here on the long soak and report it on short reproductions.
 const slowSeconds: Record<string, number> = {
   ...freeRunning,
-  'Snowcap Slalom': 1.8,
+  'Snowcap Slalom': 1,
+  'Curling Run': .6,
   'Escapement Gallery': .6,
   'Crossfader Alley': 1.3,
   'Peppermint Pinwheels': 1,

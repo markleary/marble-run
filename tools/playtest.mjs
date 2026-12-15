@@ -102,7 +102,7 @@ function clockSeconds(time) {
 }
 
 // Rehearse the featured grids so screenshots follow course landmarks after tuning.
-async function landmarkTimes(id, seed, sections, format = 'endurance') {
+async function landmarkTimes(id, seed, sections, format = 'endurance', count = 6) {
   const { buildTrack } = await tsImport('../src/track.ts', import.meta.url);
   const { RaceSimulation, initPhysics } = await tsImport('../src/simulation.ts', import.meta.url);
   await initPhysics();
@@ -118,7 +118,7 @@ async function landmarkTimes(id, seed, sections, format = 'endurance') {
     const { takeoff, landing } = jump;
     marks.push(['Airborne', (takeoff + landing) / 2]);
   }
-  const heat = new RaceSimulation(track, 6, seed, format);
+  const heat = new RaceSimulation(track, count, seed, format);
   const times = {};
   try {
     if (id === 'spectral' && format === 'endurance') {
@@ -605,7 +605,9 @@ try {
   await assertSetup(frostField);
   await page.evaluate(() => window.scrollTo(0, 0));
   await capture('frostline-setup');
-  if (!mobile) await page.evaluate(() => { window.playtestNextSeed = 2; });
+  const frostSeed = 2;
+  const frostline = await landmarkTimes('frostline', frostSeed, ['Snowcap Slalom', 'Curling Run'], 'endurance', frostField);
+  await page.evaluate(seed => { window.playtestNextSeed = seed; }, frostSeed);
   await startButton.click();
   await page.waitForSelector('body[data-view="race"]', { timeout: 30000, state: 'attached' });
   if (mobile) {
@@ -621,10 +623,11 @@ try {
     await page.setViewportSize(portrait);
   } else {
     // The wide slalom shot covers all six racers as the pack leaves the rollers.
-    await page.waitForFunction(() => document.querySelector('.race-clock').textContent >= '0:22.00');
+    await page.waitForFunction(target => document.querySelector('.race-clock').textContent >= target, clock(frostline['Snowcap Slalom']));
     assert.equal(await page.locator('.chase-camera').isVisible(), false);
   }
-  await page.waitForFunction(() => document.querySelector('.race-clock')?.textContent >= '0:26.00', undefined, { timeout: 60000 });
+  await page.waitForFunction(target => document.querySelector('.race-clock')?.textContent >= target,
+    clock(frostline['Curling Run']), { timeout: 60000 });
   await assertRacers('.running-order', entrants.slice(0, frostField));
   await capture('frostline-racing');
   await verifyResults('Frostline Rally', frostField, frostField - 1);
