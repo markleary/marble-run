@@ -7,7 +7,7 @@ import { santaMusicBoxes, santaTineFormat, santaTitle } from './santa-score.mjs'
 
 const directory = new URL('../public/audio/', import.meta.url);
 // Remaster an individual recording from the local source cache.
-const scoreOnly = ['crux', 'santa', 'tilt'].find(id => process.argv.includes('--' + id));
+const scoreOnly = ['crux', 'santa', 'tilt', 'breakfast'].find(id => process.argv.includes('--' + id));
 function elevenLabsKey() {
   if (!process.env.ELEVENLABS_API_KEY) throw new Error('Set ELEVENLABS_API_KEY in the local .env file.');
   return process.env.ELEVENLABS_API_KEY;
@@ -42,6 +42,7 @@ for (const [name, duration, loop, prompt] of scoreOnly ? [] : clips) {
   console.log('Generated ' + name);
 }
 const scores = [
+  ['breakfast', 152, 'Sunny Side Swing, an original jazz quintet instrumental for a morning race across a sunny kitchen. F major, swinging 4/4. A warm upright piano plays a cheeky three-note pickup into a bouncing melody. A muted trumpet answers with two short dips. Walking double bass, brushed snare and a quiet acoustic guitar mark the four beats. Two 32-bar AABA choruses. Trade the melody from piano to trumpet on the bridge, turn it upside down for the second chorus, then bring both players together for a jaunty last eight. Light on its feet, dry intimate sound with space between the phrases for sports commentary.', 64],
   ['prism', 120, 'Sunny lacquered toy speedway. Lean 1970s instrumental synth-funk in D major, a rounded electric piano playing short syncopated chords, walking muted electric bass and brushed kick. A little playful detuned analog lead answers the keys.'],
   ['timber', 100, 'Warm cabinetmaker workshop. An acoustic chamber-folk ostinato in 4/4, fingerpicked nylon guitar, pizzicato upright bass, mellow viola and warm woody marimba phrases, with a gently loping pulse as the marbles spiral.'],
   ['wireworks', 116, 'Mechanical kinetic sculpture gallery. Minimalist motorik electronica in A minor with a rubbery muted mono synth bass, soft low-pass electric organ pulses and a repeating interlocked plucked melody. Restrained machine groove, understated percussion, plenty of rhythmic space.'],
@@ -154,7 +155,7 @@ for (const [id, bpm, brief, loopBars = 8] of scores) {
         '-filter_complex', '[0:a][1:a]amix=inputs=2:duration=first:normalize=0', '-c:a', 'pcm_f32le', mix]);
       masterLoop(id, ['-i', mix], mastered, santaTitle);
     } else {
-      const title = { crux: cruxScore.title, motorway: 'Axle Hop', tilt: 'Quarter After Midnight' }[id];
+      const title = { crux: cruxScore.title, motorway: 'Axle Hop', tilt: 'Quarter After Midnight', breakfast: 'Sunny Side Swing' }[id];
       masterLoop(id, ['-i', loop], mastered, title);
     }
     await rename(mastered, output);

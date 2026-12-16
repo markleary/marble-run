@@ -2,16 +2,14 @@ import assert from 'node:assert/strict'
 import type { CourseTrack } from '../src/courseGeometry'
 import { onJackpot, target, targetDropSeconds, tiltMachines } from '../src/courses/tiltObstacles'
 import type { Impact, RaceSimulation } from '../src/simulation'
+import { watchLeaders } from './check-leaders'
 
-// Use the same rule as the baseline comparison with Santa, Motorway and
-// Afterglow. A momentary lead from two marbles touching doesn't count.
 export function watchTilt(track: CourseTrack) {
   const machines = tiltMachines(track)
   const contacts = { bumper: 0, target: 0, sling: 0, flipper: 0 }
   let changes = 0, leaders = 0, rampHeats = 0, clearPasses = 0
   function watch() {
-    const seen = new Set<number>(), knocked = new Map<number, number>()
-    let candidate = -1, since = 0, confirmed = -1
+    const order = watchLeaders(), knocked = new Map<number, number>()
     let tookRamp = false
     function observe(race: RaceSimulation, impacts: readonly Impact[]) {
       const { elapsed, marbles } = race
@@ -38,19 +36,11 @@ export function watchTilt(track: CourseTrack) {
           if (Math.abs(offset) < target.width / 2 && elapsed > race.tiltHits![i] + targetDropSeconds) clearPasses++
         }
       }
-      if (elapsed < 4 || marbles.some(m => m.finishTime !== null)) return
-      const first = marbles.reduce((a, b) => a.distance >= b.distance ? a : b)
-      if (candidate !== first.id) {
-        candidate = first.id
-        since = elapsed
-      }
-      if (elapsed - since < 2 || confirmed === candidate) return
-      if (confirmed !== -1) changes++
-      confirmed = candidate
-      seen.add(confirmed)
+      order.observe(race)
     }
     function finish(race: RaceSimulation) {
-      leaders += seen.size
+      changes += order.changes
+      leaders += order.leaders
       if (tookRamp) rampHeats++
       assert.equal(knocked.size, machines.filter(m => m.kind === 'target' && Number.isFinite(race.tiltHits![m.id])).length)
     }

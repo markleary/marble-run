@@ -25,6 +25,8 @@ const slowSeconds: Record<string, number> = {
   'Peppermint Pinwheels': 1,
   'Pop-Up Parcel Works': 1.5,
   'Bumper Run': 1.6,
+  'Eggbeater Alley': 1.5,
+  'The Rolling Pin': 1.2,
 }
 
 export function watchPace(track: CourseTrack) {

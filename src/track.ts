@@ -10,6 +10,7 @@ import { buildCruxTrack } from './courses/crux'
 import { buildAfterglowTrack } from './courses/afterglow'
 import { buildMotorwayTrack } from './courses/motorway'
 import { buildSantaTrack } from './courses/santa'
+import { buildBreakfastTrack } from './courses/breakfast'
 import { buildTiltTrack } from './courses/tilt'
 import type { CourseId } from './courses/catalog'
 
@@ -44,6 +45,6 @@ const builders = {
   prism: buildPrismTrack, frostline: buildFrostlineTrack, timber: buildTimberTrack,
   wireworks: buildWireworksTrack, orrery: buildOrreryTrack, tideglass: buildTideglassTrack,
   kepler: buildKeplerTrack, crux: buildCruxTrack, spectral: buildSpectralTrack, afterglow: buildAfterglowTrack,
-  santa: buildSantaTrack, motorway: buildMotorwayTrack, tilt: buildTiltTrack,
+  santa: buildSantaTrack, motorway: buildMotorwayTrack, tilt: buildTiltTrack, breakfast: buildBreakfastTrack,
 }
 export const buildTrack = (id: CourseId) => builders[id]()

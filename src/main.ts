@@ -222,7 +222,7 @@ async function boot() {
       while (accumulator >= FIXED_DT && !heat.finished && !heat.failure) {
         const impacts = heat.step();
         for (const impact of impacts) {
-          commentary?.contact(impact, heat.elapsed);
+          commentary?.contact(impact, heat);
           if (track.id === 'tilt' && impact.obstacle) sound.chime(impact.obstacle);
           sound.play(impact.motorwayCar ? 'motorway-bump' : 'contact', Math.max(0.14, impact.strength * 0.7));
         }

@@ -1,0 +1,122 @@
+{
+  "seed": 764932,
+  "origin": {
+    "x": -22,
+    "z": -37,
+    "angle": 0
+  },
+  "halfWidth": 4.8,
+  "laneCount": 6,
+  "startS": 1.1,
+  "finishS": 517.4911335029518,
+  "runs": [
+    {
+      "length": 24,
+      "curvature": 0
+    },
+    {
+      "length": 44,
+      "curvature": 0
+    },
+    {
+      "length": 62.83185307179586,
+      "curvature": 0.0625
+    },
+    {
+      "length": 10.995574287564276,
+      "curvature": -0.07142857142857142
+    },
+    {
+      "length": 68,
+      "curvature": 0
+    },
+    {
+      "length": 47.12388980384689,
+      "curvature": -0.06666666666666667
+    },
+    {
+      "length": 50,
+      "curvature": 0
+    },
+    {
+      "length": 36,
+      "curvature": 0
+    },
+    {
+      "length": 66.7588438887831,
+      "curvature": 0.058823529411764705
+    },
+    {
+      "length": 11.780972450961723,
+      "curvature": -0.06666666666666667
+    },
+    {
+      "length": 66,
+      "curvature": 0
+    },
+    {
+      "length": 36,
+      "curvature": 0
+    }
+  ],
+  "sections": [
+    {
+      "name": "Morning Rush",
+      "start": 0,
+      "end": 24
+    },
+    {
+      "name": "The Toaster",
+      "start": 24,
+      "end": 68
+    },
+    {
+      "name": "Pancake Stack",
+      "start": 68,
+      "end": 141.82742735936014
+    },
+    {
+      "name": "Eggbeater Alley",
+      "start": 141.82742735936014,
+      "end": 209.82742735936014
+    },
+    {
+      "name": "Maple Bend",
+      "start": 209.82742735936014,
+      "end": 256.951317163207
+    },
+    {
+      "name": "The Rolling Pin",
+      "start": 256.951317163207,
+      "end": 306.951317163207
+    },
+    {
+      "name": "Milk Run",
+      "start": 306.951317163207,
+      "end": 342.951317163207
+    },
+    {
+      "name": "Cereal Bowl Chaos",
+      "start": 342.951317163207,
+      "end": 421.4911335029518
+    },
+    {
+      "name": "The Spatula",
+      "start": 421.4911335029518,
+      "end": 487.4911335029518
+    },
+    {
+      "name": "Serving Tray",
+      "start": 487.4911335029518,
+      "end": 523.4911335029518
+    }
+  ],
+  "launchTrims": [
+    0.14,
+    -0.06,
+    0.12,
+    0.02,
+    -0.03,
+    0.1
+  ]
+}

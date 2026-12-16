@@ -43,6 +43,11 @@ export const courses = {
     averageSeconds: 76.5,
     features: ['Peppermint pinwheels', 'Pop-up parcels', 'Tannenbaum Turn'],
   },
+  breakfast: {
+    title: 'Breakfast of Champions',
+    averageSeconds: 100.4,
+    features: ['Toaster jumps', 'Eggbeaters', 'Cereal bowl', 'Spatula shortcut'],
+  },
   tilt: {
     title: 'Tilt City',
     averageSeconds: 106.7,

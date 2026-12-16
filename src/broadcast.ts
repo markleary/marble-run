@@ -12,6 +12,7 @@ import { checkpointRack } from './courses/checkpointRack';
 import { frostlineCue } from './courses/frostline';
 import { afterglowCue } from './courses/afterglow';
 import { santaCue } from './courses/santaObstacles';
+import { breakfastCue } from './courses/breakfastObstacles';
 import { tiltCue } from './courses/tiltObstacles';
 import { motorwayCue, motorwayJumps } from './courses/motorway';
 import { motorwayStuntVehicle } from './motorwayScenery';
@@ -39,6 +40,18 @@ const obstacleViews: Record<CruxBoardId, Offset> = {
   volume: [-8.6, 6.2, 2.7], return: [-7.8, 7.6, 1.6],
 };
 const shots: Record<CourseId, Shot[]> = {
+  breakfast: [
+    { offset: [8.6, 5.3, -5.6], portraitOffset: [9.2, 6, -2.3], trackRelative: true },
+    { offset: [-5.9, 5.6, 8.7], portraitOffset: [-8, 6.8, 3.7], trackRelative: true, aimHeight: .5, holdPastEnd: -4 },
+    { offset: [-4.7, 10.7, -7.6], portraitOffset: [-6.4, 8.1, -4.7], trackRelative: true, aimHeight: .7 },
+    { offset: [-6.4, 11.6, -7.7], portraitOffset: [-7, 10.6, -1.3], trackRelative: true },
+    { offset: [-5.2, 9.6, 7.6], portraitOffset: [-6, 7.3, 5.7], trackRelative: true },
+    { offset: [-6.5, 8.7, 6.7], portraitOffset: [-7.6, 8.6, 1.4], trackRelative: true },
+    { offset: [7.5, 4.2, 5.5], portraitOffset: [8.6, 5.5, 2.3], trackRelative: true },
+    { offset: [-5.1, 10.3, -7.6], portraitOffset: [-6.3, 8.7, -4.4], trackRelative: true },
+    { offset: [-6.5, 7.9, 8.4], portraitOffset: [-7.8, 8.6, 2.7], trackRelative: true, aimHeight: .4 },
+    { offset: [-7.5, 4.6, -5.8], portraitOffset: [-8.4, 5.6, -1.8], trackRelative: true },
+  ],
   tilt: [
     { offset: [8, 5, 6], portraitOffset: [9.2, 6, 2.3], trackRelative: true },
     { offset: [-6.7, 7, 7.4], portraitOffset: [-8, 7.7, 2], trackRelative: true },
@@ -170,6 +183,7 @@ const shots: Record<CourseId, Shot[]> = {
 };
 
 const settings: Record<CourseId, { sky: string; fog: string; haze: number; preview: Offset; finishApproach?: number }> = {
+  breakfast: { sky: '#c9ebf2', fog: '#fff0da', haze: .006, preview: [29, 15, 24], finishApproach: 6 },
   tilt: { sky: '#221743', fog: '#422d67', haze: .0035, preview: [7, 10, 27], finishApproach: 6 },
   prism: { sky: '#dedfd6', fog: '#e5e5db', haze: 0.006, preview: [0.57, 0.83, -1.28] },
   frostline: { sky: '#b8d8e8', fog: '#cedfe7', haze: 0.004, preview: [.35, 1.05, 1.35] },
@@ -498,6 +512,14 @@ export class RaceBroadcast {
       this.snap();
       return;
     }
+    if (this.track.id === 'breakfast') {
+      const stack = this.track.sample(this.track.sections[2].start);
+      this.focusGoal.set(stack.x, stack.y - 1.8, stack.z + 16);
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(...settings.breakfast.preview)
+        .multiplyScalar(Math.max(1, .83 / this.camera.aspect)));
+      this.snap();
+      return;
+    }
     if (this.track.id === 'tilt') {
       const alley = this.track.sections[1];
       const p = this.track.sample((alley.start + alley.end) / 2);
@@ -605,7 +627,7 @@ export class RaceBroadcast {
     this.focusGoal.set(p.x + 0.4 * p.tx, p.y + 0.45, p.z + 0.4 * p.tz);
     const k = Math.max(1, 1.4 / this.camera.aspect);
     this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(7.2 * p.tx - 8 * p.rx, 5.4, 7.2 * p.tz - 8 * p.rz).multiplyScalar(k));
-    if (this.track.id === 'tilt') {
+    if (this.track.id === 'tilt' || this.track.id === 'breakfast') {
       this.focusGoal.set(p.x, p.y + 1.65, p.z);
       this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(11, 5.7, -5.7).multiplyScalar(k));
     }
@@ -624,7 +646,7 @@ export class RaceBroadcast {
   setHeatSeed(seed: number) {
     this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed)
       : this.track.id === 'motorway' ? motorwayCue(seed) : this.track.id === 'frostline' ? frostlineCue(seed)
-      : this.track.id === 'tilt' ? tiltCue(seed) : 0;
+      : this.track.id === 'tilt' ? tiltCue(seed) : this.track.id === 'breakfast' ? breakfastCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
   podium() { this.mode = 'podium'; }
@@ -660,8 +682,9 @@ export class RaceBroadcast {
     if (this.mode === 'podium') {
       const end = this.track.sample(this.track.finishS + 1.9);
       this.focusGoal.set(end.x, end.y + 0.35, end.z);
-      if (this.track.id === 'tilt') this.focusGoal.y += 1;
-      const view = this.track.id === 'tilt' ? new THREE.Vector3(12, 6.4, 3) : new THREE.Vector3(5.8, 5.2, 8);
+      const upstream = this.track.id === 'tilt' || this.track.id === 'breakfast';
+      if (upstream) this.focusGoal.y += 1;
+      const view = upstream ? new THREE.Vector3(12, 6.4, 3) : new THREE.Vector3(5.8, 5.2, 8);
       this.positionGoal.copy(this.focusGoal).add(view.multiplyScalar(Math.max(1, 1.05 / this.camera.aspect)));
     }
     if (this.track.id === 'spectral') {
@@ -673,7 +696,7 @@ export class RaceBroadcast {
     if (this.track.id === 'crux' && this.mode === 'preview') {
       this.sun.target.position.copy(this.previewCenter);
       this.sun.position.copy(sunOffset).multiplyScalar(5).add(this.previewCenter);
-    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway' || this.track.id === 'tilt') {
+    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway' || this.track.id === 'tilt' || this.track.id === 'breakfast') {
       // Move in whole shadow-map texels along the light's axes. Otherwise
       // shadows on static railings crawl as the camera tracks the pack.
       const texel = 2 * this.sun.shadow.camera.right / this.sun.shadow.mapSize.x;
@@ -882,7 +905,7 @@ export class RaceBroadcast {
         if (this.track.id === 'frostline') {
           // Stay upstream so the bridge gantry leaves the stripe visible.
           offset = this.camera.aspect < .8 ? [7.5, 6.7, 4.7] : [4.8, 6.3, 9.5];
-        } else if (this.track.id === 'tilt') {
+        } else if (this.track.id === 'tilt' || this.track.id === 'breakfast') {
           offset = this.camera.aspect < .8 ? [9, 6.8, 1.3] : [6, 6.4, 8.5];
         } else if (this.track.id === 'spectral' || this.track.id === 'motorway') {
           offset = [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz];
@@ -905,6 +928,16 @@ export class RaceBroadcast {
         }
         this.focusGoal.divideScalar(totalWeight);
         this.focusGoal.y += shot.aimHeight ?? 0;
+      }
+      // Keep the whisk and its bypass together even when the leaders are
+      // all against one rail. Use the same framing for the sliding pin.
+      if (this.track.id === 'breakfast' && (this.shot === 3 || this.shot === 5)) {
+        this.focusGoal.set(p.x, p.y + .5, p.z);
+        featureFrame = pack.map(m => this.balls[m.id].position);
+        for (const lateral of [-this.track.halfWidth, this.track.halfWidth]) {
+          const edge = this.track.sample(center + .75, lateral);
+          featureFrame.push(new THREE.Vector3(edge.x, edge.y + .6, edge.z));
+        }
       }
       if (shot.trackRelative) {
         const [forward, up, side] = offset;

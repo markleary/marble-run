@@ -263,6 +263,44 @@ export const courseCalls = {
       'The fourth and final leap is coming up!',
     ],
   },
+  breakfast: {
+    'The Toaster': [
+      'Here comes the toaster! Which slot will pop?',
+      'Time it right and the toaster gives you a lift!',
+    ],
+    'Pancake Stack': [
+      'Round and round the pancake stack we go!',
+      'Careful on the butter! It gets slippery here!',
+    ],
+    'Eggbeater Alley': [
+      'Here come the eggbeaters!',
+      'Watch the gaps in Eggbeater Alley!',
+    ],
+    'Maple Bend': [
+      'The race swings round Maple Bend!',
+      'How tight can they take Maple Bend?',
+    ],
+    'The Rolling Pin': [
+      'Look for daylight at either end of the rolling pin!',
+      'Which way round the rolling pin?',
+    ],
+    'Milk Run': [
+      'Here we go on the Milk Run!',
+      'The race spills onto the Milk Run!',
+    ],
+    'Cereal Bowl Chaos': [
+      'Hold on to your spoons! Here comes the cereal bowl!',
+      'High or low? Pick an exit from the bowl!',
+    ],
+    'The Spatula': [
+      'Can anyone catch a flip off the spatula?',
+      'One flip could save a trip round the handle!',
+    ],
+    'Serving Tray': [
+      'Breakfast is served! Now for the finish!',
+      'Out onto the serving tray for the run home!',
+    ],
+  },
   tilt: {
     'Bumper Alley': [
       'Welcome to Bumper Alley! Hang on!',
