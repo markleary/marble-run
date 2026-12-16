@@ -608,5 +608,6 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   setupInstall(installButton, element<HTMLDialogElement>('#install-help'));
 
   return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady,
+    sessionForm: () => standings.sessionForm(racers),
     chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound, commentaryEnabled: () => commentary };
 }

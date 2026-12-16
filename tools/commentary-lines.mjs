@@ -78,9 +78,26 @@ export const packs = {
       "Somewhere out there, a gumball thinks it's got a shot at this.",
     ],
   },
+  session: {},
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {
+  packs.session['defend/' + id] = [
+    `And they're off! Can ${color} repeat that last win?`,
+    `${color} won the last race. Who's got an answer?`,
+  ]
+  packs.session['runnerUp/' + id] = [
+    `Last race, ${color} finished second. Can they go one better?`,
+    `${color} took second last race. One more place to climb!`,
+  ]
+  packs.session['double/' + id] = [
+    `${color}'s won the last two races. Can they make it three in a row?`,
+    `Two straight wins for ${color}. Can they pull off the hat trick?`,
+  ]
+  packs.session['streak/' + id] = [
+    `Another race, another chance to break ${color}'s winning streak!`,
+    `${color} has swept the last three. Who can stop them?`,
+  ]
   packs.broadcast['win/' + id] = [
     `${color} wins it!`, `First across the line, it's ${color}!`,
     `Victory for ${color}! What a race!`, `${color} takes the checkered flag!`,

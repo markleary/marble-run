@@ -1,5 +1,6 @@
 import type { CourseTrack } from './courseGeometry';
 import type { Impact, RaceSimulation } from './simulation';
+import type { SessionForm } from './standings';
 import { compareRacePosition } from './raceTiming';
 import { courseCallsAvailable } from './viraj';
 import { onJackpot } from './courses/tiltObstacles';
@@ -38,8 +39,21 @@ export class RaceCommentary {
 
   constructor(private track: CourseTrack, private colors: number[], private booth = { lastAside: -Infinity }) {}
 
-  start() {
+  start(seed: number, previous?: SessionForm) {
     this.lastCall = 0;
+    // Use one opener at release. Give a returning streak more airtime than
+    // an ordinary rematch without crowding out the first live race calls.
+    if (previous) {
+      const { winner, runnerUp, streak } = previous;
+      const slot = seed % 8;
+      if (winner !== undefined && streak >= 2 && slot < 6) {
+        return (streak === 2 ? 'double/' : 'streak/') + winner;
+      }
+      if (slot < 3) {
+        if (runnerUp !== undefined && (winner === undefined || slot === 2)) return 'runnerUp/' + runnerUp;
+        if (winner !== undefined) return 'defend/' + winner;
+      }
+    }
     return Math.random() < .6 ? 'start/' + this.colors.length : 'start';
   }
 

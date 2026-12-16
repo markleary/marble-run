@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { mock } from 'node:test'
 import { RaceCommentary } from '../src/commentary'
+import { liveries } from '../src/liveries'
+import { Standings } from '../src/standings'
 import { buildTrack } from '../src/track'
 import { courseIds, checkpointCourseIds, type CourseId } from '../src/courses/catalog'
 import { initPhysics, RaceSimulation } from '../src/simulation'
@@ -12,6 +14,47 @@ import index from '../src/viraj.json'
 const lines = new Map(Object.values(index).flatMap(pack => Object.entries(pack.lines)))
 const colors = [3, 2, 5, 0, 4, 1] // shuffled liveries, distinct from the randomized starting grid
 await initPhysics()
+
+function checkSessionCalls() {
+  const palette = liveries.map(l => l.color)
+  const standings = new Standings(palette)
+  const azure = { name: 'Sky Blue', color: palette[3] }
+  const red = { name: 'Red', color: palette[0] }
+  const field = [red, azure]
+  const track = buildTrack('prism')
+  function opener(seed: number, racers = field) {
+    const booth = new RaceCommentary(track, racers.map(r => palette.indexOf(r.color)))
+    const key = booth.start(seed, standings.sessionForm(racers))
+    assert(lines.has(key), 'Missing opener ' + key)
+    return key
+  }
+  const ordinary = /^start(\/2)?$/
+  assert.match(opener(1), ordinary)
+  standings.record('z', [azure, red])
+  standings.record('z', [azure, red])
+  assert.equal(opener(1), 'defend/3')
+  assert.equal(opener(2), 'runnerUp/0')
+  assert.match(opener(4), ordinary)
+  standings.record('a', [{ ...azure, name: ' sky   BLUE ' }, red])
+  assert.equal(opener(1), 'double/3')
+  assert.match(opener(7), ordinary)
+  // A new name or a new color breaks the match, even in the same slot.
+  const newcomer = { ...azure, name: 'New player' }
+  assert.equal(opener(1, [red, newcomer]), 'runnerUp/0')
+  assert.match(opener(1, [newcomer, { ...azure, color: palette[4] }]), ordinary)
+  standings.record('b', [azure, red])
+  assert.equal(opener(1), 'streak/3')
+  standings.record('c', [azure, red])
+  assert.equal(opener(1), 'streak/3')
+  standings.record('d', [red, azure])
+  assert.equal(opener(1), 'defend/0')
+  standings.record('e', [azure, red])
+  assert.equal(opener(1), 'defend/3')
+  standings.reset('session')
+  assert.match(opener(1), ordinary)
+  assert.equal(standings.totals('all-time')[0].wins, 5)
+}
+checkSessionCalls()
 
 function run(id: CourseId, seed: number, count: number, knockout = false, toggleAt = Infinity) {
   const track = buildTrack(id)
@@ -41,7 +84,7 @@ function run(id: CourseId, seed: number, count: number, knockout = false, toggle
     calls.push(key)
   }
   try {
-    record(commentator.start())
+    record(commentator.start(seed))
     assert(['start', 'start/' + count].includes(calls[0]))
     race.release()
     let tick = 0
