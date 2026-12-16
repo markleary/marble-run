@@ -11,7 +11,7 @@
     "test:browser": "node tools/playtest.mjs",
     "test:browser:commentary": "node tools/playtest-commentary.mjs",
     "test:overlaps": "node tools/check-overlaps.mjs",
-    "track:generate": "node tools/generate-prism.mjs && node tools/generate-frostline.mjs && node tools/generate-timber.mjs && node tools/generate-wireworks.mjs && node tools/generate-orrery.mjs && node tools/generate-tideglass.mjs && node tools/generate-kepler.mjs && node tools/generate-crux.mjs && node tools/generate-spectral.mjs && node tools/generate-afterglow.mjs && node tools/generate-santa.mjs && node tools/generate-motorway.mjs && node tools/generate-tilt.mjs",
+    "track:generate": "node tools/generate-prism.mjs && node tools/generate-frostline.mjs && node tools/generate-timber.mjs && node tools/generate-wireworks.mjs && node tools/generate-orrery.mjs && node tools/generate-tideglass.mjs && node tools/generate-kepler.mjs && node tools/generate-crux.mjs && node tools/generate-spectral.mjs && node tools/generate-afterglow.mjs && node tools/generate-santa.mjs && node tools/generate-motorway.mjs && node tools/generate-tilt.mjs && node tools/generate-breakfast.mjs",
     "audio:generate": "node --env-file-if-exists=.env tools/generate-audio.mjs",
     "commentary:generate": "node --env-file-if-exists=.env tools/generate-commentary.mjs",
     "test:commentary": "node tools/check-commentary.mjs && node --import tsx tools/test-commentary.ts"

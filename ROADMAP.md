@@ -1,8 +1,8 @@
 # Marble Run course roadmap
 
-See [Future tracks](FUTURE_TRACKS.md) for the four unbuilt concepts, proposed obstacles, camera coverage and sample Viraj calls.
+See [Future tracks](FUTURE_TRACKS.md) for the three unbuilt concepts, proposed obstacles, camera coverage and sample Viraj calls.
 
-All thirteen courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
+All fourteen courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
 
 Optional Viraj commentary follows the live running order. Verify that the microphone starts off, survives a reload and toggles independently of master mute. Check swapped colors and custom names, obstacle impacts, checkpoint cuts and restarts, and a close race for first. Only the recorded winner gets a victory call, including when a later group triggers slow motion. For Santa seed 1 with the six liveries in palette order, Violet hits the pinwheel at 9.13 seconds and Rose wins at 72.02 seconds. Confirm commentary stops on restart and plays at normal speed through photo finishes. After enabling it online, check an offline relaunch and make sure a missing voice pack cannot block a race.
 
@@ -30,6 +30,7 @@ On the finish-line camera, a group within two marble diameters of the running le
 | Midnight Orrery | Playable | Tabletop observatory | Pendulum gallery, orbital underpass and two Comet Skips jumps | 48–67 seconds |
 | Kepler Relay | Playable | Orbital communications station | Gravity dive and ballistic transfer from alloy to aurora glass | At least 60 seconds to first place |
 | Santa's Balls | Playable | Snow-covered Christmas village | Peppermint pinwheels and pop-up parcels between two banked hairpins | 60–120 seconds |
+| Breakfast of Champions | Playable | A sunlit kitchen with a giant pancake stack and a cereal bowl | Rotating eggbeaters, a sliding rolling pin and a spatula shortcut | 90–110 seconds |
 | Tilt City | Playable | A neon pinball cabinet above a miniature skyline | Pop bumpers, drop targets, slingshots, a raised jackpot lane and two flippers | 100–120 seconds |
 | Afterglow FM | Playable | Midnight radio arena | Sliding crossfader pucks, a narrow bridge and a downhill sprint through a pair of crossfaders | 60–90 seconds in Endurance |
 | Matchbox Motorway | Playable | Die-cast car playset | Boosted stunt jumps and moving toy cars on an orange snap-together raceway | About two minutes |
@@ -147,6 +148,18 @@ Service Plaza, Cross Traffic, Customs Lane and Pit Lane each have a checkpoint. 
 **Cameras and acceptance.** Follow the pack off each ramp and through touchdown in landscape and portrait. Show the moving cars across the racing line, the qualifying pads at active cuts and the last two cars ahead of the finish. Check each boost from a standing start and let each moving car displace an isolated marble. Measure both jumps on every six-marble Endurance heat, including unsupported ascent, descent and contact with the catch deck. Run seeds 1–100 at every field size in both formats, keep the mean Endurance heat at each field size within 15 seconds of two minutes, and apply the final-pad win and finish-gap thresholds below.
 
 Across seeds 1–100, all 500 Endurance and 500 Knockout heats finished. Endurance averaged 115.6 seconds from release to the last marble across all five field sizes. Six-marble Knockout winners crossed in 117.33–137.22 seconds. All 1,200 observed six-marble Endurance jumps landed. Time in the air ranged from 2.70 to 2.83 seconds at Transporter Leap and 2.53 to 2.95 seconds at Double-Decker Gap. All five cars registered impacts during those races. The first qualifying pad won 52, 46, 45 and 43 of the 100 finals at starting field sizes three through six respectively. Median gaps ranged from 3.176 to 4.044 seconds. One of the 400 pairs finished less than a hundredth apart and showed matching clocks.
+
+## Breakfast of Champions
+
+Six grooves on Morning Rush lead to **The Toaster**. Two slots pop a second apart. A well-timed launch carries a marble over the low red lip and onto the receiving slope. **Pancake Stack** descends through 225° around the syrup tower. Three butter patches reduce friction and let the field pick up speed. In **Eggbeater Alley**, three pairs of whisks sweep staggered gaps. Maple Bend turns the race back toward **The Rolling Pin**. Both handles leave room to pass, and the cutting board curls up at the edges to soften glancing blows.
+
+Milk Run feeds **Cereal Bowl Chaos**, where the banking divides into a high outer channel and a low drain. The exits rejoin ahead of **The Spatula**. A flip can land a racer on the raised, straight tray. Others take the curved handle underneath. The shortcut drops onto the same runout before the stainless-steel **Serving Tray** finish. The whole field races to the stripe without checkpoints. The heat seed sets the machinery and belt timing. The belts vary their pull with time and position across the deck. “Sunny Side Swing” brings piano, bass and brushes to the race. Viraj has 78 new recordings for nine landmarks, four kinds of contact and the lead change after a sweep.
+
+**Cameras and acceptance.** Start with the pancake tower in setup and look back at the gate during countdown. Show the toaster pop from the side and follow the outside of both spirals from above the bank. Hold a high three-quarter view through Eggbeater Alley with the whisk and open lane visible together. Frame the moving handles, both bowl exits, the spatula launch, the two routes and the timing stripe in landscape and portrait. In a six-marble race with seed 1, the sixth entrant leads into the second beater at 32.92 seconds and the fourth takes over. Give those two entrants Vermilion and Emerald to hear Viraj call the scramble and the pass. Only call a new leader after a confirmed change, and compare finish times with commentary on and off. Seed 2 sends three racers down each spatula route.
+
+Run `npm run test:physics -- 100 1 breakfast`. Target a mean of 90–110 seconds to the last finisher at each field size. For six marbles, count leaders who stay in front for two seconds after the opening four seconds and stop at the first finish. Aim for 6–10 changes per race. Check all four moving obstacle types register contacts, toaster launches clear the lip, both bowl exits and both spatula routes see traffic, and all downstream sections can restart from rest.
+
+Seeds 1–100 produced 500 completed heats and 2,000 finishers across fields of two through six. All six starting positions won at every field size. The last finisher averaged 100.4 seconds, with a maximum of 108.09. Six-marble races averaged 8.58 sustained lead changes and 4.74 distinct leaders. The first two finished within 0.18 seconds in 30 of 100 races. All four obstacles registered impacts. Of the 600 racers, 286 cleared the toaster lip after a pop, 377 took the high bowl exit and 223 used the drain. The spatula sent 158 onto the shortcut, and 69 races split the pack between the two routes.
 
 ## Tilt City
 

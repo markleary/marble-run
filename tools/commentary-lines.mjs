@@ -47,8 +47,9 @@ export const packs = {
   obstacles: {},
   checkpoints: {},
   courses: {},
-  // Keep the new table in one pack so returning players can reuse their cached library.
+  // Separate new courses so returning players can reuse their cached library.
   tilt: {},
+  breakfast: {},
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {
@@ -123,6 +124,16 @@ for (const [id, color] of colors.entries()) {
   packs.tilt['comeback/' + id] = [
     `From last to first! What a comeback by ${color}!`, `${color} leads! And to think, that marble was dead last!`,
   ]
+  const kitchenHits = {
+    toaster: [`Up pops ${color}!`, `The toaster gives ${color} a lift!`],
+    eggbeater: [`Oh no! ${color}'s been scrambled by the eggbeater!`, `The eggbeater catches ${color}!`],
+    rollingPin: [`The rolling pin clips ${color}!`, `Oh! ${color} runs into the rolling pin!`],
+    spatula: [`The spatula flips ${color}!`, `Up goes ${color} off the spatula!`],
+  }
+  for (const [kind, lines] of Object.entries(kitchenHits)) packs.breakfast[`hit/${kind}/${id}`] = lines
+  packs.breakfast['advantage/' + id] = [
+    `${color} takes advantage! We've got a new leader!`, `Through goes ${color} to snatch the lead!`,
+  ]
   for (const [other, rival] of colors.entries()) {
     if (id === other) continue
     packs.passes[`pass/${id}/${other}`] = [
@@ -136,6 +147,6 @@ for (const [id, color] of colors.entries()) {
   }
 }
 for (const [id, sections] of Object.entries(courseCalls)) {
-  const pack = id === 'tilt' ? packs.tilt : packs.courses
+  const pack = packs[id] ?? packs.courses
   for (const [section, lines] of Object.entries(sections)) pack[`course/${id}/${section}`] = lines
 }

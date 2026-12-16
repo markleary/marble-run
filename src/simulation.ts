@@ -8,6 +8,7 @@ import { attachAfterglowDrive } from './afterglowDrive';
 import { attachMotorwayDrive } from './motorwayDrive';
 import { courseBelts, type Belt } from './courses/belts';
 import { attachSantaDrive } from './santaDrive';
+import { attachBreakfastDrive } from './breakfastDrive';
 import { attachTiltDrive } from './tiltDrive';
 import type { TiltKind } from './courses/tiltObstacles';
 import { attachSpectralFan } from './spectralFanDrive';
@@ -49,7 +50,8 @@ export interface MarbleState {
   rackSlot?: number;
 }
 
-export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan' | TiltKind;
+export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan' | TiltKind
+  | 'eggbeater' | 'rollingPin' | 'toaster' | 'spatula';
 export type RegisterObstacle = (body: RAPIER.RigidBody, obstacle: Obstacle) => void;
 
 export interface Impact {
@@ -97,6 +99,7 @@ export class RaceSimulation {
   private readonly impacts: Impact[] = [];
   private readonly belts: readonly Belt[];
   private readonly advanceDrive?: (seconds: number) => void;
+  private readonly breakfast?: ReturnType<typeof attachBreakfastDrive>;
   private readonly tilt?: ReturnType<typeof attachTiltDrive>;
   get tiltHits(): readonly number[] | undefined { return this.tilt?.hits; }
   private readonly driveRacks?: ReturnType<typeof attachCheckpointRacks>;
@@ -145,6 +148,7 @@ export class RaceSimulation {
     if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track, register);
     if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed, register);
     if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed, register);
+    if (track.id === 'breakfast') this.breakfast = attachBreakfastDrive(this.world, track, seed, register);
     if (track.id === 'tilt') this.tilt = attachTiltDrive(this.world, track, seed);
     this.finishLine = track.sample(track.finishS);
     const stations = checkpointStations(track.id, track.sections);
@@ -236,10 +240,11 @@ export class RaceSimulation {
     this.impacts.length = 0;
     if (!this.racing || this.disposed || this.finished || this.failure) return this.impacts;
     this.advanceDrive?.((this.tick + 1) * FIXED_DT);
-    if (this.tilt) {
-      this.tilt.advance((this.tick + 1) * FIXED_DT);
+    const machinery = this.tilt ?? this.breakfast;
+    if (machinery) {
+      machinery.advance((this.tick + 1) * FIXED_DT);
       for (const m of this.marbles) {
-        if (m.finishTime === null) this.tilt.drive(m, this.bodies[m.id], this.elapsed, FIXED_DT);
+        if (m.finishTime === null) machinery.drive(m, this.bodies[m.id], this.elapsed, FIXED_DT);
       }
     }
     if (this.track.id === 'spectral') this.driveSpectralTrack();
@@ -262,7 +267,10 @@ export class RaceSimulation {
       const impact: Impact = { id, strength: Math.min(1, impulse / 4) };
       if (pin) impact.switchId = pin.id;
       const obstacle = pin?.kind ?? this.obstacleByCollider.get(a) ?? this.obstacleByCollider.get(b);
-      if (obstacle) impact.obstacle = obstacle;
+      // A glancing edge hit or landing on the retracting plate is not a launch.
+      if (obstacle && (!(obstacle === 'toaster' || obstacle === 'spatula') || this.bodies[id].linvel().y > 2)) {
+        impact.obstacle = obstacle;
+      }
       if (obstacle === 'car') impact.motorwayCar = true;
       this.impacts.push(impact);
     });
@@ -358,7 +366,7 @@ export class RaceSimulation {
       if (!this.finished && marble.finishTime === null) this.updateProgress(marble);
       // The receiving bed damps both translation and roll after the entire
       // sphere has cleared the timing stripe. The result is already locked.
-      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt') && marble.finishTime !== null && body.linearDamping() < 2.4) {
+      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt' || this.track.id === 'breakfast') && marble.finishTime !== null && body.linearDamping() < 2.4) {
         const line = this.finishLine;
         const depth = (marble.position.x - line.x) * line.tx + (marble.position.z - line.z) * line.tz - 1.1;
         if (depth > 0) {

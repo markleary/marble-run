@@ -19,6 +19,7 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
   const commentator = new RaceCommentary(track, colors.slice(0, count))
   const calls: string[] = []
   const contacts = new Map<string, number>()
+  const beaterLeaders = new Map<string, number>()
   const trailed = new Set<number>()
   let busyUntil = 0
   function record(key: string) {
@@ -35,8 +36,17 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
     let tick = 0
     while (!race.finished) {
       for (const impact of race.step()) {
-        commentator.contact(impact, race.elapsed)
-        if (impact.obstacle) contacts.set('hit/' + impact.obstacle + '/' + colors[impact.id], race.elapsed)
+        commentator.contact(impact, race)
+        if (impact.obstacle) {
+          const key = 'hit/' + impact.obstacle + '/' + colors[impact.id]
+          contacts.set(key, race.elapsed)
+          if (impact.obstacle === 'eggbeater') {
+            const prior = [...race.marbles].sort((a, b) => b.previousDistance - a.previousDistance)
+            if (prior[0].id === impact.id && prior[0].previousDistance > prior[1].previousDistance) {
+              beaterLeaders.set(key, race.elapsed)
+            }
+          }
+        }
       }
       assert(!race.failure, race.failure ?? '')
       if (++tick % 5 && !race.finished) continue
@@ -55,6 +65,13 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
         assert.equal(order[0].finishTime, null)
         if (['early', 'lead', 'retake', 'pass', 'hold', 'clear', 'comeback'].includes(topic)) assert.equal(Number(a), colors[order[0].id])
         if (topic === 'comeback') assert(trailed.has(Number(a)))
+        if (topic === 'advantage') {
+          const hit = calls.at(-1)!
+          assert.match(hit, /^hit\/eggbeater\//)
+          assert(race.elapsed - beaterLeaders.get(hit)! < 5)
+          assert.notEqual(hit, 'hit/eggbeater/' + a)
+          assert.equal(Number(a), colors[order[0].id])
+        }
         if (topic === 'jackpot') {
           const m = race.marbles[colors.indexOf(Number(a))]
           assert(m.distance > jackpot.start && m.distance < jackpot.end)
@@ -70,6 +87,19 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
     }
     assert.equal(calls.filter(s => /^(win|narrow)\//.test(s)).length, 1)
     assert(calls.length >= 4)
+    if (id === 'breakfast' && seed === 1 && count === 6) {
+      // On this grid entrant six leads into a whisk, then entrant four passes.
+      const reaction = calls.indexOf('hit/eggbeater/' + colors[5])
+      assert(reaction > 0)
+      assert.equal(calls[reaction + 1], 'advantage/' + colors[3])
+      const silent = new RaceSimulation(track, count, seed, 'endurance')
+      try {
+        silent.release()
+        while (!silent.finished && !silent.failure) silent.step()
+        assert.equal(silent.failure, race.failure)
+        assert.deepEqual(silent.marbles.map(m => m.finishTime), race.marbles.map(m => m.finishTime))
+      } finally { silent.dispose() }
+    }
     if (knockout) assert(calls.some(s => s.startsWith('cut/')))
     return calls
   } finally { race.dispose() }

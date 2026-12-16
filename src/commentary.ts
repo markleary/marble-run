@@ -3,6 +3,7 @@ import type { Impact, RaceSimulation } from './simulation';
 import { compareRacePosition } from './raceTiming';
 import { courseCallsAvailable } from './viraj';
 import { onJackpot } from './courses/tiltObstacles';
+import { beaters } from './courses/breakfastObstacles';
 
 type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed'>;
 type Snapshot = { at: number; order: number[]; gap: number };
@@ -19,7 +20,8 @@ export class RaceCommentary {
   private trailed = new Set<number>();
   private changes: number[] = [];
   private history: Snapshot[] = [];
-  private hit?: { key: string; at: number; strength: number };
+  private hit?: { key: string; at: number; strength: number; scrambled?: number };
+  private scramble?: { color: number; at: number };
   private sections = new Set<string>();
   private gates = new Set<string>();
   private winner = false;
@@ -31,11 +33,16 @@ export class RaceCommentary {
     return Math.random() < .6 ? 'start/' + this.colors.length : 'start';
   }
 
-  contact(impact: Impact, at: number) {
+  contact(impact: Impact, { marbles, elapsed: at }: RaceState) {
     if (!impact.obstacle || impact.strength < .17) return;
-    if (this.hit && at - this.hit.at < .6 && this.hit.strength > impact.strength) return;
-    const key = 'hit/' + impact.obstacle + '/' + this.colors[impact.id];
-    this.hit = { key, at, strength: impact.strength };
+    // Read the tick before impact. The pack can trade places between HUD updates.
+    const color = this.colors[impact.id];
+    const scrambled = impact.obstacle === 'eggbeater' &&
+      marbles.every(m => m.id === impact.id || m.previousDistance < marbles[impact.id].previousDistance)
+      ? color : undefined;
+    if (this.hit && at - this.hit.at < .6 && scrambled === undefined
+        && (this.hit.scrambled !== undefined || this.hit.strength > impact.strength)) return;
+    this.hit = { key: 'hit/' + impact.obstacle + '/' + color, at, strength: impact.strength, scrambled };
   }
 
   private landmark(distance: number, speed: number, seed: number) {
@@ -141,8 +148,20 @@ export class RaceCommentary {
         return say('comeback', 'comeback/' + a);
       }
     }
+    // Give the eggbeater reaction a second sentence only if another color took
+    // the lead promptly after that hit and still holds it when the voice is free.
+    if (this.scramble && now - this.scramble.at >= 5) this.scramble = undefined;
+    const clearNose = stable && now - this.since >= .55 && gap > .2 * this.track.radius;
+    if (this.scramble && clearNose && a !== this.scramble.color && this.since >= this.scramble.at
+        && this.since - this.scramble.at < 2 && rest > 2) {
+      this.scramble = undefined;
+      this.leaders.add(a);
+      return say('lead', 'advantage/' + a);
+    }
     if (this.hit && now - this.hit.at < .9 && rest > 2.7 && age('hit') > 10) {
-      return say('hit', this.hit.key);
+      const { scrambled, at, key } = this.hit;
+      if (scrambled !== undefined) this.scramble = { color: scrambled, at };
+      return say('hit', key);
     }
     // On some grids give the first landmark priority over the opening order.
     const featureStart = race.seed % 3 === 0 && now < 6.5;
@@ -151,8 +170,11 @@ export class RaceCommentary {
       if (section) return say('course', section);
     }
     if (featureStart) return;
+    // Leave room for a hit instead of starting a routine order update as a
+    // whisk sweeps towards the pack. Keep the landmark and impact calls above.
+    if (this.track.id === 'breakfast' && age('hit') > 10 &&
+        beaters.some(b => b.s > first.distance - b.reach - b.radius && b.s < first.distance + first.speed * 2.5)) return;
     // At launch the apparent lead can come down to millimeters of grid jitter.
-    const clearNose = stable && now - this.since >= .55 && gap > .2 * this.track.radius;
     if (clearNose && rest >= 3.5 && now < 6 && !this.lastByTopic.has('early')) {
       this.leaders.add(a);
       return say('early', 'early/' + a);
