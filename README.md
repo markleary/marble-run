@@ -4,7 +4,7 @@
 
 Race with two to six players on one screen. Each player chooses a color and names their marble. The track picker lists courses from shortest to longest by average heat time, with checkpoint courses grouped at the end. Choose a course and the camera follows the race automatically.
 
-When the leaders pull away and trailing marbles leave the main shot, a live **Chase Cam** opens in the lower right. The dots above the picture match the colors of the racers it follows. The inset closes when the field comes back into view.
+When the leaders pull away and trailing marbles leave the main shot, a live **Chase Cam** opens in the lower right. The dots above the picture match the colors of the racers it follows. As the gap grows, the camera zooms out and looks farther down the track toward the leaders. It moves back in as the chasers catch up and closes when the field comes back into view.
 
 Use the fullscreen button in the top-right corner to expand the game or return to the window on supported browsers. The control stays available during the race and on the results screen.
 
@@ -35,7 +35,9 @@ On **Tilt City**, all marbles stay in the race until the stripe. The illuminated
 
 Turn on **Commentary** with the microphone button beside the speaker to hear Viraj call the race. You can switch it on or off mid-race. It starts off and remembers your choice on this browser. The speaker mutes everything without changing that choice. Viraj uses the colors Vermilion, Golden yellow, Emerald, Azure, Violet and Rose, even when you enter custom names.
 
-On first use, leave sound and commentary enabled while online to download about 20 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+During quieter stretches, Viraj sometimes tells a story from the marble circuit or slips in a personal aside. Try a longer race like Crux Mountain Masters to hear about his first commentary box or the time a ladybug stopped a final.
+
+On first use, leave sound and commentary enabled while online to download about 21 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
@@ -66,7 +68,7 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 
 ### Viraj commentary
 
-The game selects complete prerecorded sentences from 869 takes. Edit `tools/commentary-lines.mjs` for race situations and `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+The game selects complete recordings from 890 takes. Edit `tools/commentary-lines.mjs` for race situations and the 16 stories and five quips in the booth pack. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
 
 - `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
 - `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.

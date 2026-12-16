@@ -13,20 +13,31 @@ const lines = new Map(Object.values(index).flatMap(pack => Object.entries(pack.l
 const colors = [3, 2, 5, 0, 4, 1] // shuffled liveries, distinct from the randomized starting grid
 await initPhysics()
 
-function run(id: CourseId, seed: number, count: number, knockout = false) {
+function run(id: CourseId, seed: number, count: number, knockout = false, toggleAt = Infinity) {
   const track = buildTrack(id)
   const race = new RaceSimulation(track, count, seed, knockout ? 'knockout' : 'endurance')
-  const commentator = new RaceCommentary(track, colors.slice(0, count))
+  const booth = { lastAside: -Infinity }
+  let commentator = new RaceCommentary(track, colors.slice(0, count), booth)
   const calls: string[] = []
   const contacts = new Map<string, number>()
   const beaterLeaders = new Map<string, number>()
   const trailed = new Set<number>()
   let busyUntil = 0
+  let lastAside = -Infinity
   function record(key: string) {
     const takes = lines.get(key)
     assert(takes, 'Missing line ' + key)
     // Use the longest take to exercise busy periods at normal speed.
-    busyUntil = race.elapsed + Math.max(...takes.map(t => Number(t[1]))) / 8000
+    const duration = Math.max(...takes.map(t => Number(t[1]))) / 8000
+    if (key === 'story' || key === 'quip') {
+      assert(duration <= (key === 'quip' ? 4.6 : 6.2), 'Update the forecast for longer takes')
+      assert(race.elapsed - busyUntil >= 1.4, 'Leave a pause after the previous call')
+      assert(race.elapsed >= 10 && race.elapsed - lastAside > 55)
+      assert(!race.competition?.gates.some(g => g.phase === 'loading'))
+      if (key === 'quip') assert(!calls.includes('quip'))
+      lastAside = race.elapsed
+    }
+    busyUntil = race.elapsed + duration
     calls.push(key)
   }
   try {
@@ -50,6 +61,11 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
       }
       assert(!race.failure, race.failure ?? '')
       if (++tick % 5 && !race.finished) continue
+      if (race.elapsed >= toggleAt) {
+        commentator = new RaceCommentary(track, colors.slice(0, count), booth)
+        busyUntil = race.elapsed
+        toggleAt = Infinity
+      }
       const photo = finishContenders(race.marbles, track, 1 / 60).length > 0
       const order = [...race.marbles].sort(compareRacePosition)
       if (race.elapsed > 7) trailed.add(colors[order.at(-1)!.id])
@@ -63,6 +79,10 @@ function run(id: CourseId, seed: number, count: number, knockout = false) {
       } else {
         assert(race.elapsed >= busyUntil)
         assert.equal(order[0].finishTime, null)
+        if (topic === 'story' || topic === 'quip') {
+          assert(!photo)
+          assert(order[0].distance - order[1].distance >= 1.6 * track.radius)
+        }
         if (['early', 'lead', 'retake', 'pass', 'hold', 'clear', 'comeback'].includes(topic)) assert.equal(Number(a), colors[order[0].id])
         if (topic === 'comeback') assert(trailed.has(Number(a)))
         if (topic === 'advantage') {
@@ -111,6 +131,7 @@ for (const id of courseIds) {
     assert.equal(calls.at(-1), 'win/1')
     assert(calls.some(key => key.startsWith('hit/')))
   }
+  if (id === 'crux') assert(calls.filter(key => key === 'story').length >= 2)
   console.log(id, calls.length, 'calls')
 }
 for (const id of checkpointCourseIds) run(id, 1, 6, true)
@@ -123,5 +144,9 @@ for (const key of ['hit/bumper/', 'hit/target/', 'hit/sling/', 'hit/flipper/', '
   assert(pinball.some(line => line.startsWith(key)), 'Missing Tilt City call ' + key)
 }
 assert.equal(pinball.at(-1), 'win/4')
+assert(run('kepler', 5, 6).includes('quip'))
+// Muting and unmuting just after the first quip must preserve its cooldown.
+const resumed = run('crux', 5, 6, false, 18)
+assert(resumed.includes('quip') && resumed.includes('story'))
 assert.match(run('prism', 34, 2).at(-1)!, /^narrow\//)
 for (const count of [3, 4, 5]) run('frostline', 2, count)

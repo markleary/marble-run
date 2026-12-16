@@ -133,6 +133,8 @@ async function boot() {
   broadcast.entrants(ui.previewRacers());
   broadcast.update([], 1, 1, 0);
   await initPhysics();
+  // Toggling sound clears stale race calls but keeps the current heat's story cooldown.
+  const booth = { lastAside: -Infinity };
   syncCommentary = () => {
     sound.stopCommentary();
     commentary = undefined;
@@ -140,7 +142,7 @@ async function boot() {
     warmCommentary();
     if (heat && (racingState === 'countdown' || racingState === 'race') &&
         !heat.marbles.some(m => m.finishTime !== null)) {
-      commentary = new RaceCommentary(track, entrants.map(r => r.symbol));
+      commentary = new RaceCommentary(track, entrants.map(r => r.symbol), booth);
     }
   };
   syncCommentary();
@@ -148,6 +150,7 @@ async function boot() {
     heat?.dispose(); sound.stopRolling();
     photoFinish = undefined;
     coastTime = 0;
+    booth.lastAside = -Infinity;
     entrants = field;
     heat = new RaceSimulation(track, entrants.length, crypto.getRandomValues(new Uint32Array(1))[0], format);
     broadcast!.setHeatSeed(heat.seed);

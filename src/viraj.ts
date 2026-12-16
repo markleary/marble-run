@@ -50,7 +50,7 @@ export class Viraj {
   private request = 0;
   private pending = false;
   private current?: AudioBufferSourceNode;
-  private previous = new Map<string, number>();
+  private recent = new Map<string, number[]>();
 
   get speaking() { return this.pending || !!this.current; }
 
@@ -65,9 +65,9 @@ export class Viraj {
     const group = bank.get(key);
     if (!group) return;
     const { pack, takes } = group;
-    const previous = this.previous.get(key);
-    let choice = Math.floor(Math.random() * (takes.length - (previous === undefined ? 0 : 1)));
-    if (previous !== undefined && choice >= previous) choice++;
+    const recent = this.recent.get(key) ?? [];
+    const choices = takes.map((_, i) => i).filter(i => !recent.includes(i));
+    const choice = choices[Math.floor(Math.random() * choices.length)];
     const [offset, length] = takes[choice] as [number, number, string];
     const request = ++this.request;
     const winner = key.startsWith('win/') || key.startsWith('narrow/');
@@ -97,7 +97,9 @@ export class Viraj {
       };
       music.gain.setTargetAtTime(.62, context.currentTime, .035);
       source.start();
-      this.previous.set(key, choice);
+      // Remember more than the last take for distinctive stories across rematches.
+      const remember = pack === 'booth' ? Math.floor(takes.length / 2) : 1;
+      this.recent.set(key, [choice, ...recent].slice(0, remember));
       this.current = source;
     } catch { /* Missing or undecodable commentary never interrupts a race. */ }
     finally { if (request === this.request) this.pending = false; }

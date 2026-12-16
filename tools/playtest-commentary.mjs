@@ -100,9 +100,14 @@ try {
   await stopped(2)
   await calls(4)
   assert.match(await page.evaluate(() => window.calls[3].key), /^start/)
+  // On this grid the field settles between the pinwheels and the parcel works.
+  await page.waitForFunction(() => window.calls.slice(4).some(call => call.key === 'story' && call.end),
+    undefined, { timeout: 45000 })
+  const story = await page.evaluate(() => window.calls.slice(4).find(call => call.key === 'story'))
+  assert(story.end - story.started > 4, 'The full anecdote should play from the offline pack')
   assert.equal(requests.length, Object.keys(index).length)
   assert.deepEqual(errors, [])
-  console.log('Passed opt-in, stalled pack, offline playback, mute and restart')
+  console.log('Passed opt-in, stalled pack, offline story playback, mute and restart')
 } finally {
   await browser.close()
   await new Promise(resolve => server.httpServer.close(resolve))
