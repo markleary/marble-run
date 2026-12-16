@@ -4,14 +4,24 @@ import { compareRacePosition } from './raceTiming';
 import { courseCallsAvailable } from './viraj';
 import { onJackpot } from './courses/tiltObstacles';
 import { beaters } from './courses/breakfastObstacles';
+import { courses } from './courses/catalog';
 
 type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed'>;
 type Snapshot = { at: number; order: number[]; gap: number };
+
+// Leave the microphone free for impacts even when the order is steady.
+const obstacleSections = new Set([
+  'Curling Run', 'Escapement Gallery', 'Halo Carousel', 'Crossfader Alley', 'Sign-Off Sprint',
+  'Peppermint Pinwheels', 'Pop-Up Parcel Works', 'Cross Traffic', 'Bumper Run',
+  'The Toaster', 'Eggbeater Alley', 'The Rolling Pin', 'The Spatula',
+  'Bumper Alley', 'Drop Target Gauntlet', 'Slingshot Row', 'Jackpot Ramp', 'Bonus Bank', 'Flipper Finale',
+]);
 
 // Observe the same positions as the HUD. Sample on its clock but collect impacts
 // every tick, since Rapier clears them on the next step.
 export class RaceCommentary {
   private lastCall = -Infinity;
+  private lastSpeech = -Infinity;
   private lastByTopic = new Map<string, number>();
   private candidate = -1;
   private since = 0;
@@ -26,7 +36,7 @@ export class RaceCommentary {
   private gates = new Set<string>();
   private winner = false;
 
-  constructor(private track: CourseTrack, private colors: number[]) {}
+  constructor(private track: CourseTrack, private colors: number[], private booth = { lastAside: -Infinity }) {}
 
   start() {
     this.lastCall = 0;
@@ -59,9 +69,31 @@ export class RaceCommentary {
     return key + section.name;
   }
 
+  private aside({ competition, seed, elapsed }: RaceState, distance: number, speed: number) {
+    if (elapsed - this.booth.lastAside <= 55) return;
+    const { id, sections, startS, finishS, radius } = this.track;
+    // The seed keeps the choice stable while waiting for an opening.
+    const quip = seed % 5 === 0 && this.booth.lastAside === -Infinity;
+    const duration = quip ? 4.6 : 6.2;
+    // Allow for acceleration out of a turn and leave the sprint to the race calls.
+    const pace = Math.max(speed, (finishS - startS) / courses[id].averageSeconds);
+    const end = distance + radius + pace * duration;
+    if (finishS - end < pace * 5) return;
+    if (competition?.gates.some(g => !g.arrivals.length && g.entryS <= end + pace)) return;
+    if (sections.some(s => {
+      if (s.end <= distance) return false;
+      if (obstacleSections.has(s.name)) return s.start <= end + pace;
+      // Landmark calls still work just inside the next section.
+      return s.start > distance && s.start < end - pace * 1.6 && courseCallsAvailable('course/' + id + '/' + s.name);
+    })) return;
+    this.booth.lastAside = elapsed;
+    return quip ? 'quip' : 'story';
+  }
+
   update(race: RaceState, photo: boolean, speaking: boolean): string | undefined {
     if (this.winner) return;
     const { elapsed: now, competition } = race;
+    if (speaking) this.lastSpeech = now;
     const field = race.marbles.filter(m => m.cutAt === undefined).sort(compareRacePosition);
     const [first, second] = field;
     const a = this.colors[first.id], b = this.colors[second.id];
@@ -202,6 +234,13 @@ export class RaceCommentary {
     if (!stable) return;
     if (past.order[0] === a && past.order[1] === b && past.gap - gap > 2 && age('chase') > 12) {
       return say('chase', 'chase/' + b);
+    }
+    // Let the racing breathe before filling a lull. A fresh call above always
+    // takes priority over an aside, even on a long, uneventful straight.
+    if (now >= 10 && now - this.lastSpeech >= 1.5 && now - this.since >= 2.5 &&
+        gap >= 1.6 * this.track.radius && past.gap - gap < 1.5 && !photo) {
+      const line = this.aside(race, first.distance, first.speed);
+      if (line) return say(line);
     }
     if (gap > 5 && age('clear') > 17) return say('clear', 'clear/' + a);
     if (now - this.since > 8 && rest > 9 && age('hold') > 20) return say('hold', 'hold/' + a);

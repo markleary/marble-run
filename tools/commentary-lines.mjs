@@ -50,6 +50,34 @@ export const packs = {
   // Separate new courses so returning players can reuse their cached library.
   tilt: {},
   breakfast: {},
+  // These are memories from the booth, independent of who's in today's field.
+  booth: {
+    story: [
+      "My first commentary box was a shoebox. You had to whisper, or the roof came off.",
+      "We used to race down my grandmother's banister. She caught the winner in her apron.",
+      "Emerald once missed the team bus. Rolled all the way to the track and won.",
+      "I called a dead heat in the dark once. Two marbles hit the same saucepan.",
+      "Violet still travels in the little velvet bag that carried the whole team to regionals.",
+      "They retired the old wooden track last spring. I've got turn three in my kitchen.",
+      "Rose used to train on a pool table. Six pockets, and never went down one.",
+      "My sister built a finish gate out of toast. We had one race before the dog found it.",
+      "Golden yellow's first trophy was a bottle cap. It still goes to every race.",
+      "We once stopped a final for twenty minutes. A ladybug was walking the racing line.",
+      "The first time I interviewed Vermilion, I put the microphone down. Away they both went.",
+      "I learned to call a photo finish from my dad. He'd say, son, wait for the photo.",
+      "Azure won the seaside cup on a track made of sand. They had to beat the tide.",
+      "At my first night race, every parent brought a flashlight. The spotlight followed their own kid.",
+      "Our school champion went missing in June. Turned up in September in the chalk tray.",
+      "I still have the stopwatch from my first final. Couldn't bring myself to reset it.",
+    ],
+    quip: [
+      "Did you folks know my mother's name is Azure? Hi, Mum!",
+      "Apparently my desk slopes to the left. There goes my co-host.",
+      "Do marbles get dizzy, or does the world just hold still for them?",
+      "I've been asked to stop calling the trophy a very fancy egg cup.",
+      "Somewhere out there, a gumball thinks it's got a shot at this.",
+    ],
+  },
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {

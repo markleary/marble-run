@@ -5,6 +5,7 @@ import type { CourseTrack } from './track';
 export const PACK_LENGTH = 9;
 const OPEN_DELAY = .35;
 const CLOSE_DELAY = .45;
+const CHASE_FOV = 35;
 
 const right = new THREE.Vector3();
 const up = new THREE.Vector3();
@@ -26,7 +27,7 @@ export function fitDistance(camera: THREE.PerspectiveCamera, focus: THREE.Vector
 }
 
 export class ChaseCamera {
-  readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, .5, 450);
+  readonly camera = new THREE.PerspectiveCamera(CHASE_FOV, 16 / 9, .5, 450);
   private projection = new THREE.Matrix4();
   private frustum = new THREE.Frustum();
   private sphere = new THREE.Sphere();
@@ -36,6 +37,7 @@ export class ChaseCamera {
   private offset = new THREE.Vector3();
   private sightLine = new THREE.Vector3();
   private distance = 0;
+  private pullback = 0;
   private subjects: number[] = [];
   private delay = 0;
 
@@ -87,30 +89,40 @@ export class ChaseCamera {
     }
 
     // Cut directly to the new composition instead of zooming far out from the old center.
-    this.frame(track, balls, distances, dt, this.subjects.some(id => !previous.includes(id)));
+    this.frame(track, balls, distances, lead, dt, this.subjects.some(id => !previous.includes(id)));
     return this.subjects;
   }
 
-  private frame(track: CourseTrack, balls: readonly THREE.Mesh[], distances: readonly number[], dt: number, cut: boolean) {
+  private frame(track: CourseTrack, balls: readonly THREE.Mesh[], distances: readonly number[], lead: number, dt: number, cut: boolean) {
     // Aim at the actual marbles, including airborne ones and runners on alternate paths.
     const positions = this.subjects.map(id => balls[id].position);
     this.bounds.setFromPoints(positions).getCenter(this.center);
     const centerS = this.subjects.reduce((sum, id) => sum + distances[id], 0) / positions.length;
     const p = track.sample(centerS);
-    this.center.x += .45 * p.tx;
-    this.center.z += .45 * p.tz;
+    const lateral = (this.center.x - p.x) * p.rx + (this.center.z - p.z) * p.rz;
+
+    // Measure along the course even when a switchback puts the leaders physically nearby.
+    // Widen the lens and look farther down the racing line without backing into scenery.
+    const target = THREE.MathUtils.smoothstep(lead - centerS, PACK_LENGTH, 3 * PACK_LENGTH);
+    this.pullback = cut ? target : THREE.MathUtils.damp(this.pullback, target, 4, dt);
+    this.camera.fov = CHASE_FOV + 21 * this.pullback;
+    this.camera.updateProjectionMatrix();
+    const ahead = track.sample(centerS + 3 * this.pullback);
+    this.center.x += .45 * p.tx + ahead.x - p.x;
+    this.center.y += ahead.y - p.y;
+    this.center.z += .45 * p.tz + ahead.z - p.z;
+
     const section = track.sections.find(s => centerS < s.end);
     const underpass = section?.name === 'Mono Bridge' || section?.name === 'Ecliptic Underpass';
     // Look along the lane as racers hug the near guard, and stay outside the corkscrew drum.
-    const lateral = (this.center.x - p.x) * p.rx + (this.center.z - p.z) * p.rz;
     const side = underpass ? 0 : track.id === 'timber' ? -1
       : .9 - 1.15 * THREE.MathUtils.smoothstep(lateral / track.halfWidth, .2, .85);
-    const forward = underpass ? -1 : -.75;
+    const forward = underpass ? -1 : -.75 - .75 * this.pullback;
     this.offset.set(forward * p.tx + side * p.rx, underpass ? .34 : 1.25, forward * p.tz + side * p.rz).normalize();
     const smooth = cut ? 1 : 1 - Math.exp(-dt * 10);
     this.focus.lerp(this.center, smooth);
     this.sightLine.lerp(this.offset, smooth).normalize();
-    const fit = fitDistance(this.camera, this.focus, this.sightLine, positions, track.radius, 5.2);
+    const fit = fitDistance(this.camera, this.focus, this.sightLine, positions, track.radius, 5.2 + 4 * this.pullback);
     this.distance = cut ? fit : Math.max(fit, THREE.MathUtils.damp(this.distance, fit, 4, dt));
     this.camera.position.copy(this.focus).addScaledVector(this.sightLine, this.distance);
     this.camera.lookAt(this.focus);
