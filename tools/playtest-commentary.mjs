@@ -26,11 +26,13 @@ try {
   page.on('request', r => { if (r.url().includes('/viraj/')) requests.push(r.url()) })
   await page.addInitScript(keys => {
     const entries = [3, 2, 5, 0, 4, 1].map((livery, i) => ({ name: 'Guest ' + i, livery }))
-    localStorage.setItem('marble-run:setup:v2', JSON.stringify({ course: 'santa', count: 6, entries }))
+    if (!localStorage.getItem('marble-run:setup:v2')) {
+      localStorage.setItem('marble-run:setup:v2', JSON.stringify({ course: 'santa', count: 6, entries }))
+    }
     const random = crypto.getRandomValues.bind(crypto)
     crypto.getRandomValues = array => {
       random(array)
-      if (array instanceof Uint32Array && array.length === 1) array[0] = 1
+      if (array instanceof Uint32Array && array.length === 1) array[0] = window.seed ?? 1
       return array
     }
     window.calls = []
@@ -105,9 +107,52 @@ try {
     undefined, { timeout: 45000 })
   const story = await page.evaluate(() => window.calls.slice(4).find(call => call.key === 'story'))
   assert(story.end - story.started > 4, 'The full anecdote should play from the offline pack')
+  console.log('Passed opt-in, stalled pack, offline story playback, mute and restart')
+
+  // Two real wins by entrant two, from different start slots with the mic off.
+  await toggle.tap()
+  await page.evaluate(() => {
+    const entries = [{ name: 'Lemon', livery: 1 }, { name: 'Skye', livery: 3 }]
+    localStorage.setItem('marble-run:setup:v2', JSON.stringify({ course: 'prism', count: 2, entries }))
+  })
+  await page.reload()
+  assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  await page.evaluate(() => {
+    const frame = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = callback => frame(t => callback(t * 12))
+  })
+  const button = name => page.getByRole('button', { name, exact: true })
+  for (const seed of [2, 1]) {
+    await page.evaluate(seed => { window.seed = seed }, seed)
+    await button(seed === 2 ? 'Start race' : 'Race again').tap()
+    assert.equal(await page.locator('body[data-view="results"] .winner-card h2').textContent(), 'Skye')
+  }
+  const reset = async scope => {
+    await button('Standings').tap()
+    await button(scope).tap()
+    if (scope === 'Session') assert.equal(await page.locator('.race-count').textContent(), '2 races in this tab')
+    const name = 'Reset ' + scope.toLowerCase()
+    await button(name).tap()
+    await page.getByRole('dialog', { name: name + ' standings?' }).getByRole('button', { name }).tap()
+    await page.locator('.standings-empty').waitFor()
+    await button('Close standings').tap()
+  }
+  // Reload returns the clock to real time. Only the session reset clears the streak.
+  await page.reload()
+  await reset('All-time')
+  await toggle.tap()
+  await start.tap()
+  await calls(1)
+  assert.equal(await page.evaluate(() => window.calls[0].key), 'double/3')
+  await page.waitForFunction(() => window.calls[0].end)
+  await page.reload()
+  await reset('Session')
+  await start.tap()
+  await calls(1)
+  assert.match(await page.evaluate(() => window.calls[0].key), /^start(\/2)?$/)
   assert.equal(requests.length, Object.keys(index).length)
   assert.deepEqual(errors, [])
-  console.log('Passed opt-in, stalled pack, offline story playback, mute and restart')
+  console.log('Passed offline Azure streak after reload and all-time reset, ordinary opener after session reset')
 } finally {
   await browser.close()
   await new Promise(resolve => server.httpServer.close(resolve))

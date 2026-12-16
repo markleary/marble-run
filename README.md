@@ -35,9 +35,11 @@ On **Tilt City**, all marbles stay in the race until the stripe. The illuminated
 
 Turn on **Commentary** with the microphone button beside the speaker to hear Viraj call the race. You can switch it on or off mid-race. It starts off and remembers your choice on this browser. The speaker mutes everything without changing that choice. Viraj uses the colors Vermilion, Golden yellow, Emerald, Azure, Violet and Rose, even when you enter custom names.
 
+At the start of a race, Viraj sometimes brings up the last winner, a returning runner-up or a winning streak. He remembers completed races in this tab, even with commentary off. Keep the same name and color to carry a streak across tracks. **Reset session** clears his race history.
+
 During quieter stretches, Viraj sometimes tells a story from the marble circuit or slips in a personal aside. Try a longer race like Crux Mountain Masters to hear about his first commentary box or the time a ladybug stopped a final.
 
-On first use, leave sound and commentary enabled while online to download about 21 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+On first use, leave sound and commentary enabled while online to download about 22 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
@@ -68,10 +70,10 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 
 ### Viraj commentary
 
-The game selects complete recordings from 890 takes. Edit `tools/commentary-lines.mjs` for race situations and the 16 stories and five quips in the booth pack. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+The game selects complete recordings from 938 takes. Edit `tools/commentary-lines.mjs` for race situations, the 48 session openers and the booth pack's 16 stories and five quips. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
 
 - `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
 - `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.
 - `npm run test:commentary` checks the index, MP3 frames and seeded race calls. Use `node tools/check-commentary.mjs --audio` to decode every take and check levels with FFmpeg.
-- After building, run `npm run test:browser:commentary` to verify opt-in, playback with a stalled download, offline relaunch, mute and restart in Chromium.
+- After building, run `npm run test:browser:commentary` to verify opt-in, playback with a stalled download, offline relaunch, mute, restart and session calls across standings resets in Chromium.
 - The manual **Generate Viraj commentary** Actions workflow can use a repository secret named `ELEVENLABS_API_KEY`. Download the resulting artifact and review the packs and index together before committing them. The normal Pages workflow needs no API key and generates no paid audio.

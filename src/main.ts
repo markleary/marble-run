@@ -215,7 +215,7 @@ async function boot() {
       if (countdownRemaining <= 0) {
         racingState = 'race'; heat.release(); ui.showRace(); broadcast!.race();
         sound.play(track.id === 'motorway' ? 'motorway-launch' : 'gate');
-        if (commentary) sound.announce(commentary.start());
+        if (commentary) sound.announce(commentary.start(heat.seed, ui.sessionForm()));
       } else if (before !== after) ui.showCountdown(after);
       broadcast!.update(heat.marbles, 1, dt, 0, heat.competition?.gates);
       return;

@@ -8,6 +8,8 @@ Optional Viraj commentary follows the live running order. Verify that the microp
 
 Viraj can tell a short fictional story once the leader has held a clear gap and the booth has been quiet for at least 1.5 seconds. Leave at least 55 seconds between asides. One in five grids favors a quip for the first opening. Give live calls priority and leave room for obstacles, checkpoints and the sprint. Check six-marble Crux Endurance seed 1 for multiple stories, Kepler seed 5 for a quip and Tilt City seed 22 for the flipper call.
 
+Viraj sometimes opens with a returning winner or runner-up from the last completed race in this tab. Match both name and color, even when the grid or course changes. After two straight wins, ask about a third. After three or more, call the ongoing streak. Check Prism Speedway with Golden yellow and Azure in that order, seeds 2 and 1. Azure should win both. Reload offline, reset All-time and start seed 1 to hear the bid for three. Reset Session and check that the same seed gets an ordinary start.
+
 For every new or changed course, pass `npm run test:overlaps -- <courseId>` and verify that track markings, rails, scenery and moving parts stay free of flicker as the camera moves in both landscape and portrait.
 
 Across all courses, the lower-right Chase Cam opens when a racer trails the running leader by at least nine track units and stays completely outside the main shot for 0.35 seconds. Follow the last group at the same race time as the leaders. Exclude finished, eliminated and staged marbles from the inset. Allow 0.45 seconds for a brief return to view during a camera cut. Widen the main shot as needed to keep the lead pack clear of the inset.
