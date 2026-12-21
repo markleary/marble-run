@@ -160,5 +160,5 @@ export function cruxObstacleMesh(track: CourseTrack, obstacle: CruxObstacle): Co
     add(obstacle.peak ?? [0, 0], obstacle.height)
     for (let i = 0; i < count; i++) indices.push(peak, top + (i + 1) % count, top + i)
   }
-  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices), surface: 'lacquer' }
+  return { vertices: new Float32Array(vertices), indices: new Uint32Array(indices), surface: 'lacquer', obstacle: true }
 }

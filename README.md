@@ -43,7 +43,7 @@ During quieter stretches, Viraj sometimes tells a story from the marble circuit 
 
 On **Midnight Mail**, listen for Viraj to call which marble wins the merge by a whisker. The first two must take different routes and cross within 0.18 seconds of each other. On **Cyberpunk City**, watch the bright chevrons switch sides. Viraj can call a burst of speed when a marble catches the lit lane or a collision when it clips a taxi.
 
-On first use, leave sound and commentary enabled while online to download about 27 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+On first use, leave sound and commentary enabled while online to download about 30 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
@@ -52,6 +52,23 @@ On Afterglow FM, Midnight Mail, Cyberpunk City, Matchbox Motorway, Crux Mountain
 Choose **Race again** to keep the field and draw a fresh starting grid. The results show finish times, gaps, checkpoint eliminations and points. First place earns 3 points, second earns 2 and third earns 1.
 
 Open **Standings** from setup or results to see points and wins across all tracks for each name and color. **All-time** includes previous races saved in this browser, with 3 points for each win from older releases that recorded only the winner. **Session** counts races in the current tab and survives a reload. To start fresh, choose **Reset session** or **Reset all-time** and confirm. The other standings and your race setup stay intact.
+
+## Post-race awards
+
+Look below the finish order in a single race or below the cup standings after each Grand Prix round. One or two marbles get medals for highlights from that race. Medals leave the points and tie-breaks unchanged. With **Commentary** on, Viraj calls the race winner, announces the champion if the cup has ended, then jokes about the first medal.
+
+| Award | What earns it |
+| --- | --- |
+| Frequent Flyer | Most time airborne across completed gap jumps and launches from the toaster or spatula |
+| Comeback Kid | Most places gained from the lowest running position to the finish, at least two |
+| Human Cannonball | Hardest collision, measured by the impulse of the hit in newton-seconds (N·s) |
+| Fashionably Late | Largest gap to the winner among finishers, at least one second |
+| By a Whisker | Closest escape from a Knockout cut, within a quarter of a second |
+| Front Runner | Most time in the lead, excluding waits at Knockout gates |
+| Untouchable | Fewest obstacle hits among finishers, when the counts differ |
+| Heartbreaker | Losing the lead closest to the stripe in the final 10% of the race and missing out on the win |
+
+Close cuts and late passes for the win get first pick. Other highlights rotate between races. The better race finish breaks a tie for the same medal. A marble can earn at most one medal per race.
 
 ## Grand Prix
 
@@ -87,7 +104,7 @@ npm run dev
 
 `npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [CLAUDE.md](CLAUDE.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
 
-`npm run test:grand-prix` checks the schedules, scoring, tie-breaks and save format. After building, `npm run test:browser:grand-prix` plays a full Sprint Cup and a custom cup on desktop and phone layouts.
+`npm run test:awards` checks all eight awards against seeded races, jump measurements and collision events. `npm run test:grand-prix` checks the schedules, scoring, tie-breaks and save format. After building, `npm run test:browser:grand-prix` checks results and medals in single races, a full Sprint Cup and a custom cup on desktop and phone layouts.
 
 `npm run test:overlaps` checks the initial scenery for overlapping, same-facing triangles with different materials. Use `npm run test:overlaps -- prism` to check a single course. The report gives material colors and a sample position for each possible source of flicker. Check those positions in a moving camera shot, since hidden joints can also trigger the check.
 
@@ -99,10 +116,10 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 
 ### Viraj commentary
 
-The game selects complete recordings from 1,126 takes. Edit `tools/commentary-lines.mjs` for race situations, the 48 Grand Prix calls, 48 session openers and the booth pack's 16 stories and five quips. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+The game selects complete recordings from 1,222 takes. Edit `tools/commentary-lines.mjs` for race situations, the 96 award jokes, 48 Grand Prix calls, 48 session openers and the booth pack's 16 stories and five quips. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
 
 - `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
 - `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.
 - `npm run test:commentary` checks the index, MP3 frames and seeded race calls. Use `node tools/check-commentary.mjs --audio` to decode every take and check levels with FFmpeg.
-- After building, run `npm run test:browser:commentary` to verify opt-in, playback with a stalled download, offline relaunch, mute, restart and session calls across standings resets in Chromium.
+- After building, run `npm run test:browser:commentary` to verify opt-in, playback with a stalled download, offline relaunch, mute, restart, session calls across standings resets and the winner, champion and medal calls in Chromium.
 - The manual **Generate Viraj commentary** Actions workflow can use a repository secret named `ELEVENLABS_API_KEY`. Download the resulting artifact and review the packs and index together before committing them. The normal Pages workflow needs no API key and generates no paid audio.

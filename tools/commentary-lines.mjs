@@ -105,9 +105,80 @@ export const packs = {
       "What a finale! Our championship leaders are level on points!",
     ],
   },
+  awards: {},
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {
+  const awards = {
+    flyer: [
+      `${color}, the track's down here!`,
+      `Cabin crew, prepare ${color} for landing!`,
+      `${color} wins Frequent Flyer. Do marbles earn air miles?`,
+      `Lovely flight by ${color}. Shame about the legroom.`,
+      `${color} spent so long in the air, they served lunch!`,
+      `Control tower calling ${color}. You can roll now.`,
+    ],
+    comeback: [
+      `What a comeback! ${color} heard there were snacks up front.`,
+      `I wrote ${color} off. I've just eaten the pencil.`,
+      `${color} came charging back! Did someone leave the oven on?`,
+      `A fine recovery by ${color}. My notes are a mess.`,
+      `${color} gets Comeback Kid. I'd already waved goodbye!`,
+      `What a comeback from ${color}! Who wound that marble up?`,
+    ],
+    cannonball: [
+      `${color} hit so hard, my tea changed cups!`,
+      `A mighty wallop from ${color}! Mum, that was the telly.`,
+      `What a thump from ${color}! The replay shook as well.`,
+      `${color} wins Human Cannonball! There goes the deposit.`,
+      `That bang from ${color} set off a car alarm!`,
+      `${color} rattled the booth! Has anyone seen my biscuits?`,
+    ],
+    late: [
+      `${color} took the scenic route. Lovely postcards.`,
+      `${color} arrives in style! Was parking a problem?`,
+      `Welcome back, ${color}! How was the traffic?`,
+      `There's ${color}! Call off the search party!`,
+      `${color} gets Fashionably Late. Bang on time for tomorrow.`,
+      `${color} has arrived. Someone put the kettle back on.`,
+    ],
+    whisker: [
+      `Through by a whisker! ${color}, don't shave.`,
+      `How did ${color} make that cut? Even the stopwatch squinted.`,
+      `By a whisker for ${color}! And that's a very small cat.`,
+      `${color} scraped through! I've seen thicker pancakes.`,
+      `That close for ${color}! Anyone got a magnifying glass?`,
+      `${color} squeezed through sideways. Quite a trick for a marble!`,
+    ],
+    front: [
+      `${color} led the longest. How's the view up there?`,
+      `So much time up front! ${color} ought to pay rent.`,
+      `${color} led the longest. A lovely view of absolutely nobody.`,
+      `${color} spent ages in front. I hope they knew the way.`,
+      `Front Runner goes to ${color}. The perfect tour guide!`,
+      `${color} spent so long up front, they started getting mail there.`,
+    ],
+    untouchable: [
+      `Smooth work, ${color}. We checked for butter.`,
+      `Fewest obstacle hits for ${color}. The obstacles want a rematch!`,
+      `Lovely dodging by ${color}. Try that in a supermarket.`,
+      `${color} gets Untouchable. Good luck pinning on the medal.`,
+      `${color} dodges beautifully. I suspect ballet lessons.`,
+      `A tidy run for ${color}. The repair shop's gutted.`,
+    ],
+    heartbreaker: [
+      `Poor ${color}! I had the big cheque ready.`,
+      `Oh, ${color}! I was halfway through the victory speech.`,
+      `A heartbreaker for ${color}. Someone give that marble a hug.`,
+      `${color} nearly had it! I'm putting the confetti back in.`,
+      `Oh, ${color}! The engraver's asking for an eraser.`,
+      `${color} came so close. Who's chopping onions up here?`,
+    ],
+  }
+  // Rotate the pair of jokes so a change of winner also changes the material.
+  for (const [award, jokes] of Object.entries(awards)) {
+    packs.awards[`award/${award}/${id}`] = [jokes[id % jokes.length], jokes[(id + 1) % jokes.length]]
+  }
   packs.grandprix['cupLeader/' + id] = [
     `${color} leads the championship coming into this race!`,
     `And they're away! ${color} starts this round on top of the points table.`,

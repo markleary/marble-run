@@ -168,7 +168,7 @@ function trophy() {
   </svg>`;
 }
 
-export function cupResults(gp: GrandPrix, standings: ReturnType<typeof rankCup>, details: string, saved: boolean) {
+export function cupResults(gp: GrandPrix, standings: ReturnType<typeof rankCup>, details: string, highlights: string, saved: boolean) {
   const n = gp.results.length;
   const total = gp.rounds.length;
   const next = gp.rounds[n];
@@ -201,6 +201,7 @@ export function cupResults(gp: GrandPrix, standings: ReturnType<typeof rankCup>,
         <span>${wins}</span><strong>${gained ? `<small>+${gained}</small>` : ''}${points}</strong></li>`;
     }).join('')}</ol>
     <p class="swap-hint">${rules}</p>
+    ${highlights}
     <details class="gp-round-result"><summary>Round ${n} · ${courses[gp.rounds[n - 1].course].title}
       <span>${colorDot(winner.color)}${escapeText(winner.name)} wins</span></summary>${details}</details>
     <div class="panel-bottom">

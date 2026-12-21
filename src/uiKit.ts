@@ -13,6 +13,14 @@ const icons = {
   flag: '<path d="M5 21V4c4-3 7 3 14 0v10c-7 3-10-3-14 0"/>',
   download: '<path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"/>',
   chevron: '<path d="m6 9 6 6 6-6"/>',
+  flyer: '<path d="M3 10 21 3l-7 18-3-8zM11 13 21 3M7 14l-4 4m7-1-3 4"/>',
+  comeback: '<path d="m5 10 7-7 7 7M5 17l7-7 7 7M12 10v11"/>',
+  cannonball: '<circle cx="14" cy="12" r="7.5"/><path d="M10.5 11a4 4 0 0 1 3-3M6 6H3m1 6H1m5 6H3"/>',
+  late: '<circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M3 6l3-3m12 0 3 3"/>',
+  whisker: '<path d="M4 10V3l5 4h6l5-4v7m-2 8q-6 5-12 0m3-7v1m6-1v1m-9 2-4-1m4 3-4 1m16-3 4-1m-4 3 4 1m-11-2 1 1 1-1"/>',
+  front: '<path d="M3 9h5m-7 4h7m-4 4h4m3-9 5-4v16m-5 0h10"/>',
+  untouchable: '<path d="M12 2q4 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3Zm-4 10 3 3 5-6"/>',
+  heartbreaker: '<path d="M12 21 4 13C-2 6 7 0 12 6c5-6 14 0 8 7zM12 6l-2 5 4 1-2 5"/>',
 } as const;
 
 export function icon(key: keyof typeof icons) {

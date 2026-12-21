@@ -6,31 +6,17 @@ These ideas are open for discussion. See [Grand Prix](README.md#grand-prix) for 
 
 | Priority | Idea | First version to try | Relative effort |
 | --- | --- | --- | --- |
-| 1 | [Post-race awards](#post-race-awards) | Give a memorable moment its own result and a short Viraj call | Small |
-| 2 | [Instant replays](#instant-replays-and-highlights) | Watch a close finish again from the side | Medium |
-| 3 | [Team racing](#race-formats) | Pair six racers into three teams and combine their points | Small |
-| 4 | [Track roulette](#party-games) | Spin for a course the group hasn't played yet | Small |
-| 5 | [Multi-lap racing](#track-mechanisms) | Return the field to the top by lift for a second lap | Large |
-| 6 | [Interactive racing](#optional-interactive-racing) | Try a single timed launch on one course | Large |
+| 1 | [Instant replays](#instant-replays-and-highlights) | Watch a close finish again from the side | Medium |
+| 2 | [Team racing](#race-formats) | Pair six racers into three teams and combine their points | Small |
+| 3 | [Track roulette](#party-games) | Spin for a course the group hasn't played yet | Small |
+| 4 | [Multi-lap racing](#track-mechanisms) | Return the field to the top by lift for a second lap | Large |
+| 5 | [Interactive racing](#optional-interactive-racing) | Try a single timed launch on one course | Large |
 
 Effort estimates cover the first version of each idea. The order favors features that give everyone something to talk about after a race, including players who missed the podium.
 
 ## Post-race awards
 
-Show one or two highlights alongside the results. Include the marble's name and the number or event that earned the award. Skip awards that don't fit the race and keep the usual points intact.
-
-| Award | What earns it |
-| --- | --- |
-| Frequent Flyer | Most total time in the air across all jumps |
-| Comeback Kid | Most places gained between a racer's lowest running position and the finish |
-| Human Cannonball | Biggest collision by impact strength |
-| Fashionably Late | Largest gap to the winner at the finish |
-| By a Whisker | Smallest margin over a racer cut at a checkpoint |
-| Front Runner | Most time in the lead |
-| Untouchable | Fewest obstacle impacts |
-| Heartbreaker | Losing the lead closest to the finish |
-
-Give Viraj a few jokes for the awards. For **Fashionably Late**, try *“Rose has arrived. Someone put the kettle back on.”* Use the racer's actual color and leave room for the victory call first.
+All eight [post-race awards](README.md#post-race-awards) are playable in single races and Grand Prix rounds. With commentary enabled, listen for Viraj’s verdict on a late finish. *“Rose has arrived. Someone put the kettle back on.”*
 
 ## Instant replays and highlights
 

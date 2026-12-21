@@ -49,7 +49,8 @@ export function warmCommentary() {
 export class Viraj {
   private request = 0;
   private pending = false;
-  private victory?: Promise<void>;
+  private results?: Promise<void>;
+  private sequence = 0;
   private current?: AudioBufferSourceNode;
   private recent = new Map<string, number[]>();
 
@@ -58,24 +59,25 @@ export class Viraj {
   stop() {
     this.request++;
     this.pending = false;
-    this.victory = undefined;
+    this.sequence++;
+    this.results = undefined;
     this.current?.stop();
     this.current = undefined;
   }
 
-  async speak(key: string, context: AudioContext, output: GainNode, music: GainNode) {
-    const winner = key.startsWith('win/') || key.startsWith('narrow/');
-    const champion = key.startsWith('champion/');
-    // Both calls can arrive in one frame. Wait for the race winner to start
-    // before issuing another request, then let play() wait for the clip to end.
-    if (champion && this.victory) {
-      const victory = this.victory;
-      await victory;
-      if (victory !== this.victory) return; // Muted, restarted or superseded.
+  speak(key: string, context: AudioContext, output: GainNode, music: GainNode) {
+    if (!/^(win|narrow|champion|award)\//.test(key)) {
+      return this.play(key, context, output, music, false);
     }
-    const started = this.play(key, context, output, music, winner || champion);
-    this.victory = winner ? started : undefined;
-    return started;
+    // Winner, cup champion and award can all arrive in the same frame. Queue
+    // their starts in order. play() lets the previous clip finish, and stop()
+    // invalidates even the calls that haven't started loading yet.
+    const sequence = this.sequence;
+    const next = () => {
+      if (sequence === this.sequence) return this.play(key, context, output, music, true);
+    };
+    this.results = (this.results ?? Promise.resolve()).then(next);
+    return this.results;
   }
 
   private async play(key: string, context: AudioContext, output: GainNode, music: GainNode, result: boolean) {
@@ -91,8 +93,7 @@ export class Viraj {
     const expired = () => request !== this.request || context.currentTime - requested > (result ? 3 : .8);
     try {
       // A slow pack must not silence calls from the ones that are already here.
-      // A stalled winner pack must not hold the championship call past the
-      // winner's three-second loading window. Leave the shared download alive.
+      // Give each result a three-second loading window. Leave the shared download alive.
       const bytes = await (result
         ? Promise.race([load(pack), new Promise<undefined>(resolve => setTimeout(resolve, 3000))])
         : load(pack));
