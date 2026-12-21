@@ -55,6 +55,14 @@ Choose **Race again** to keep the field and draw a fresh starting grid. The resu
 
 Open **Standings** from setup or results to see points and wins across all tracks for each name and color. **All-time** includes previous races saved in this browser, with 3 points for each win from older releases that recorded only the winner. **Session** counts races in the current tab and survives a reload. To start fresh, choose **Reset session** or **Reset all-time** and confirm. The other standings and your race setup stay intact.
 
+## Instant replays and highlights
+
+Choose **Watch Highlights** after a single race or a Grand Prix round. The reel plays in race order. Pause, step between clips, or open **Clips** to pick a moment. **Results** takes you back without changing points, awards or cup progress. The recording stays in this tab until you leave the results, start another race or reload.
+
+Watch for the closest overtake, the biggest collision with a racer or obstacle, the longest jump, a narrow Knockout elimination, a winner's climb from last to first and the pass that decided the race. When the first two finish within 0.18 seconds, an overhead camera freezes at the winner’s crossing and shows the official margin. Turn on **Commentary** to hear Viraj react at normal speed through the slow motion.
+
+The game skips repeated views of the same pass and leaves out moments that didn't happen. If no moment qualifies, the results have no replay button.
+
 ## Post-race awards
 
 Look below the finish order in a single race or below the cup standings after each Grand Prix round. One or two marbles get medals for highlights from that race. Medals leave the points and tie-breaks unchanged. With **Commentary** on, Viraj calls the race winner, announces the champion if the cup has ended, then jokes about the first medal.
@@ -107,6 +115,8 @@ npm run dev
 `npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [CLAUDE.md](CLAUDE.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
 
 `npm run test:awards` checks all eight awards against seeded races, jump measurements and collision events. `npm run test:grand-prix` checks the schedules, scoring, tie-breaks and save format. After building, `npm run test:browser:grand-prix` checks results and medals in single races, a full Sprint Cup and a custom cup on desktop and phone layouts.
+
+`npm run test:highlights` checks event selection and playback against recorded physics steps. After building, `npm run test:browser:highlights` checks replay controls, Viraj's curling-stone call, scoring and rematches on desktop and phone layouts.
 
 `npm run test:overlaps` checks the initial scenery for overlapping, same-facing triangles with different materials. Use `npm run test:overlaps -- prism` to check a single course. The report gives material colors and a sample position for each possible source of flicker. Check those positions in a moving camera shot, since hidden joints can also trigger the check.
 

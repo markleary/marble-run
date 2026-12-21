@@ -10,6 +10,8 @@ import { colorDot, escapeText, icon } from './uiKit';
 import { completeRound, parseGrandPrix, rankCup, type Cup, type GrandPrix, type Round } from './grandPrix';
 import { cupPicker, cupResults, cupTicker, resumeButton } from './grandPrixUI';
 import type { RaceAward } from './awards';
+import type { Highlight } from './highlights';
+import { createReplayUI } from './replayUI';
 import type { GrandPrixCall } from './commentary';
 import { setupInstall } from './install';
 import { liveries } from './liveries';
@@ -40,6 +42,8 @@ export interface UIActions {
   onSound: (enabled: boolean) => void;
   onCommentary: (enabled: boolean) => void;
   onPreview: (racers: Racer[], course: CourseId) => void;
+  onWatchHighlights: () => void;
+  onReplayAction: (action: 'pause' | 'previous' | 'next' | 'exit' | number) => void;
 }
 
 function bindFullscreen(button: HTMLButtonElement, status: HTMLElement) {
@@ -147,7 +151,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   let lastOrder = '';
   let lastClock = '';
   let lastChase = '';
-  let view: 'setup' | 'countdown' | 'race' | 'results' | 'failure' = 'setup';
+  let view: 'setup' | 'countdown' | 'race' | 'results' | 'failure' | 'replay' = 'setup';
   const standings = new Standings(liveries.map(livery => livery.color));
 
   container.innerHTML = `
@@ -241,6 +245,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   installButton.hidden = true;
   installButton.innerHTML = icon('download') + 'Install game';
   bindFullscreen(element<HTMLButtonElement>('.fullscreen-button'), status);
+  const replay = createReplayUI(container, actions);
 
   function previewRacers() {
     return config.entries.slice(0, config.count).map((entry, slot) => {
@@ -253,15 +258,35 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     view = next;
     document.body.dataset.view = next;
     const live = next === 'race' || next === 'countdown';
-    panel.hidden = live;
+    panel.hidden = live || next === 'replay';
     element<HTMLElement>('.preview-caption').hidden = next !== 'setup';
-    standingsButton.hidden = live;
+    standingsButton.hidden = panel.hidden;
     restartButton.hidden = !live;
     hud.hidden = !live;
     if (next !== 'race') showChase([]);
     countdown.hidden = next !== 'countdown';
-    if (!live) panel.scrollTop = 0;
+    if (!panel.hidden) panel.scrollTop = 0;
     window.scrollTo(0, 0);
+  }
+
+  // Keep the completed round, expanded splits and scroll position intact between viewings.
+  let resultsScroll = 0;
+  let panelScroll = 0;
+  function showReplay(index: number) {
+    if (view !== 'replay') {
+      resultsScroll = window.scrollY;
+      panelScroll = panel.scrollTop;
+      setView('replay');
+    }
+    replay.showReplay(index);
+  }
+
+  function hideReplay() {
+    replay.hideReplay();
+    setView('results');
+    panel.scrollTop = panelScroll;
+    window.scrollTo(0, resultsScroll);
+    element<HTMLButtonElement>('.watch-highlights').focus({ preventScroll: true });
   }
 
   function updateSound() {
@@ -646,7 +671,8 @@ export function createUI(container: HTMLElement, actions: UIActions) {
       }).join('')}</ul></section>`;
   }
 
-  function showResults(ordered: RaceRow[], gates: readonly RaceCheckpoint[] | undefined, awards: readonly RaceAward[]): string[] | undefined {
+  function showResults(ordered: RaceRow[], gates: readonly RaceCheckpoint[] | undefined,
+    awards: readonly RaceAward[], highlights: readonly Highlight[]): string[] | undefined {
     const result = ordered.flatMap((row) => {
       const racer = racers.find((item) => item.id === row.id);
       return racer && (row.finishTime != null || row.cutAt) ? [{ ...racer, time: row.finishTime, cutAt: row.cutAt }] : [];
@@ -686,6 +712,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
         <div class="results-content"><div class="panel-title"><div><div class="result-course">${courses[config.course].title}</div><h1>Race results</h1></div><span class="checker" aria-hidden="true"></span></div>
         ${details}${raceAwards(awards)}${splits}${resultActions()}</div>`;
     }
+    replay.prepareHighlights(panel, highlights, racers);
     bindResultsActions();
     const first = awards[0];
     if (first) calls.push(`award/${first.kind}/${racers[first.id].symbol}`);
@@ -734,6 +761,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   setupInstall(installButton, element<HTMLDialogElement>('#install-help'));
 
   return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady,
+    showReplay, hideReplay, updateReplay: replay.updateReplay,
     sessionForm: () => standings.sessionForm(racers),
     grandPrixCall: () => cupCall,
     chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound, commentaryEnabled: () => commentary };

@@ -132,11 +132,11 @@ legend { padding: 0; font: 700 23px/1 var(--display); letter-spacing: -.02em; }
 .primary-button:hover:enabled { background: #a32d17; }
 .secondary-button { display: block; width: 100%; min-height: 42px; margin-top: 8px; background: transparent; border: 1px solid #bcc4b7; border-radius: 4px; font-weight: 600; }
 .secondary-button:hover { background: #eceee4; }
-body:is([data-view=race],[data-view=countdown]) #scene { inset: 0; width: 100%; height: 100dvh; }
-body:is([data-view=race],[data-view=countdown]) .masthead { inset: calc(var(--safe-top) + 15px) calc(var(--safe-right) + 16px) auto auto; width: auto; height: auto; border: 0; padding: 0; background: none; }
-body:is([data-view=race],[data-view=countdown]) .brand { display: none; }
-body:is([data-view=race],[data-view=countdown]) .top-actions { gap: 6px; }
-body:is([data-view=race],[data-view=countdown]) .top-button { color: var(--paper); border: 1px solid #ffffff50; background: #172724e8; border-radius: 4px; min-height: 36px; }
+body:is([data-view=race],[data-view=countdown],[data-view=replay]) #scene { inset: 0; width: 100%; height: 100dvh; }
+body:is([data-view=race],[data-view=countdown],[data-view=replay]) .masthead { inset: calc(var(--safe-top) + 15px) calc(var(--safe-right) + 16px) auto auto; width: auto; height: auto; border: 0; padding: 0; background: none; }
+body:is([data-view=race],[data-view=countdown],[data-view=replay]) .brand { display: none; }
+body:is([data-view=race],[data-view=countdown],[data-view=replay]) .top-actions { gap: 6px; }
+body:is([data-view=race],[data-view=countdown],[data-view=replay]) .top-button { color: var(--paper); border: 1px solid #ffffff50; background: #172724e8; border-radius: 4px; min-height: 36px; }
 body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); background: var(--accent); border-color: #ffffff50; }
 .race-hud { position: fixed; top: calc(var(--safe-top) + 15px); left: calc(var(--safe-left) + 16px); width: min(215px, 44vw); background: #192925ef; color: var(--paper); border-radius: 4px; overflow: hidden; }
 .hud-title { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 10px 11px; background: #12201e; }
@@ -214,8 +214,8 @@ body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); b
 .award-name { display: flex; align-items: center; gap: 5px; font-weight: 600; }
 .award-detail { color: var(--muted); font-variant-numeric: tabular-nums; }
 .failure-message { margin-top: 24px; }
-.standings-dialog, .reset-dialog, .install-dialog { position: fixed; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin: auto; padding: 24px; width: min(420px, calc(100vw - var(--safe-left) - var(--safe-right) - 32px)); max-height: min(77dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); color: var(--ink); background: var(--paper); border: 1px solid #cbd0bf; border-radius: 7px; box-shadow: 0 20px 70px #15242444; pointer-events: auto; overscroll-behavior: contain; }
-.standings-dialog::backdrop, .reset-dialog::backdrop, .install-dialog::backdrop { background: #18252070; }
+.standings-dialog, .reset-dialog, .install-dialog, .replay-dialog { position: fixed; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin: auto; padding: 24px; width: min(420px, calc(100vw - var(--safe-left) - var(--safe-right) - 32px)); max-height: min(77dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); color: var(--ink); background: var(--paper); border: 1px solid #cbd0bf; border-radius: 7px; box-shadow: 0 20px 70px #15242444; pointer-events: auto; overscroll-behavior: contain; }
+.standings-dialog::backdrop, .reset-dialog::backdrop, .install-dialog::backdrop, .replay-dialog::backdrop { background: #18252070; }
 .install-dialog h2, .reset-dialog h2 { font: 700 34px/1 var(--display); }
 .reset-dialog h2 { font-size: clamp(26px, 7.5vw, 34px); }
 .install-dialog p, .reset-dialog p { margin: 14px 0 20px; line-height: 1.5; }
@@ -299,9 +299,9 @@ body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); b
   .primary-button { min-height: 48px; }
   .results-content .panel-bottom { padding-top: 24px; }
   .winner-card { padding-block: 18px; }
-  body:is([data-view=race],[data-view=countdown]) { overflow: hidden; }
-  body:is([data-view=race],[data-view=countdown]) #ui { padding: 0; }
-  body:is([data-view=race],[data-view=countdown]) #scene { position: fixed; }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) { overflow: hidden; }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) #ui { padding: 0; }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) #scene { position: fixed; }
   @media (min-width: 580px) {
     .track-options { grid-template-columns: repeat(4, minmax(0,1fr)); }
     .entrant-list { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px 24px; }
@@ -338,9 +338,9 @@ body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); b
   .setup-form:has(.entrant-name input:focus) .panel-bottom { position: static; }
 }
 @media (max-width: 700px), (max-height: 530px) and (orientation: landscape) {
-  body:is([data-view=race],[data-view=countdown]) .masthead { top: calc(var(--safe-top) + 8px); right: calc(var(--safe-right) + 8px); }
-  body:is([data-view=race],[data-view=countdown]) .top-actions { gap: 4px; }
-  body:is([data-view=race],[data-view=countdown]) .top-button { width: 44px; min-height: 44px; }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) .masthead { top: calc(var(--safe-top) + 8px); right: calc(var(--safe-right) + 8px); }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) .top-actions { gap: 4px; }
+  body:is([data-view=race],[data-view=countdown],[data-view=replay]) .top-button { width: 44px; min-height: 44px; }
   .restart-button span, .commentary-button span { display: none; }
   .commentary-button { width: 44px; padding: 0; }
   .race-hud { top: calc(var(--safe-top) + 8px); left: calc(var(--safe-left) + 8px); width: min(183px, calc(100% - var(--safe-left) - var(--safe-right) - 164px)); }

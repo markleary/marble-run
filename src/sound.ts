@@ -93,9 +93,9 @@ export class RaceSound {
 
   get speaking() { return this.voice.speaking; }
 
-  announce(key: string) {
+  announce(key: string, take?: number) {
     if (!this.context || !this.output || !this.musicBus || !this.enabled || this.paused) return;
-    void this.voice.speak(key, this.context, this.output, this.musicBus);
+    void this.voice.speak(key, this.context, this.output, this.musicBus, take);
   }
 
   stopCommentary() {

@@ -65,9 +65,9 @@ export class Viraj {
     this.current = undefined;
   }
 
-  speak(key: string, context: AudioContext, output: GainNode, music: GainNode) {
-    if (!/^(win|narrow|champion|award)\//.test(key)) {
-      return this.play(key, context, output, music, false);
+  speak(key: string, context: AudioContext, output: GainNode, music: GainNode, take?: number) {
+    if (take !== undefined || !/^(win|narrow|champion|award)\//.test(key)) {
+      return this.play(key, context, output, music, false, take);
     }
     // Winner, cup champion and award can all arrive in the same frame. Queue
     // their starts in order. play() lets the previous clip finish, and stop()
@@ -80,13 +80,13 @@ export class Viraj {
     return this.results;
   }
 
-  private async play(key: string, context: AudioContext, output: GainNode, music: GainNode, result: boolean) {
+  private async play(key: string, context: AudioContext, output: GainNode, music: GainNode, result: boolean, take?: number) {
     const group = bank.get(key);
     if (!group) return;
     const { pack, takes } = group;
     const recent = this.recent.get(key) ?? [];
     const choices = takes.map((_, i) => i).filter(i => !recent.includes(i));
-    const choice = choices[Math.floor(Math.random() * choices.length)];
+    const choice = take ?? choices[Math.floor(Math.random() * choices.length)];
     const [offset, length] = takes[choice] as [number, number, string];
     const request = ++this.request;
     const requested = context.currentTime;

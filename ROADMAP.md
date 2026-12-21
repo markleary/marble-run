@@ -16,6 +16,16 @@ Viraj can tell a short fictional story once the leader has held a clear gap and 
 
 Viraj sometimes opens with a returning winner or runner-up from the last completed race in this tab. Match both name and color, even when the grid or course changes. After two straight wins, ask about a third. After three or more, call the ongoing streak. Check Prism Speedway with Golden yellow and Azure in that order, seeds 2 and 1. Azure should win both. Reload offline, reset All-time and start seed 1 to hear the bid for three. Reset Session and check that the same seed gets an ordinary start.
 
+### Instant replays
+
+[Watch Highlights](README.md#instant-replays-and-highlights) is available after single races and Grand Prix rounds with qualifying moments. Keep the original 60 Hz poses, moving machinery, switch hits and checkpoint state for this heat. Reuse the race seed and clock for timed scenery. Playing, skipping or leaving a clip must preserve the finish order, standings, session history and cup progress.
+
+Rank passes by center separation at equal course distance. Ignore starting-grid jitter, rack transfers and lift loading. Follow the final lead change held by the winner. For a comeback, show the winner in outright last for a full second with at least three racers and two marble diameters to the leader, then cut to the move into first on the same leg. Avoid showing the same pass twice. Compare unthrottled impulses of at least 1.5 N·s between racers or against obstacles. Track the longest single completed jump of at least 0.30 seconds. Show the closest actual cut within 0.25 seconds and freeze overhead at the winner's nose crossing for a positive winning margin up to 0.18 seconds.
+
+Check six-racer Frostline seed 2 at track level. The second entrant hits a curling stone at 26.767 seconds with a 9.08 N·s impulse. Assign Azure to that entrant and check Viraj's call at normal speed. Follow the fourth entrant on Orrery seed 30 for 1.53 seconds in the air. Show both marbles at the CP 3 cut on Afterglow Knockout seed 17 and omit that clip in Endurance. Tilt seed 22 shows a last-to-first recovery and a later winning pass. On two-racer Prism seed 34 check the overhead freeze and 0.011-second margin in portrait. Rematch with seed 5 and verify the button disappears.
+
+### Course and camera checks
+
 For every new or changed course, pass `npm run test:overlaps -- <courseId>` and verify that track markings, rails, scenery and moving parts stay free of flicker as the camera moves in both landscape and portrait.
 
 Across all courses, the lower-right Chase Cam opens when a racer trails the running leader by at least nine track units and stays completely outside the main shot for 0.35 seconds. Follow the last group at the same race time as the leaders. Exclude finished, eliminated and staged marbles from the inset. Allow 0.45 seconds for a brief return to view during a camera cut. Widen the main shot as needed to keep the lead pack clear of the inset.
