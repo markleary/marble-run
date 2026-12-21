@@ -161,7 +161,8 @@ for (const [id, color] of colors.entries()) {
   const railHits = {
     points: [`${color} clips the switch!`, `Those moving points catch ${color}!`],
     train: [`Oh! ${color} bumps the freight train!`, `Contact with the train for ${color}!`],
-    turntable: [`A knock on the turntable for ${color}!`, `That spinning rail catches ${color}!`],
+    // The deck and its two rails share a contact event, so both takes cover all three colliders.
+    turntable: [`A knock on the turntable for ${color}!`, `The turntable catches ${color}!`],
     suitcase: [`${color} hits a suitcase!`, `Oh! Someone’s luggage just caught ${color}!`],
   }
   for (const [kind, lines] of Object.entries(railHits)) packs.mail[`hit/${kind}/${id}`] = lines
