@@ -11,7 +11,9 @@ import { attachMailDrive, mailSensors } from './mailDrive';
 import { courseBelts, type Belt } from './courses/belts';
 import { attachSantaDrive } from './santaDrive';
 import { attachBreakfastDrive } from './breakfastDrive';
+import { attachWireworksDrive } from './wireworksDrive';
 import { attachTiltDrive } from './tiltDrive';
+import { attachTimberDrive } from './timberDrive';
 import type { TiltKind } from './courses/tiltObstacles';
 import { attachSpectralFan } from './spectralFanDrive';
 import { spectralFan, spectralFanLateralShift } from './courses/spectralFan';
@@ -51,11 +53,12 @@ export interface MarbleState {
   cutAt?: number;
   stagingAt?: number;
   rackSlot?: number;
+  liftOrder?: number;
   pulseBoost?: boolean;
 }
 
 export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan' | TiltKind
-  | 'skyCab'
+  | 'bobbin' | 'skyCab'
   | 'points' | 'train' | 'turntable' | 'suitcase'
   | 'eggbeater' | 'rollingPin' | 'toaster' | 'spatula';
 export type RegisterObstacle = (body: RAPIER.RigidBody, obstacle: Obstacle) => void;
@@ -116,7 +119,10 @@ export class RaceSimulation {
   private readonly mail?: ReturnType<typeof mailSensors>;
   get mailRoutes() { return this.mail?.routes; }
   private readonly breakfast?: ReturnType<typeof attachBreakfastDrive>;
+  readonly wireworks?: ReturnType<typeof attachWireworksDrive>;
   private readonly tilt?: ReturnType<typeof attachTiltDrive>;
+  private readonly timber?: ReturnType<typeof attachTimberDrive>;
+  timberTilt(alpha: number) { return this.timber?.interpolate(alpha); }
   private readonly cyber?: ReturnType<typeof attachCyberDrive>;
   get tiltHits(): readonly number[] | undefined { return this.tilt?.hits; }
   private readonly driveRacks?: ReturnType<typeof attachCheckpointRacks>;
@@ -172,7 +178,11 @@ export class RaceSimulation {
     if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed, register);
     if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed, register);
     if (track.id === 'breakfast') this.breakfast = attachBreakfastDrive(this.world, track, seed, register);
+    if (track.id === 'wireworks') this.wireworks = attachWireworksDrive(this.world, track, seed, register);
     if (track.id === 'tilt') this.tilt = attachTiltDrive(this.world, track, seed);
+    if (track.id === 'timber') {
+      this.timber = attachTimberDrive(this.world, track, floor => this.surfaceByCollider.set(floor.handle, 'wood'));
+    }
     if (track.id === 'cyber') this.cyber = attachCyberDrive(this.world, track, seed, register);
     this.finishLine = track.sample(track.finishS);
     const stations = checkpointStations(track.id, track.sections);
@@ -272,6 +282,8 @@ export class RaceSimulation {
     this.impacts.length = 0;
     if (!this.racing || this.disposed || this.finished || this.failure) return this.impacts;
     this.advanceDrive?.((this.tick + 1) * FIXED_DT);
+    this.wireworks?.advance(this.marbles, this.bodies, this.elapsed, FIXED_DT);
+    this.timber?.advance(FIXED_DT);
     const machinery = this.tilt ?? this.breakfast ?? this.cyber;
     if (machinery) {
       machinery.advance((this.tick + 1) * FIXED_DT);
@@ -390,6 +402,7 @@ export class RaceSimulation {
   /** Continue into the catch tray while the results camera settles. Timing is already locked. */
   coast(): void {
     if (!this.finished || this.disposed) return;
+    this.timber?.advance(FIXED_DT);
     this.world.step();
     this.syncBodies();
   }
@@ -411,7 +424,7 @@ export class RaceSimulation {
       if (!this.finished && marble.finishTime === null) this.updateProgress(marble);
       // The receiving bed damps both translation and roll after the entire
       // sphere has cleared the timing stripe. The result is already locked.
-      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt' || this.track.id === 'breakfast' || this.track.id === 'cyber' || this.track.id === 'mail') && marble.finishTime !== null && body.linearDamping() < 2.4) {
+      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt' || this.track.id === 'breakfast' || this.track.id === 'cyber' || this.track.id === 'mail' || this.track.id === 'wireworks') && marble.finishTime !== null && body.linearDamping() < 2.4) {
         const line = this.finishLine;
         const depth = (marble.position.x - line.x) * line.tx + (marble.position.z - line.z) * line.tz - 1.1;
         if (depth > 0) {
@@ -453,7 +466,7 @@ export class RaceSimulation {
       checkpoint.time = this.elapsed;
     }
     if (Math.abs(nearest.lateral) > track.halfWidth + track.radius * 2
-        || p.y < track.sample(nearest.s, nearest.lateral).y - 2 * track.radius) {
+        || p.y < (this.wireworks?.floorAt(nearest.s) ?? track.sample(nearest.s, nearest.lateral).y) - 2 * track.radius) {
       this.failure = 'A marble left the course.';
     } else if (this.elapsed - checkpoint.time > STALL_SECONDS || this.elapsed > (this.competition ? LONG_HEAT_SECONDS : MAX_HEAT_SECONDS)) {
       this.failure = 'A marble stopped before the finish.';

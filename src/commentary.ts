@@ -15,6 +15,7 @@ export type GrandPrixCall = { round: number; total: number; leader: number; tied
 
 // Leave the microphone free for impacts even when the order is steady.
 const obstacleSections = new Set([
+  'Seesaw Bridge', 'Freight Elevator', 'Bobbin Run',
   'Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim',
   'Pulse Boulevard', 'Skycab Slalom', 'Wind Tunnel', 'Rush Hour', 'Overdrive',
   'Curling Run', 'Escapement Gallery', 'Halo Carousel', 'Crossfader Alley', 'Sign-Off Sprint',
@@ -198,6 +199,16 @@ export class RaceCommentary {
     if (speaking || now < 3.5) return;
     if (photo && !this.lastByTopic.has('photo') && seconds > .45) return say('photo');
     if (seconds < 3 || remaining < 4) return;
+    // The seesaw and bobbins start close enough to the stripe for a generic
+    // sprint call to mask the landmark. Keep the lift transfer free of pass calls.
+    if (this.track.id === 'timber' || this.track.id === 'wireworks') {
+      const section = this.track.sections.find(s => first.distance >= s.start && first.distance < s.end);
+      if (section && obstacleSections.has(section.name) && rest > 2.7) {
+        const key = this.landmark(first.distance, first.speed, race.seed);
+        if (key) return say('course', key);
+      }
+      if (first.liftOrder !== undefined) return;
+    }
     if (seconds < 5 && remaining < 40 && rest > 3 && !this.lastByTopic.has('sprint')) return say('sprint');
 
     if (race.mailRoutes?.length && !this.lastByTopic.has('merge')) {

@@ -1,5 +1,7 @@
 import type { CourseTrack } from '../courseGeometry'
 import { frostlineBelts } from './frostline'
+import { bobbins, liftInlet } from './wireworks'
+import wireworks from './wireworks-layout.json'
 import { faders } from './afterglow'
 import { motorwayBoosts, motorwayCars } from './motorway'
 import { pendulums } from './orrery'
@@ -24,6 +26,15 @@ function recovery(first: number, last: number): Belt {
 export function courseBelts(track: CourseTrack): readonly Belt[] {
   switch (track.id) {
     case 'frostline': return frostlineBelts
+    case 'wireworks': return [
+      // A standing ball on the inside lip needs help as the banks flatten.
+      ...[wireworks.sections[4], wireworks.sections[6]].map(turn => ({
+        start: turn.end - 6.5, end: Math.min(turn.end + 6.5, liftInlet), targetSpeed: 1.1, traction: 2.4,
+      })),
+      // The receiving rollers stop a rebound going back over the open edge.
+      { start: wireworks.upperEnd, end: bobbins[0].s - 1.5, targetSpeed: 3, traction: 8 },
+      { ...recovery(bobbins[0].s, bobbins[1].s), targetSpeed: 2.6, traction: 2.4 },
+    ]
     case 'mail': return [
       recovery(points.s - 3, points.s + 8),
       { ...recovery(train.s - 7, train.s + 5), targetSpeed: 4.6 },

@@ -5,7 +5,8 @@ import { courseIds } from '../src/courses/catalog';
 import timberLayout from '../src/courses/timber-layout.json';
 import wireworksLayout from '../src/courses/wireworks-layout.json';
 import { checkKeplerReceiver, measureKeplerTransfer } from './check-kepler';
-import { checkWireworksContacts } from './check-wireworks';
+import { checkWireworksContacts, watchWireworks } from './check-wireworks';
+import { watchTimber } from './check-timber';
 import { watchPace } from './check-pace';
 import { checkPrismBanks } from './check-prism';
 import { checkFrostline, watchCurlingStones } from './check-frostline';
@@ -106,6 +107,8 @@ function exerciseField(track: CourseTrack, count: number) {
   const tilt = fullField && track.id === 'tilt' ? watchTilt(track) : undefined;
   const mail = fullField && track.id === 'mail' ? watchMail(track) : undefined;
   const cyber = fullField && track.id === 'cyber' ? watchCyber(track) : undefined;
+  const wireworks = fullField && track.id === 'wireworks' ? watchWireworks(track) : undefined;
+  const timber = fullField && track.id === 'timber' ? watchTimber(track) : undefined;
   const pace = fullField ? watchPace(track) : undefined;
   const curling = fullField && track.id === 'frostline' ? watchCurlingStones(track) : undefined;
   const ramps = !fullField ? undefined : track.id === 'motorway' ? motorwayJumps : track.id === 'orrery' ? orreryJumps : undefined;
@@ -132,7 +135,7 @@ function exerciseField(track: CourseTrack, count: number) {
       const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined;
       const jumps = ramps ? watchCourseJumps(track, race, ramps) : undefined;
       const speedBefore = Array<number>(count).fill(0);
-      const showcase = (tilt ?? breakfast ?? cyber ?? mail)?.watch();
+      const showcase = (tilt ?? breakfast ?? cyber ?? mail ?? timber ?? wireworks)?.watch();
       let firstShedExit: number | undefined;
       let held = 0;
       while (!race.finished && !race.failure) {
@@ -286,6 +289,8 @@ function exerciseField(track: CourseTrack, count: number) {
     seconds: durations.length ? [Math.min(...durations), Math.max(...durations)].map(s => +s.toFixed(2)) : [],
     meanSeconds: meanSeconds === null ? null : +meanSeconds.toFixed(2),
     ...(finishGapSeconds && { finishGapSeconds }),
+    ...(wireworks && { wireworks: wireworks.report(repetitions) }),
+    ...(timber && { timber: timber.report(repetitions) }),
     ...(pace && { pace: pace.report(repetitions) }),
     ...(breakfast && { breakfast: breakfast.report(repetitions) }),
     ...(tilt && { tilt: tilt.report(repetitions) }),
@@ -336,8 +341,13 @@ function checkSectionStarts(track: CourseTrack) {
   for (const section of track.sections.slice(1)) {
     // The uphill transfer lip needs the preceding gravity dive as its run-up.
     if (track.id === 'kepler' && section.name === 'Vacuum Transfer') continue;
-    // Stand fully on the receiving plate, downstream of its exposed leading edge.
-    const startS = section.start + (track.id === 'kepler' && section.name === 'Aurora Catch' ? track.radius : 0);
+    // Six grid slots cannot straddle the three upper wire pairs. The elevator
+    // start tests the full pack reaching them in two separate loads.
+    if (track.id === 'wireworks' && ['High Wire', 'Reverse Banks'].includes(section.name)) continue;
+    // Stand fully on the receiving plate, clear of the lip or embedded rail ends.
+    let startS = section.start;
+    if (track.id === 'kepler' && section.name === 'Aurora Catch') startS += track.radius;
+    if (track.id === 'wireworks' && section.name === 'Bobbin Run') startS += 1.5;
     const race = new RaceSimulation({ ...track, startS }, track.laneCount, firstSeed);
     try {
       race.release();
@@ -379,7 +389,7 @@ for (const id of courseIds) {
   if (id === 'kepler') checkKeplerReceiver(track);
   if (checkpointCount(id)) checkCheckpointKnockouts(track, firstSeed, repetitions);
   if (id === 'crux') checkCourseJumps(track, firstSeed, cruxJumps);
-  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'cyber', 'spectral', 'afterglow', 'santa', 'motorway', 'tilt', 'breakfast', 'mail'].includes(id)) checkSectionStarts(track);
+  if (id !== 'prism') checkSectionStarts(track);
   if (id === 'spectral') checkSpectralMechanics(track, firstSeed);
   if (id === 'timber') checkTimberLevels(track);
   if (id === 'wireworks') checkWireworksContacts(track);

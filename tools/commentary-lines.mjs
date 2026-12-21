@@ -256,6 +256,7 @@ for (const [id, color] of colors.entries()) {
     `It's ${color} at the timing beam, first to arrive!`,
   ]
   const hits = {
+    bobbin: [`The bobbin catches ${color}!`, `${color} takes a knock from the spool!`],
     fan: [`Contact for ${color} on the carousel!`, `That spinning fan catches ${color}!`],
     pinwheel: [`Oh! ${color} catches the peppermint pinwheel!`, `That candy rotor clips ${color}!`],
     parcel: [`${color} hits a pop-up parcel!`, `Oh, a present for ${color}! What a bump!`],

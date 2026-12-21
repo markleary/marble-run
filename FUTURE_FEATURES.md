@@ -68,9 +68,8 @@ These could be tried individually on a new course. Each should give a trailing m
 
 | Mechanism | What players would see |
 | --- | --- |
-| Seesaw bridge | The first marble tips the deck, changing the slope for the next arrival. |
 | Alternating switch | Each passing marble flips the fork for the next racer. |
-| Limited-capacity elevator | Two marbles ride up together while the pack queues for the next trip or takes a longer bypass. |
+| Elevator bypass | Give late arrivals at the Wireworks lift a longer alternate climb to race against the next car. |
 | Collapsible bridge | The deck falls away behind the leader, dropping late arrivals onto a lower route before it resets. |
 | Whirlpool funnel | Marbles orbit a bowl and jostle for the drain. A late arrival can drop through on a tighter line. |
 | Multi-lap circuit | A lift takes marbles back to the start in arrival order. Gates, obstacle timing or open routes change on each lap. |
