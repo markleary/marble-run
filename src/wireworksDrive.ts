@@ -1,6 +1,6 @@
 import RAPIER from '@dimforge/rapier3d-compat'
 import { clamp, ease, type CourseTrack } from './courseGeometry'
-import { bobbinLateral, bobbins, liftInlet, upperLanes, wireworksCue } from './courses/wireworks'
+import { bobbinLateral, bobbins, liftBarrier, liftInlet, upperLanes, wireworksCue } from './courses/wireworks'
 import design from './courses/wireworks-layout.json'
 import type { MarbleState, RegisterObstacle } from './simulation'
 
@@ -8,6 +8,7 @@ const { liftStart, liftEnd, liftRise } = design
 const seat = (liftStart + liftEnd) / 2
 const capacity = upperLanes.length
 const boardingTime = 2.2, ascent = 1.45, discharge = .8, descent = .94
+const launchSpeed = 3.3, springSpeed = 4, unwindTime = .3
 
 type Ticket = { id: number; lane: number; trip: number; time: number; seated: boolean }
 
@@ -34,9 +35,17 @@ export function attachWireworksDrive(world: RAPIER.World, track: CourseTrack, se
     .setTranslation(mid.x, floor.y, mid.z).setRotation({ x: 0, y: Math.sin(yaw), z: 0, w: Math.cos(yaw) }))
   world.createCollider(RAPIER.ColliderDesc.cuboid((liftEnd - liftStart) / 2, .2, 3.06)
     .setTranslation(0, -.2, 0).setFriction(.48), car)
+  const bar = track.sample(liftStart + liftBarrier.x)
+  const gate = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()
+    .setTranslation(bar.x, floor.y + liftBarrier.down, bar.z).setRotation(car.rotation()))
+  world.createCollider(RAPIER.ColliderDesc.capsule(liftBarrier.halfSpan, liftBarrier.radius)
+    .setRotation({ x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 }), gate)
+  register(gate, 'liftGate')
 
   const tickets: Ticket[] = []
   let trip = 0, departure = Infinity, fraction = 0, previous = 0
+  let charge = 0, previousCharge = 0
+  let stroke = 0, barrier = 0, previousBarrier = 0
   function advance(marbles: MarbleState[], bodies: RAPIER.RigidBody[], now: number, dt: number) {
     spools.forEach((body, i) => body.setNextKinematicTranslation(position(i, now + dt)))
     if (now >= departure + ascent + discharge + descent) {
@@ -65,13 +74,25 @@ export function attachWireworksDrive(world: RAPIER.World, track: CourseTrack, se
       tickets.push({ id: m.id, lane, trip: ride, time, seated: false })
     }
     const riders = tickets.filter(t => t.trip === trip)
-    if (departure === Infinity && riders.length && riders.every(t => t.seated)
-        && (riders.length === capacity || tickets.length === marbles.length || now >= riders[0].time + boardingTime)) {
-      departure = now
-    }
+    const closed = riders.length > 0 && (riders.length === capacity || tickets.length === marbles.length
+      || now >= riders[0].time + boardingTime)
+    if (departure === Infinity && closed && riders.every(t => t.seated)) departure = now
+    // A reservation at the inlet can precede actual boarding by several seconds.
+    // Close behind the last passenger, well clear of its trailing edge.
+    const clear = riders.every(t => marbles[t.id].distance > liftStart + liftBarrier.x + track.radius + liftBarrier.radius)
+    previousBarrier = barrier
+    stroke = clamp(stroke + (closed && clear ? dt / .2 : -dt / .1), 0, 1)
+    barrier = ease(0, 1, stroke)
+    gate.setNextKinematicTranslation({ x: bar.x, y: floor.y + liftBarrier.down + (liftBarrier.up - liftBarrier.down) * barrier, z: bar.z })
     const t = now + dt - departure
     previous = fraction
-    fraction = ease(0, ascent, t) - ease(ascent + discharge, ascent + discharge + descent, t)
+    const returned = ease(ascent + discharge, ascent + discharge + descent, t)
+    fraction = ease(0, ascent, t) - returned
+    // A return stroke winds one spring for the whole next load. The latch
+    // holds it through boarding and ascent, then the rollers spin it down.
+    const wound = trip > 0
+    previousCharge = charge
+    charge = returned + (wound ? 1 - ease(ascent, ascent + unwindTime, t) : 0)
     const y = floor.y + liftRise * fraction
     car.setNextKinematicTranslation({ x: mid.x, y, z: mid.z })
     for (const ticket of tickets) {
@@ -84,7 +105,7 @@ export function attachWireworksDrive(world: RAPIER.World, track: CourseTrack, se
         } else if (body.isKinematic()) {
           m.liftOrder = undefined
           body.setBodyType(RAPIER.RigidBodyType.Dynamic, true)
-          const speed = 3.3
+          const speed = wound ? springSpeed : launchSpeed
           body.setLinvel({ x: tx * speed, y: 0, z: tz * speed }, true)
           body.setAngvel({ x: tz * speed / track.radius, y: 0, z: -tx * speed / track.radius }, true)
         }
@@ -113,5 +134,7 @@ export function attachWireworksDrive(world: RAPIER.World, track: CourseTrack, se
     advance, tickets,
     floorAt: (s: number) => s > liftStart && s < liftEnd ? floor.y + fraction * liftRise : undefined,
     height: (alpha: number) => previous + (fraction - previous) * alpha,
+    charge: (alpha: number) => previousCharge + (charge - previousCharge) * alpha,
+    barrier: (alpha: number) => previousBarrier + (barrier - previousBarrier) * alpha,
   }
 }

@@ -737,7 +737,8 @@ export class RaceBroadcast {
     this.scenery?.updateStations?.(gates, displayTime);
     this.scenery?.updateTilt?.(heat?.tiltHits ?? [], displayTime);
     this.scenery?.updateTimber?.(heat?.timberTilt(alpha) ?? 0);
-    this.scenery?.updateLift?.(heat?.wireworks?.height(alpha) ?? 0);
+    const lift = heat?.wireworks, liftHeight = lift?.height(alpha) ?? 0;
+    this.scenery?.updateLift?.(liftHeight, lift?.charge(alpha) ?? 0, lift?.barrier(alpha) ?? 0);
     this.scenery?.setRaceTime?.(displayTime + this.sceneryCue);
     for (const marble of marbles) {
       const mesh = this.balls[marble.id];
@@ -754,7 +755,8 @@ export class RaceBroadcast {
     }
     let pack: MarbleState[] | undefined;
     if (this.mode === 'race') {
-      pack = this.racingShot(marbles, elapsed, gates, contenderIds);
+      const secondLoad = lift?.tickets.some(t => t.trip === 1 && this.displayDistances[t.id] < wireworks.liftEnd);
+      pack = this.racingShot(marbles, elapsed, secondLoad ? liftHeight : undefined, gates, contenderIds);
       this.trails?.update(marbles, this.balls, displayTime);
     }
     if (this.mode === 'podium') {
@@ -845,7 +847,7 @@ export class RaceBroadcast {
     }
   }
 
-  private racingShot(marbles: MarbleState[], elapsed: number, gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
+  private racingShot(marbles: MarbleState[], elapsed: number, springHeight?: number, gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[]) {
     const distances = this.displayDistances;
     // Keep both sides of a close crossing in frame while the contenders roll over the stripe.
     const finishGroup = this.isFinishLineView ? contenderIds : undefined;
@@ -889,7 +891,22 @@ export class RaceBroadcast {
     const fanRiders = this.fanView && lead >= spectralFan.startS - 3 && lead <= spectralFan.endS + spectralFan.runoutLength
       ? racers.filter(m => distances[m.id] >= spectralFan.startS - 3 && distances[m.id] <= spectralFan.endS + 2)
       : undefined;
-    if (this.track.id === 'wireworks' && lead >= wireworks.liftStart - (this.camera.aspect < .8 ? 3.7 : 5.4) && lead < wireworks.liftEnd) {
+    if (springHeight !== undefined && lead >= wireworks.liftEnd && lead < wireworks.sections[8].end
+        && (this.featureShot === 'elevator' || this.featureShot === 'spring')) {
+      // Follow the winding stroke and next launch from the queue. Rejoin the
+      // leaders by the reverse banks even if more than one row is waiting.
+      feature = 'spring';
+      const a = this.track.sample(wireworks.liftStart + 1);
+      const y = a.y + springHeight * wireworks.liftRise;
+      const portrait = this.camera.aspect < .8;
+      this.focusGoal.set(a.x, y - (portrait ? .35 : .95), a.z);
+      const side = portrait ? 2 : 4.3;
+      offset = [-9 * a.tx + side * a.rx, 3.7, -9 * a.tz + side * a.rz];
+      featureFrame = [-3, 3].flatMap(l => {
+        const edge = this.track.sample(wireworks.liftStart, l);
+        return [new THREE.Vector3(edge.x, y - 2.2, edge.z), new THREE.Vector3(edge.x, y + 1, edge.z)];
+      });
+    } else if (this.track.id === 'wireworks' && lead >= wireworks.liftStart - (this.camera.aspect < .8 ? 3.7 : 5.4) && lead < wireworks.liftEnd) {
       // Include both landings and the waiting row for the whole trip.
       feature = 'elevator';
       const a = this.track.sample(wireworks.liftStart + 1);
@@ -1065,9 +1082,9 @@ export class RaceBroadcast {
     const distance = fitDistance(this.camera, this.focusGoal, this.sightLine, subjects, this.track.radius, baseDistance);
     this.positionGoal.copy(this.focusGoal).addScaledVector(this.sightLine, distance);
     if ((old !== this.shot && old >= 0) || feature !== this.featureShot) this.snap();
-    else if (opening && old === this.shot && !feature) {
-      // Ride the pack through the shaft and scoop. Damping then affects the changing
-      // viewing angle and zoom without putting the camera several diameters behind the fall.
+    else if (feature === 'spring' || (opening && old === this.shot && !feature)) {
+      // Match the carriage or falling pack vertically without damping the
+      // translation. The viewing angle and zoom still ease into place.
       const travel = this.relative.subVectors(this.focusGoal, this.previousFocusGoal);
       this.eyes.add(travel);
       this.focus.add(travel);

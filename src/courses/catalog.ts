@@ -15,7 +15,7 @@ export const courses = {
   },
   wireworks: {
     title: 'Wireworks Drop',
-    averageSeconds: 71.3,
+    averageSeconds: 70.4,
     features: ['Twin routes', 'Three-seat lift', 'Wire banks', 'Moving bobbins'],
   },
   frostline: {
