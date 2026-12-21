@@ -112,7 +112,12 @@ export function attachCheckpointRacks(world: RAPIER.World, track: CourseTrack, g
           marble.speed = 0
           gate.pocketAt = elapsed
         } else {
-          const forward = Math.max(0, Math.min(4.2, remaining * 2.6))
+          // In a photo cut the last arrival can still be alongside the final
+          // qualifier, on its right. Leave a ball's length before switching
+          // across it, or contact can carry the rejected ball over the cup.
+          const crossing = along < 1.5 && previousAlong - along < 2 * track.radius
+            && rack.inlet[capacity - 1] < rack.inlet[capacity]
+          const forward = crossing ? 0 : Math.max(0, Math.min(4.2, remaining * 2.6))
           const side = Math.max(-4.3, Math.min(2, (target - lateral) * 4.8))
           driveBelt(body, tx * forward + rx * side, tz * forward + rz * side, track.radius, dt)
         }

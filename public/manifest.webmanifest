@@ -1,7 +1,7 @@
 {
   "name": "Marble Run",
   "short_name": "Marble Run",
-  "description": "Race two to six named marbles across fourteen three-dimensional tracks.",
+  "description": "Race two to six named marbles across sixteen three-dimensional tracks.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

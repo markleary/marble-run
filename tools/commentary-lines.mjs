@@ -50,6 +50,8 @@ export const packs = {
   // Separate new courses so returning players can reuse their cached library.
   tilt: {},
   breakfast: {},
+  mail: {},
+  cyber: {},
   // These are memories from the booth, independent of who's in today's field.
   booth: {
     story: [
@@ -156,6 +158,29 @@ for (const [id, color] of colors.entries()) {
     pendulum: [`That swinging pendulum catches ${color}!`, `Oh! ${color} runs into the pendulum!`],
   }
   for (const [kind, lines] of Object.entries(hits)) packs.obstacles[`hit/${kind}/${id}`] = lines
+  const railHits = {
+    points: [`${color} clips the switch!`, `Those moving points catch ${color}!`],
+    train: [`Oh! ${color} bumps the freight train!`, `Contact with the train for ${color}!`],
+    // The deck and its two rails share a contact event, so both takes cover all three colliders.
+    turntable: [`A knock on the turntable for ${color}!`, `The turntable catches ${color}!`],
+    suitcase: [`${color} hits a suitcase!`, `Oh! Someone’s luggage just caught ${color}!`],
+  }
+  for (const [kind, lines] of Object.entries(railHits)) packs.mail[`hit/${kind}/${id}`] = lines
+  packs.mail['express/' + id] = [
+    `${color} takes the express line!`, `It’s the outside bank for ${color}!`,
+  ]
+  packs.mail['siding/' + id] = [
+    `${color}’s gone the short way around!`, `Down the siding goes ${color}!`,
+  ]
+  packs.mail['merge/' + id] = [
+    `Oh, it’s ${color} by a whisker at the merge!`, `${color} just edges it where the tracks meet!`,
+  ]
+  packs.cyber['hit/skyCab/' + id] = [
+    `A flying taxi clips ${color}!`, `Oh! ${color} tangles with a cab!`,
+  ]
+  packs.cyber['pulse/' + id] = [
+    `${color} catches the boost!`, `A burst of power for ${color}!`,
+  ]
   const pinballHits = {
     bumper: [`Oh! ${color} clips a bumper!`, `A jolt for ${color} off the bumper!`],
     target: [`${color} knocks a target down!`, `Down goes the target! A hit for ${color}!`],

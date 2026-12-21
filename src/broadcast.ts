@@ -12,6 +12,8 @@ import { checkpointRack } from './courses/checkpointRack';
 import { frostlineCue } from './courses/frostline';
 import { afterglowCue } from './courses/afterglow';
 import { santaCue } from './courses/santaObstacles';
+import { cyberCue, skyCabs } from './courses/cyber';
+import { mailCue } from './courses/mail';
 import { breakfastCue } from './courses/breakfastObstacles';
 import { tiltCue } from './courses/tiltObstacles';
 import { motorwayCue, motorwayJumps } from './courses/motorway';
@@ -39,7 +41,41 @@ const obstacleViews: Record<CruxBoardId, Offset> = {
   bumper: [-6.7, 5.8, -2.1], blade: [-9.2, 4.6, .95],
   volume: [-8.6, 6.2, 2.7], return: [-7.8, 7.6, 1.6],
 };
+function follow(offset: Offset, portraitOffset: Offset, aimHeight = .22): Shot {
+  return { offset, portraitOffset, aimHeight, trackRelative: true };
+}
 const shots: Record<CourseId, Shot[]> = {
+  mail: [
+    follow([8.2, 6.6, 6], [9, 7, 1.9]),
+    follow([-5, 10, 6.2], [-7.5, 10.5, 1]),
+    follow([-6, 8, -6], [-7.5, 8.2, -2.6]),
+    follow([-5.7, 7.6, -6.5], [-7.6, 8.5, -2.4]),
+    follow([5, 7.4, 6.7], [7.5, 7.9, 1.9]),
+    follow([-4.6, 10.8, 5.4], [-5.5, 11, 1]),
+    follow([-5.8, 7.4, -6.5], [-7.1, 8, -2.2]),
+    // Move along the fork in one overhead shot before dropping behind the merge.
+    { ...follow([-1.6, 20, -5], [-5, 22, 0]), holdPastEnd: 1 },
+    follow([-7.4, 9.2, -.7], [-8.5, 8, -.4]),
+    follow([-5.6, 9, 6.2], [-7.2, 9.4, 2]),
+    follow([-7.8, 6.4, 4], [-8.5, 7, 1.1]),
+  ],
+  cyber: [
+    follow([9.4, 4.5, -3.5], [9, 5.4, -1.4]),
+    follow([-8.3, 6.2, 3.6], [-8.5, 6.9, 1]),
+    follow([-7.2, 8.8, -4.6], [-8, 8, -1.7]),
+    follow([7.6, 6.8, -5.3], [8, 7.4, -2]),
+    follow([-6.6, 8.1, 5.4], [-7.5, 8, 1.7]),
+    follow([-8.3, 6.9, -3.7], [-8, 7.8, -1]),
+    follow([7.4, 6, 5.9], [8, 7, 1.5]),
+    follow([-6.5, 11.2, -1.8], [-7.2, 10.6, -.5]),
+    follow([-7.8, 7, 4.4], [-8.5, 8, 1.7]),
+    follow([7, 7.5, -4.8], [8, 7.2, -1.8]),
+    follow([-7.4, 7, -4.9], [-8.5, 8, -1]),
+    follow([-8.3, 7, 3.5], [-8, 7, 1]),
+    follow([6.7, 7, 5.8], [8, 7, 1.8]),
+    follow([-6.8, 8.1, 4], [-7.5, 8.6, 1.2]),
+    follow([-9.2, 4.7, -2.7], [-9, 5.6, -.9]),
+  ],
   breakfast: [
     { offset: [8.6, 5.3, -5.6], portraitOffset: [9.2, 6, -2.3], trackRelative: true },
     { offset: [-5.9, 5.6, 8.7], portraitOffset: [-8, 6.8, 3.7], trackRelative: true, aimHeight: .5, holdPastEnd: -4 },
@@ -183,6 +219,8 @@ const shots: Record<CourseId, Shot[]> = {
 };
 
 const settings: Record<CourseId, { sky: string; fog: string; haze: number; preview: Offset; finishApproach?: number }> = {
+  mail: { sky: '#111d36', fog: '#1e3051', haze: .012, preview: [14.4, 8.9, 8.4], finishApproach: 6 },
+  cyber: { sky: '#302153', fog: '#453474', haze: .012, preview: [-12, 4, 4], finishApproach: 6 },
   breakfast: { sky: '#c9ebf2', fog: '#fff0da', haze: .006, preview: [29, 15, 24], finishApproach: 6 },
   tilt: { sky: '#221743', fog: '#422d67', haze: .0035, preview: [7, 10, 27], finishApproach: 6 },
   prism: { sky: '#dedfd6', fog: '#e5e5db', haze: 0.006, preview: [0.57, 0.83, -1.28] },
@@ -382,10 +420,11 @@ export class RaceBroadcast {
     this.fitShadows(track.id === 'crux' ? 175 : 40);
     if (this.scene.background instanceof THREE.Texture) this.scene.background.dispose();
     const christmas = track.id === 'santa';
-    this.scene.environmentIntensity = track.id === 'spectral' || christmas ? .35 : .48;
-    this.hemisphere.color.set(christmas ? '#9dbfe9' : '#fff7e4');
-    this.hemisphere.groundColor.set(christmas ? '#4c546b' : '#786e68');
-    const cool = track.id === 'spectral' || track.id === 'tilt';
+    const night = christmas || track.id === 'mail' || track.id === 'cyber';
+    this.scene.environmentIntensity = track.id === 'spectral' || night ? .35 : .48;
+    this.hemisphere.color.set(night ? '#9dbfe9' : '#fff7e4');
+    this.hemisphere.groundColor.set(night ? '#4c546b' : '#786e68');
+    const cool = track.id === 'spectral' || track.id === 'tilt' || track.id === 'cyber' || track.id === 'mail';
     this.sun.color.set(cool ? '#e7efff' : christmas ? '#ffdec0' : '#ffecd1');
     this.sun.intensity = christmas ? .88 : cool ? 1.55 : 2.3;
     this.scene.background = new THREE.Color(theme.sky);
@@ -528,6 +567,16 @@ export class RaceBroadcast {
       this.snap();
       return;
     }
+    if (this.track.id === 'cyber' || this.track.id === 'mail') {
+      const mail = this.track.id === 'mail';
+      const p = mail ? this.track.sample(2, -1.8) : this.track.sample(skyCabs[0].s + 1.5);
+      this.focusGoal.set(p.x, p.y + (mail ? .1 : 1.1), p.z);
+      const [along, up, side] = settings[this.track.id].preview;
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(along * p.tx + side * p.rx, up,
+        along * p.tz + side * p.rz).multiplyScalar(Math.max(1, (mail ? 1.27 : .83) / this.camera.aspect)));
+      this.snap();
+      return;
+    }
     if (this.track.id === 'motorway') {
       const street = this.track.sections[4];
       const p = this.track.sample(street.start + 12);
@@ -627,6 +676,12 @@ export class RaceBroadcast {
     this.focusGoal.set(p.x + 0.4 * p.tx, p.y + 0.45, p.z + 0.4 * p.tz);
     const k = Math.max(1, 1.4 / this.camera.aspect);
     this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(7.2 * p.tx - 8 * p.rx, 5.4, 7.2 * p.tz - 8 * p.rz).multiplyScalar(k));
+    if (this.track.id === 'mail' || this.track.id === 'cyber') {
+      this.focusGoal.y += .8;
+      const side = this.track.id === 'mail' ? 4.9 : -3.7;
+      this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(11 * p.tx + side * p.rx, 5.6, 11 * p.tz + side * p.rz)
+        .multiplyScalar(Math.max(1, 1.21 / this.camera.aspect)));
+    }
     if (this.track.id === 'tilt' || this.track.id === 'breakfast') {
       this.focusGoal.set(p.x, p.y + 1.65, p.z);
       this.positionGoal.copy(this.focusGoal).add(new THREE.Vector3(11, 5.7, -5.7).multiplyScalar(k));
@@ -646,6 +701,7 @@ export class RaceBroadcast {
   setHeatSeed(seed: number) {
     this.sceneryCue = this.track.id === 'afterglow' ? afterglowCue(seed) : this.track.id === 'santa' ? santaCue(seed)
       : this.track.id === 'motorway' ? motorwayCue(seed) : this.track.id === 'frostline' ? frostlineCue(seed)
+      : this.track.id === 'mail' ? mailCue(seed) : this.track.id === 'cyber' ? cyberCue(seed)
       : this.track.id === 'tilt' ? tiltCue(seed) : this.track.id === 'breakfast' ? breakfastCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
@@ -696,7 +752,8 @@ export class RaceBroadcast {
     if (this.track.id === 'crux' && this.mode === 'preview') {
       this.sun.target.position.copy(this.previewCenter);
       this.sun.position.copy(sunOffset).multiplyScalar(5).add(this.previewCenter);
-    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway' || this.track.id === 'tilt' || this.track.id === 'breakfast') {
+    } else if (this.track.id === 'kepler' || this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'afterglow' || this.track.id === 'santa' || this.track.id === 'motorway'
+        || this.track.id === 'tilt' || this.track.id === 'breakfast' || this.track.id === 'mail' || this.track.id === 'cyber') {
       // Move in whole shadow-map texels along the light's axes. Otherwise
       // shadows on static railings crawl as the camera tracks the pack.
       const texel = 2 * this.sun.shadow.camera.right / this.sun.shadow.mapSize.x;
@@ -714,6 +771,9 @@ export class RaceBroadcast {
       this.inset.show(subjects);
       if (subjects.length) inset = this.chaseRect ??= this.inset.frame.getBoundingClientRect();
       if (inset || this.mainScale < 1) this.keepPackClear(pack, inset, dt);
+    }
+    if (this.track.id === 'mail' && this.scene.fog instanceof THREE.FogExp2) {
+      this.scene.fog.density = Math.min(settings.mail.haze, .22 / this.focus.distanceTo(this.eyes));
     }
     this.scenery?.frameCamera?.(this.camera);
     this.renderer.render(this.scene, this.camera);
@@ -791,8 +851,13 @@ export class RaceBroadcast {
     let offset: Offset;
     let feature = '';
     let featureFrame: THREE.Vector3[] | undefined;
+    const cityOrYard = this.track.id === 'cyber' || this.track.id === 'mail';
+    // Cut to the downstream camera as the leader passes under the sign.
+    const cutApproach = cityOrYard ? 2.4 : 4.5;
+    const funnel = cityOrYard && gates?.find(g => g.cut && g.phase === 'ready'
+      && lead >= g.entryS && lead < g.s - cutApproach);
     const station = gates?.find(g => g.cut && (g.phase === 'loading'
-      || (g.phase === 'ready' && lead >= g.s - 4.5 && lead <= g.s + checkpointRack.seatOffset + 1)
+      || (g.phase === 'ready' && lead >= g.s - cutApproach && lead <= g.s + checkpointRack.seatOffset + 1)
       || (g.releasedAt !== null && elapsed - g.releasedAt < 1.1)));
     const jumps = this.track.id === 'crux' ? cruxJumps : this.track.id === 'motorway' ? motorwayJumps : undefined;
     const jump = jumps?.find(j => lead >= j.rampStart - 2 && lead <= j.catchEnd);
@@ -813,6 +878,7 @@ export class RaceBroadcast {
       const portrait = this.camera.aspect < .8;
       // Look back from the release bar so the side branch crosses the screen.
       const [along, height, side] = loading ? [9.7, 9.1, portrait ? -.9 : -2.5]
+        : cityOrYard ? [7.5, 11.5, -.65]
         : portrait && this.track.id === 'spectral' ? [10, 10, -.9] // Keep the tall safety rail clear of the cut line.
         : [portrait ? 7.4 : 9.7, 8.0, portrait ? -8.6 : -4.6];
       offset = [anchor.tx * along + anchor.rx * side, height, anchor.tz * along + anchor.rz * side];
@@ -828,6 +894,10 @@ export class RaceBroadcast {
         const across = new THREE.Vector3(offset[2], 0, -offset[0]).normalize();
         for (const side of [-1, 1]) featureFrame.push(dial.clone().addScaledVector(across, side * spectralDial.radius));
       }
+    } else if (funnel) {
+      // Sight straight down the taper so neither upper rail hides a marble.
+      feature = 'inlet-' + funnel.number;
+      offset = [-6 * p.tx, 11.2, -6 * p.tz];
     } else if (this.fanView && fanRiders?.length) {
       feature = 'fan-deck';
       // Hold the stationary mouths and the traveling pockets in one shot.
@@ -907,6 +977,9 @@ export class RaceBroadcast {
           offset = this.camera.aspect < .8 ? [7.5, 6.7, 4.7] : [4.8, 6.3, 9.5];
         } else if (this.track.id === 'tilt' || this.track.id === 'breakfast') {
           offset = this.camera.aspect < .8 ? [9, 6.8, 1.3] : [6, 6.4, 8.5];
+        } else if (this.track.id === 'mail' || this.track.id === 'cyber') {
+          const side = this.camera.aspect < .8 ? 1.7 : 7.9;
+          offset = [-6.4 * line.tx + side * line.rx, 7.5, -6.4 * line.tz + side * line.rz];
         } else if (this.track.id === 'spectral' || this.track.id === 'motorway') {
           offset = [-3.1 * line.tx + 8.8 * line.rx, 5.6, -3.1 * line.tz + 8.8 * line.rz];
         } else offset = [1.8 * line.tx, 5.5, 10.4];
@@ -929,9 +1002,9 @@ export class RaceBroadcast {
         this.focusGoal.divideScalar(totalWeight);
         this.focusGoal.y += shot.aimHeight ?? 0;
       }
-      // Keep the whisk and its bypass together even when the leaders are
-      // all against one rail. Use the same framing for the sliding pin.
-      if (this.track.id === 'breakfast' && (this.shot === 3 || this.shot === 5)) {
+      // Keep both routes in view even when every leader hugs one rail.
+      if ((this.track.id === 'breakfast' && (this.shot === 3 || this.shot === 5))
+          || (this.track.id === 'mail' && this.shot === 7)) {
         this.focusGoal.set(p.x, p.y + .5, p.z);
         featureFrame = pack.map(m => this.balls[m.id].position);
         for (const lateral of [-this.track.halfWidth, this.track.halfWidth]) {

@@ -4,6 +4,7 @@ import { checkpointRack, checkpointRackSlot } from '../src/courses/checkpointRac
 import { FIXED_DT, RaceSimulation } from '../src/simulation'
 import type { CourseTrack } from '../src/track'
 import { watchSpectralFan } from './check-spectral'
+import { watchMail } from './check-mail'
 
 function checkPhotoCut(track: CourseTrack) {
   const race = new RaceSimulation(track, 6, 1, 'knockout')
@@ -175,17 +176,20 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
     let matchingClocks = 0
     let fanCrossings = 0
     let bothHitFaders = 0
+    const mail = track.id === 'mail' && count === track.laneCount ? watchMail(track) : undefined
     for (let seed = firstSeed; seed < firstSeed + repetitions; seed++) {
       const race = new RaceSimulation(track, count, seed, 'knockout')
       try {
         const lastGate = race.competition!.gates.at(-1)!
         const crossings = watchCheckpointOrder(track, race)
         const checkPocket = watchSidePockets(track, race)
+        const yard = mail?.watch()
         const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined
         const faderHits = track.id === 'afterglow' && lastGate.cut ? new Set<number>() : undefined
         race.release()
         while (!race.finished && !race.failure) {
-          race.step()
+          const impacts = race.step()
+          yard?.observe(race, impacts)
           crossings.observe()
           fan?.observe()
           checkPocket()
@@ -200,6 +204,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         }
         assert.ok(race.finished, `${track.id} knockout with ${count} racers, seed ${seed}: ${race.failure}`)
         crossings.verify()
+        yard?.finish(race)
         if (fan) fanCrossings += fan.verify()
         const order = [...race.marbles].sort(compareRacePosition)
         const cuts = Math.min(count - 2, race.competition!.gates.length)
@@ -261,6 +266,7 @@ export function checkCheckpointKnockouts(track: CourseTrack, firstSeed: number, 
         maxGapSeconds: +finalGaps[finalGaps.length - 1].toFixed(3),
       } }),
       ...(track.id === 'spectral' && { fanCrossings }),
+      ...(mail && { mail: mail.report(repetitions) }),
       winningSeconds: [Math.min(...winners), Math.max(...winners)].map(t => +t.toFixed(2)) }))
     const label = `${track.id}, ${count} entrants, seeds ${firstSeed}–${firstSeed + repetitions - 1}`
     if (finalGaps.length >= 4) {

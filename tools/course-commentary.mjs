@@ -1,6 +1,74 @@
 // The lead marble has just entered the named section. Keep the calls true
 // for a runaway leader as well as a pack, in either race format.
 export const courseCalls = {
+  mail: {
+    'Flying Switch': [
+      'Watch those points! A flick can send you down a different track!',
+      'Here comes the flying switch!',
+    ],
+    'Semaphore Bend': [
+      'Around Semaphore Bend we go!',
+      'Next stop, the freight crossing!',
+    ],
+    'Railroad Crossing': [
+      'Keep an eye on the signal lamps!',
+      'Mind the train! There’s room to slip past on the side!',
+    ],
+    Turntable: [
+      'Now for a spin on the turntable!',
+      'Which exit will that turntable give us?',
+    ],
+    'Sorting Loop': [
+      'Here comes the long sweep of the sorting loop!',
+      'Round the yard and on towards the express line!',
+    ],
+    'Express Line': [
+      'Two routes here! The fast bank or the short siding?',
+      'It’s a race to the merge!',
+    ],
+    'Baggage Claim': [
+      'Watch the luggage on those belts!',
+      'Here we are at baggage claim! Mind the suitcases!',
+    ],
+    'Platform Sprint': [
+      'All aboard for the platform sprint!',
+      'One last dash down the platform!',
+    ],
+  },
+  cyber: {
+    'Pulse Boulevard': [
+      'Watch the lights! The boost switches lanes!',
+      'We’re on Pulse Boulevard! Catch the glow for a burst of speed!',
+    ],
+    'Neon Narrows': [
+      'Into the twists of the Neon Narrows!',
+      'Look how quickly those bends change direction!',
+    ],
+    'Skycab Slalom': [
+      'Here come the flying taxis! Find a gap!',
+      'Time to dodge the cabs in the sky!',
+    ],
+    'Reactor Loop': [
+      'Hold on for the reactor loop!',
+      'A sweeping turn above the city!',
+    ],
+    'Wind Tunnel': [
+      'Those jets can blow you right off the boost!',
+      'Watch for a crosswind in the tunnel!',
+    ],
+    'Circuit Switchbacks': [
+      'Here come the switchbacks!',
+      'One bend feeds straight into the next!',
+    ],
+    'Rush Hour': [
+      'Rush hour! And there’s a boost in the middle of the traffic!',
+      'Back among the flying taxis!',
+    ],
+    Overdrive: [
+      'Into overdrive! Watch the boost lanes!',
+      'Catch a pulse here and the finish is in reach!',
+    ],
+  },
   prism: {
     'Prism Rollers': [
       'Here come the first ripples in the track!',

@@ -14,6 +14,8 @@ import { createKeplerScenery } from './keplerScenery'
 import { createSpectralScenery } from './spectralScenery'
 import { createAfterglowScenery } from './afterglowScenery'
 import { createSantaScenery } from './santaScenery'
+import { createMailScenery } from './mailScenery'
+import { createCyberScenery } from './cyberScenery'
 import { createTiltScenery } from './tiltScenery'
 import { createBreakfastScenery } from './breakfastScenery'
 import { createMotorwayScenery } from './motorwayScenery'
@@ -57,7 +59,7 @@ const scenery = {
   wireworks: createWireworksScenery, orrery: createOrreryScenery, tideglass: createTideglassScenery,
   kepler: createKeplerScenery, crux: createCruxScenery, spectral: createSpectralScenery,
   afterglow: createAfterglowScenery, santa: createSantaScenery, motorway: createMotorwayScenery, tilt: createTiltScenery,
-  breakfast: createBreakfastScenery,
+  breakfast: createBreakfastScenery, mail: createMailScenery, cyber: createCyberScenery,
 }
 
 export type CourseScenery = THREE.Group & {

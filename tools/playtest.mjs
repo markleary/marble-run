@@ -137,6 +137,20 @@ async function landmarkTimes(id, seed, sections, format = 'endurance', count = 6
         featureShots[name] = () => heat.marbles.some(marble => marble.distance >= firstCar.s - track.radius);
       }
     }
+    if (id === 'mail') {
+      const { points, train, turntable, suitcases } = await tsImport('../src/courses/mail.ts', import.meta.url);
+      for (const [name, item] of [['Flying Switch', points], ['Railroad Crossing', train], ['Turntable', turntable], ['Baggage Claim', suitcases[0]]]) {
+        featureShots[name] = () => heat.marbles.some(m => m.distance >= item.s);
+      }
+    }
+    if (id === 'cyber') {
+      const { pulseLanes, skyCabs, sideJets } = await tsImport('../src/courses/cyber.ts', import.meta.url);
+      const reaches = s => () => heat.marbles.some(m => m.distance >= s);
+      featureShots['Pulse Boulevard'] = reaches(pulseLanes[0].start + 4);
+      featureShots['Skycab Slalom'] = reaches(skyCabs[0].s - 2);
+      featureShots['Wind Tunnel'] = reaches(sideJets[0].start + 4);
+      featureShots['Rush Hour'] = reaches(skyCabs[3].s - 2);
+    }
     if (id === 'breakfast') {
       const { paddles, tray } = await tsImport('../src/courses/breakfastObstacles.ts', import.meta.url);
       // Catch the leading pack over the slots and the split between the two decks.
@@ -434,7 +448,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.start-button')?.disabled === false, undefined, { timeout: 90000 });
   const byTime = Object.values(courses).sort((a, b) => a.averageSeconds - b.averageSeconds).map(course => course.title);
   const checkpoints = byTime.filter(name => name in checkpointTracks);
-  for (const [title, count] of [['Afterglow FM', 4], ['Matchbox Motorway', 4], ['Crux Mountain Masters', 4], ['Spectral Relay', 5]]) {
+  for (const [title, count] of [['Afterglow FM', 4], ['Matchbox Motorway', 4], ['Midnight Mail', 4], ['Cyberpunk City', 4], ['Crux Mountain Masters', 4], ['Spectral Relay', 5]]) {
     assert.equal(checkpointTracks[title], count);
   }
   assert.deepEqual(await page.locator('.track-picker [data-course]').allTextContents(),
@@ -642,7 +656,9 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2 };
+  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2, mail: 5, cyber: 1 };
+  const mail = await landmarkTimes('mail', seeds.mail, ['Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim']);
+  const cyber = await landmarkTimes('cyber', seeds.cyber, ['Pulse Boulevard', 'Skycab Slalom', 'Reactor Loop', 'Wind Tunnel', 'Rush Hour', 'Overdrive']);
   const breakfast = await landmarkTimes('breakfast', seeds.breakfast, [
     'The Toaster', 'Pancake Stack', 'Eggbeater Alley', 'The Rolling Pin', 'Cereal Bowl Chaos', 'The Spatula',
   ]);
@@ -660,6 +676,8 @@ try {
     jumpShots[id] = clock(time - .04);
   }
   for (const [title, id, shots] of [
+    ['Midnight Mail', 'mail', Object.entries(mail).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
+    ['Cyberpunk City', 'cyber', Object.entries(cyber).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ['Breakfast of Champions', 'breakfast', Object.entries(breakfast).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ['Tilt City', 'tilt', Object.entries(tilt).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ["Santa's Balls", 'santa', Object.entries(santa).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
@@ -755,7 +773,7 @@ try {
       await page.evaluate(() => { delete window.playtestActionShot; });
     }
     for (const [time, shot] of shots) {
-      const freeze = id === 'spectral' || id === 'motorway' || id === 'tilt' || id === 'breakfast' || time === jumpShots[id]
+      const freeze = id === 'mail' || id === 'cyber' || id === 'spectral' || id === 'motorway' || id === 'tilt' || id === 'breakfast' || time === jumpShots[id]
         || ['chase-camera', 'peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
       if (freeze) {
         const approach = clock(Math.max(0, clockSeconds(time) - 1));
@@ -804,6 +822,7 @@ try {
     const musicSeconds = await page.evaluate(() => window.playtestMusicSeconds);
     assert.ok(musicSeconds > (id === 'spectral' ? 120 : 10), title + ' must play its decoded music loop.');
     if (id === 'breakfast') assert.ok(musicSeconds >= 85, 'Sunny Side Swing must play its full arrangement.');
+    if (id === 'mail' || id === 'cyber') assert.ok(musicSeconds >= 90, title + ' must play its full arrangement.');
     if (id === 'tilt') assert.ok(musicSeconds >= 90, 'Quarter After Midnight must play its full arrangement.');
     if (id === 'crux') {
       const scoreSeconds = cruxScore.bars * 4 * 60 / cruxScore.bpm;
@@ -852,7 +871,7 @@ try {
       await page.getByRole('button', { name: 'Change setup' }).click();
     }
   }
-  assert.equal(await tally(), 31);
+  assert.equal(await tally(), 37);
   assert.deepEqual([...loadedMusic].sort(), Object.keys(courses).sort());
   await page.reload();
   await fieldButton(6).click();
@@ -861,7 +880,7 @@ try {
   await assertStandings(expectedScores);
   await capture('standings');
   await resetStandings('all-time', true);
-  assert.equal(await tally(), 31);
+  assert.equal(await tally(), 37);
   await assertStandings(expectedScores);
   await resetStandings('all-time');
   assert.equal(await tally(), 0);
@@ -875,7 +894,7 @@ try {
   await assertStandings(sessionScores);
   await page.getByRole('button', { name: 'Close standings' }).click();
   assert.deepEqual(issues, []);
-  console.log('Passed fourteen courses, fourteen soundtracks, named entrants, restart, thirty-one timed heats and cumulative podium scoring:', game);
+  console.log('Passed sixteen courses, sixteen soundtracks, named entrants, restart, thirty-seven timed heats and cumulative podium scoring:', game);
 } finally {
   await browser.close();
   if (server) await new Promise(resolve => server.httpServer.close(resolve));

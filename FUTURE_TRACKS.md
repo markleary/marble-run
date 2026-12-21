@@ -1,24 +1,11 @@
 # Future Marble Run tracks
 
-These three concepts are candidates for a future build. [ROADMAP.md](ROADMAP.md) covers playable courses, including [Breakfast of Champions](ROADMAP.md#breakfast-of-champions). Each pitch below includes a moment the camera and Viraj should catch together. The quoted calls are proposed scripts. Record them when the corresponding race event can be detected reliably.
+These two concepts are candidates for a future build. [ROADMAP.md](ROADMAP.md) covers playable courses, including [Breakfast of Champions](ROADMAP.md#breakfast-of-champions) and [Midnight Mail](ROADMAP.md#midnight-mail). Each pitch below includes a moment the camera and Viraj should catch together. The quoted calls are proposed scripts. Record them when the corresponding race event can be detected reliably.
 
 | Course | Target duration | Signature pass |
 | --- | --- | --- |
-| [Midnight Mail](#midnight-mail) | 100–130 seconds | The siding wins the merge, then the express line carries more speed out |
 | [Big Top Blitz](#big-top-blitz) | 90–120 seconds | A marble on the lower recovery path passes a tightrope racer |
 | [The Great Game Show](#the-great-game-show) | 110–140 seconds | A late shortcut changes the podium in front of a studio audience |
-
-## Midnight Mail
-
-Run the night shift in a miniature freight yard under swinging lamps. Steam engines, signal boxes and lit warehouse windows frame a polished metal railway.
-
-1. **The Flying Switch** sends successive marbles down different sidings as a set of points changes position.
-2. **The Railroad Crossing** lets a passing freight train obstruct part of the deck. Signal lamps warn of approaching cars and an open bypass keeps the field moving.
-3. **The Turntable** rotates a short section of rail to feed several exit lanes. A shallow catch deck beneath the gaps returns missed transfers to the race.
-4. **The Express Line** pits a long, fast bank against a short, technical siding. The inside route can get to the merge first and still lose the next straight.
-5. **Baggage Claim** carries suitcases across conveyor belts on the station approach. The last gap opens onto the platform sprint.
-
-Keep both branches in a single overhead shot, then follow the pair through the merge. Use route-entry sensors and time the actual merge crossing. *“Violet takes the express line!”* … *“Azure's gone the short way around!”* … *“Oh, it's Azure by a whisker!”* Save the last call for a measured close crossing.
 
 ## Big Top Blitz
 

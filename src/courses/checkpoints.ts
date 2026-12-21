@@ -6,6 +6,10 @@ import { checkpointRack } from './checkpointRack'
  * The straight deck must accommodate the entire funnel, qualifying rack and launch belt. */
 type Entry = readonly [section: string, fraction: number, offset?: number]
 const entries: Partial<Record<CourseId, readonly Entry[]>> = {
+  mail: [
+    ['Flying Switch', 0, 30], ['Railroad Crossing', 0, 43],
+    ['Turntable', 0, 43], ['Signal Straight', 0, 20],
+  ],
   crux: [
     ['Dyno Straight', .82, -checkpointRack.funnelLength],
     ['Blade Slalom', .75, -checkpointRack.funnelLength],
@@ -22,6 +26,10 @@ const entries: Partial<Record<CourseId, readonly Entry[]>> = {
   motorway: [
     ['Service Plaza', 0, 9], ['Cross Traffic', 0, 46],
     ['Customs Lane', 0, 28], ['Pit Lane', 0, 13],
+  ],
+  cyber: [
+    ['Upper Terminal', 0, 12], ['Arc Station', 0, 12],
+    ['Data Exchange', 0, 12], ['Lower Terminal', 0, 12],
   ],
   afterglow: [
     ['Crossfader Alley', 1, -29],

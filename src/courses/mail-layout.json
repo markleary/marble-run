@@ -1,0 +1,202 @@
+{
+  "seed": 1296124236,
+  "origin": {
+    "x": -41,
+    "z": 67,
+    "angle": 0
+  },
+  "laneCount": 6,
+  "halfWidth": 4.2,
+  "startS": 1.1,
+  "finishS": 550.075206967054,
+  "sections": [
+    {
+      "name": "Dispatch Yard",
+      "start": 0,
+      "end": 20
+    },
+    {
+      "name": "Flying Switch",
+      "start": 20,
+      "end": 83
+    },
+    {
+      "name": "Semaphore Bend",
+      "start": 83,
+      "end": 130.1238898038469
+    },
+    {
+      "name": "Railroad Crossing",
+      "start": 130.1238898038469,
+      "end": 213.1238898038469
+    },
+    {
+      "name": "Boiler Curve",
+      "start": 213.1238898038469,
+      "end": 260.2477796076938
+    },
+    {
+      "name": "Turntable",
+      "start": 260.2477796076938,
+      "end": 343.2477796076938
+    },
+    {
+      "name": "Sorting Loop",
+      "start": 343.2477796076938,
+      "end": 390.3716694115407
+    },
+    {
+      "name": "Express Line",
+      "start": 390.3716694115407,
+      "end": 449.075206967054
+    },
+    {
+      "name": "Signal Straight",
+      "start": 449.075206967054,
+      "end": 501.075206967054
+    },
+    {
+      "name": "Baggage Claim",
+      "start": 501.075206967054,
+      "end": 532.075206967054
+    },
+    {
+      "name": "Platform Sprint",
+      "start": 532.075206967054,
+      "end": 557.075206967054
+    }
+  ],
+  "runs": [
+    {
+      "length": 20,
+      "curvature": 0
+    },
+    {
+      "length": 63,
+      "curvature": 0
+    },
+    {
+      "length": 47.1238898038469,
+      "curvature": -0.06666666666666667
+    },
+    {
+      "length": 83,
+      "curvature": 0
+    },
+    {
+      "length": 47.1238898038469,
+      "curvature": 0.06666666666666667
+    },
+    {
+      "length": 83,
+      "curvature": 0
+    },
+    {
+      "length": 47.1238898038469,
+      "curvature": -0.06666666666666667
+    },
+    {
+      "length": 22,
+      "curvature": 0
+    },
+    {
+      "length": 26.70353755551324,
+      "curvature": 0.058823529411764705
+    },
+    {
+      "length": 10,
+      "curvature": 0
+    },
+    {
+      "length": 52,
+      "curvature": 0
+    },
+    {
+      "length": 31,
+      "curvature": 0
+    },
+    {
+      "length": 18,
+      "curvature": 0
+    },
+    {
+      "length": 7,
+      "curvature": 0
+    }
+  ],
+  "launchTrims": [
+    0.1,
+    0.08,
+    0,
+    0,
+    0.08,
+    0.1
+  ],
+  "points": {
+    "kind": "points",
+    "s": 28,
+    "length": 5,
+    "width": 0.24,
+    "height": 0.45,
+    "phase": 2.0708696558734427,
+    "period": 3.6
+  },
+  "train": {
+    "kind": "train",
+    "s": 153.1238898038469,
+    "length": 1.38,
+    "width": 3.4,
+    "height": 1.2,
+    "phase": 3.7890150751380576,
+    "period": 8,
+    "wagonOffset": 3.45
+  },
+  "turntable": {
+    "kind": "turntable",
+    "s": 281.2477796076938,
+    "length": 5.4,
+    "width": 5.4,
+    "height": 0.18,
+    "phase": 1.1863034972280844,
+    "period": 6.5,
+    "railLength": 5.1,
+    "railWidth": 0.16,
+    "gauge": 1.2
+  },
+  "express": {
+    "entry": 404.3716694115407,
+    "merge": 448.075206967054
+  },
+  "suitcases": [
+    {
+      "kind": "suitcase",
+      "s": 507.075206967054,
+      "length": 0.8,
+      "width": 1.2,
+      "height": 0.78,
+      "period": 4.6,
+      "phase": 4.099124452506946,
+      "travel": 1.35
+    },
+    {
+      "kind": "suitcase",
+      "s": 517.075206967054,
+      "length": 0.8,
+      "width": 1.2,
+      "height": 0.78,
+      "period": 4.1,
+      "phase": 3.475127722069888,
+      "travel": 1.7
+    },
+    {
+      "kind": "suitcase",
+      "s": 527.075206967054,
+      "length": 0.8,
+      "width": 1.2,
+      "height": 0.78,
+      "period": 3.7,
+      "phase": 6.114156220816815,
+      "travel": 1.45
+    }
+  ]
+}
