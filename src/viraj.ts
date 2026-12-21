@@ -49,6 +49,7 @@ export function warmCommentary() {
 export class Viraj {
   private request = 0;
   private pending = false;
+  private victory?: Promise<void>;
   private current?: AudioBufferSourceNode;
   private recent = new Map<string, number[]>();
 
@@ -57,11 +58,27 @@ export class Viraj {
   stop() {
     this.request++;
     this.pending = false;
+    this.victory = undefined;
     this.current?.stop();
     this.current = undefined;
   }
 
   async speak(key: string, context: AudioContext, output: GainNode, music: GainNode) {
+    const winner = key.startsWith('win/') || key.startsWith('narrow/');
+    const champion = key.startsWith('champion/');
+    // Both calls can arrive in one frame. Wait for the race winner to start
+    // before issuing another request, then let play() wait for the clip to end.
+    if (champion && this.victory) {
+      const victory = this.victory;
+      await victory;
+      if (victory !== this.victory) return; // Muted, restarted or superseded.
+    }
+    const started = this.play(key, context, output, music, winner || champion);
+    this.victory = winner ? started : undefined;
+    return started;
+  }
+
+  private async play(key: string, context: AudioContext, output: GainNode, music: GainNode, result: boolean) {
     const group = bank.get(key);
     if (!group) return;
     const { pack, takes } = group;
@@ -70,18 +87,21 @@ export class Viraj {
     const choice = choices[Math.floor(Math.random() * choices.length)];
     const [offset, length] = takes[choice] as [number, number, string];
     const request = ++this.request;
-    const winner = key.startsWith('win/') || key.startsWith('narrow/');
     const requested = context.currentTime;
-    const expired = () => request !== this.request || context.currentTime - requested > (winner ? 3 : .8);
+    const expired = () => request !== this.request || context.currentTime - requested > (result ? 3 : .8);
     try {
       // A slow pack must not silence calls from the ones that are already here.
-      const bytes = await load(pack);
-      if (expired()) return;
+      // A stalled winner pack must not hold the championship call past the
+      // winner's three-second loading window. Leave the shared download alive.
+      const bytes = await (result
+        ? Promise.race([load(pack), new Promise<undefined>(resolve => setTimeout(resolve, 3000))])
+        : load(pack));
+      if (!bytes || expired()) return;
       this.pending = true;
       const clip = await context.decodeAudioData(bytes.slice(offset, offset + length));
       if (expired()) return;
-      // Leave a photo finish call intact even if the clocks resolve mid-sentence.
-      if (winner && this.current) {
+      // Let a photo finish or race victory call play out before the next result.
+      if (result && this.current) {
         await new Promise(resolve => this.current!.addEventListener('ended', resolve, { once: true }));
         if (request !== this.request) return;
       }

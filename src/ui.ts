@@ -6,6 +6,10 @@ import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800-italic.css';
 import '@fontsource/ibm-plex-mono/latin-500.css';
 import './style.css';
+import { colorDot, escapeText, icon } from './uiKit';
+import { completeRound, parseGrandPrix, rankCup, type Cup, type GrandPrix, type Round } from './grandPrix';
+import { cupPicker, cupResults, cupTicker, resumeButton } from './grandPrixUI';
+import type { GrandPrixCall } from './commentary';
 import { setupInstall } from './install';
 import { liveries } from './liveries';
 import { checkpointCourseIds, courseIds, courses, fieldSizes, standardCourseIds } from './courses/catalog';
@@ -30,32 +34,11 @@ export interface RaceRow {
 }
 
 export interface UIActions {
-  onStart: (racers: Racer[], format: CheckpointFormat) => void;
+  onStart: (racers: Racer[], round: Round) => void;
   onSetup: () => void;
   onSound: (enabled: boolean) => void;
   onCommentary: (enabled: boolean) => void;
   onPreview: (racers: Racer[], course: CourseId) => void;
-}
-
-const icons = {
-  sound: '<path d="M11.5 4.5 6.7 8.4H3v7.2h3.7l4.8 3.9z"/><path d="M15 8a5.6 5.6 0 0 1 0 8m3-11a9.5 9.5 0 0 1 0 14"/>',
-  mute: '<path d="M11.5 4.5 6.7 8.4H3v7.2h3.7l4.8 3.9z"/><path d="m16 9 6 6m0-6-6 6"/>',
-  commentary: '<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5V22m-3 0h6"/>',
-  commentaryOff: '<path d="M8.6 4.6A3.5 3.5 0 0 1 15.5 5.5v6M8.5 8.5v3a3.5 3.5 0 0 0 5.8 2.6M5 10.5v1a7 7 0 0 0 11.9 5M19 10.5v1q0 .9-.25 1.8M12 18.5V22m-3 0h6M2 2l20 20"/>',
-  expand: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>',
-  collapse: '<path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>',
-  trophy: '<path d="M7 3h10v6a5 5 0 0 1-10 0V3Zm5 12v5m-4 1h8M7 6H3v2c0 2.4 1.8 4 4.6 4m9.4-6h4v2c0 2.4-1.8 4-4.6 4"/>',
-  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
-  replay: '<path d="M3.5 10a8.5 8.5 0 1 1 .4 5M3.5 4v6h6"/>',
-  close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  check: '<path d="m5 12 4 4 10-10"/>',
-  flag: '<path d="M5 21V4c4-3 7 3 14 0v10c-7 3-10-3-14 0"/>',
-  download: '<path d="M12 3v11m-4-4 4 4 4-4M5 16v4h14v-4"/>',
-  chevron: '<path d="m6 9 6 6 6-6"/>',
-} as const;
-
-function icon(key: keyof typeof icons) {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + icons[key] + '</svg>';
 }
 
 function bindFullscreen(button: HTMLButtonElement, status: HTMLElement) {
@@ -91,10 +74,6 @@ function bindFullscreen(button: HTMLButtonElement, status: HTMLElement) {
   button.hidden = false;
 }
 
-function escapeText(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
-}
-
 function readSetting(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
@@ -104,6 +83,10 @@ function writeSetting(key: string, value: string) {
 }
 
 const setupKey = 'marble-run:setup:v2';
+const grandPrixKey = 'marble-run:grand-prix:v1';
+function newId() {
+  return globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
 const soundKey = 'marble-run:sound:v1';
 const commentaryKey = 'marble-run:commentary:v1';
 interface Entry { name: string; livery: number }
@@ -140,10 +123,6 @@ function clock(seconds: number) {
   return minutes + ':' + String(Math.floor(value / 100) % 60).padStart(2, '0') + '.' + String(value % 100).padStart(2, '0');
 }
 
-function colorDot(color: string) {
-  return '<span class="identity-dot" aria-hidden="true" style="--livery:' + color + '"></span>';
-}
-
 function courseButton(id: CourseId) {
   const { title, averageSeconds } = courses[id];
   const timing = checkpointCourseIds.includes(id) ? 'Average Endurance time' : 'Average race time';
@@ -157,6 +136,13 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   let ready = false;
   let racers: Racer[] = [];
   let raceId = '';
+  let preview = config.course;
+  let selectedCup: Cup | undefined;
+  let savedValue = readSetting(grandPrixKey);
+  let saved = parseGrandPrix(savedValue);
+  let gp: GrandPrix | undefined;
+  let cupCall: GrandPrixCall | undefined;
+  let currentRound: Round = config;
   let lastOrder = '';
   let lastClock = '';
   let lastChase = '';
@@ -185,6 +171,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
         <button class="order-toggle" type="button" aria-label="Full running order" aria-controls="running-order" aria-expanded="false">${icon('chevron')}</button>
       </div>
       <ol class="running-order" id="running-order"></ol>
+      <div class="gp-ticker" hidden></div>
       <div class="checkpoint-steps" aria-hidden="true" hidden></div>
       <div class="checkpoint-status" role="status" hidden></div>
     </section>
@@ -218,6 +205,12 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     <dialog class="install-dialog" id="install-help" aria-labelledby="install-title">
       <h2 id="install-title">Install Marble Run</h2><p></p>
       <form method="dialog"><button type="submit" class="secondary-button">Done</button></form>
+    </dialog>
+    <dialog class="reset-dialog gp-confirm" aria-labelledby="replace-title">
+      <h2 id="replace-title">Replace saved Grand Prix?</h2>
+      <p></p>
+      <form method="dialog" class="reset-actions"><button class="secondary-button" autofocus>Cancel</button>
+        <button class="primary-button" value="replace">Replace</button></form>
     </dialog>`;
 
   function element<T extends Element>(selector: string): T { return container.querySelector<T>(selector)!; }
@@ -226,6 +219,8 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   const chaseFrame = element<HTMLElement>('.chase-camera');
   const chaseRacers = element<HTMLElement>('.chase-racers');
   const runningOrder = element<HTMLOListElement>('.running-order');
+  const ticker = element<HTMLElement>('.gp-ticker');
+  const replace = element<HTMLDialogElement>('.gp-confirm');
   const time = element<HTMLElement>('.race-clock');
   const broadcastStatus = element<HTMLElement>('.on-air span');
   const checkpointStatus = element<HTMLElement>('.checkpoint-status');
@@ -327,11 +322,17 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     element<HTMLButtonElement>('.standings-choices [aria-pressed=true]').focus();
   });
 
-  function selectCourse(course: CourseId) {
-    config.course = course;
+  function labelCourse(course: CourseId) {
     const selected = courses[course];
     document.title = selected.title + ' · Marble Run';
     document.querySelector('#scene')?.setAttribute('aria-label', 'Three-dimensional view of ' + selected.title);
+  }
+
+  function selectCourse(course: CourseId) {
+    preview = course;
+    if (!selectedCup) config.course = course;
+    labelCourse(course);
+    const selected = courses[course];
     element<HTMLElement>('.course-title').textContent = selected.title;
     element<HTMLElement>('.course-features').innerHTML = selected.features.join(' <b>·</b> ');
     panel.querySelectorAll<HTMLButtonElement>('[data-course]').forEach(button => {
@@ -345,7 +346,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     const field = previewRacers();
     const format = element<HTMLFieldSetElement>('.checkpoint-format');
     const gateCount = checkpointCount(config.course);
-    format.hidden = gateCount === 0;
+    format.hidden = !!selectedCup || gateCount === 0;
     if (!format.hidden) {
       format.querySelectorAll<HTMLButtonElement>('[data-format]').forEach(button => {
         button.setAttribute('aria-pressed', String(button.dataset.format === config.format));
@@ -368,25 +369,73 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     const marker = element<HTMLSelectElement>('.marker-setting select');
     marker.replaceChildren(new Option('None', 'none'), ...field.map((racer, slot) => new Option('Player ' + (slot + 1) + ' · ' + racer.name, String(slot))));
     marker.value = config.marker !== null && config.marker < config.count ? String(config.marker) : 'none';
-    actions.onPreview(field, config.course);
+    actions.onPreview(field, preview);
   }
 
-  function start() {
-    if (!ready) return;
-    racers = previewRacers();
-    raceId = globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
+  // Keep an in-memory cup when storage is blocked, and never silently replace
+  // progress made in a different tab while a race or confirmation was open.
+  function refreshProgress() {
+    const value = readSetting(grandPrixKey);
+    if (value === savedValue) return false;
+    savedValue = value;
+    saved = parseGrandPrix(value);
+    return true;
+  }
+
+  function saveProgress(cup: GrandPrix) {
+    saved = cup;
+    try {
+      const value = JSON.stringify(cup);
+      localStorage.setItem(grandPrixKey, value);
+      savedValue = value;
+      return true;
+    } catch { return false; }
+  }
+
+  function beginCup({ title, rounds }: Cup, field: Racer[]) {
+    gp = { title, rounds, id: newId(), racers: field, results: [] };
+    saveProgress(gp);
+    race();
+  }
+
+  function race() {
+    racers = gp?.racers ?? previewRacers();
+    currentRound = gp ? gp.rounds[gp.results.length] : config;
+    raceId = gp ? gp.id + '-' + gp.results.length : newId();
+    labelCourse(currentRound.course);
+    ticker.hidden = !gp;
+    cupCall = undefined;
     lastOrder = '';
     lastClock = '';
     status.textContent = '';
     if (dialog.open) dialog.close();
-    actions.onStart(racers.map((racer) => ({ ...racer })), config.format);
+    actions.onStart(racers.map((racer) => ({ ...racer })), currentRound);
+  }
+
+  function start() {
+    if (!ready) return;
+    if (gp && refreshProgress()) return changedElsewhere();
+    if (gp && gp.results.length === gp.rounds.length) beginCup(gp, gp.racers);
+    else race();
+  }
+
+  function changedElsewhere() {
+    showSetup();
+    actions.onSetup();
+    element('.panel-title').insertAdjacentHTML('afterend',
+      '<p class="swap-hint" role="alert">Another tab changed the saved Grand Prix. Its results have been kept.</p>');
   }
 
   function showSetup() {
+    gp = undefined;
+    selectedCup = undefined;
+    refreshProgress();
     setView('setup');
     panel.innerHTML = `
       <form class="setup-form">
         <div class="panel-title"><h1>Race setup</h1><span class="checker" aria-hidden="true"></span></div>
+        ${resumeButton(saved)}
+        <div class="gp-setup"></div>
         <fieldset class="track-picker"><legend>Track</legend>
           <div class="track-options">${standardCourseIds.map(courseButton).join('')}</div>
           <div class="checkpoint-track-label" id="checkpoint-track-label">Checkpoint tracks</div>
@@ -415,8 +464,18 @@ export function createUI(container: HTMLElement, actions: UIActions) {
         <div class="panel-bottom"><button type="submit" class="primary-button start-button">${icon('flag')}<span>Start race</span>${icon('arrow')}</button></div>
       </form>`;
     element('.panel-title').append(installButton);
-    element<HTMLButtonElement>('.start-button').disabled = !ready;
-    panel.querySelectorAll<HTMLButtonElement>('[data-course]').forEach(button => {
+    const launch = element<HTMLButtonElement>('.start-button');
+    const resume = panel.querySelector<HTMLButtonElement>('.gp-resume');
+    if (resume) resume.onclick = () => { gp = saved; start(); };
+    const chosenCup = cupPicker(element('.gp-setup'), (cup, course) => {
+      selectedCup = cup;
+      element<HTMLElement>('.track-picker').hidden = !!cup;
+      launch.querySelector('span')!.textContent = cup ? 'Start Grand Prix' : 'Start race';
+      setReady(ready);
+      selectCourse(course ?? config.course);
+    });
+    setReady(ready);
+    panel.querySelectorAll<HTMLButtonElement>('.track-picker [data-course]').forEach(button => {
       button.addEventListener('click', () => selectCourse(button.dataset.course as CourseId));
     });
     panel.querySelectorAll<HTMLButtonElement>('[data-count]').forEach((button) => button.addEventListener('click', () => { config.count = Number(button.dataset.count); syncSetup(); }));
@@ -447,13 +506,32 @@ export function createUI(container: HTMLElement, actions: UIActions) {
       config.marker = marker.value === 'none' ? null : Number(marker.value);
       syncSetup();
     });
-    element<HTMLFormElement>('.setup-form').addEventListener('submit', (event) => { event.preventDefault(); start(); });
+    function launchCup() {
+      const cup = chosenCup();
+      if (cup) beginCup(cup, previewRacers());
+    }
+    replace.onclose = () => {
+      if (replace.returnValue !== 'replace') return;
+      if (refreshProgress()) return changedElsewhere();
+      launchCup();
+    };
+    element<HTMLFormElement>('.setup-form').addEventListener('submit', event => {
+      event.preventDefault();
+      if (launch.disabled) return;
+      if (!selectedCup) return start();
+      if (refreshProgress()) return changedElsewhere();
+      if (saved && saved.results.length < saved.rounds.length) {
+        replace.querySelector('p')!.textContent = 'Starting a new cup will replace ' + saved.title + '. Completed races stay in your standings.';
+        replace.returnValue = '';
+        replace.showModal();
+      } else launchCup();
+    });
     selectCourse(config.course);
   }
 
   function updateCheckpoint(seconds: number, gates?: readonly RaceCheckpoint[]) {
-    const showSectors = config.course === 'spectral';
-    const knockout = config.format === 'knockout';
+    const showSectors = currentRound.course === 'spectral';
+    const knockout = currentRound.format === 'knockout';
     checkpointStatus.hidden = !gates;
     checkpointSteps.hidden = !gates || !showSectors;
     if (!gates) return;
@@ -498,6 +576,11 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     const order = ordered.map((entry) => entry.id + '/' + (entry.finishTime ?? '') + '/' + (entry.cutAt ?? '')).join('|');
     if (order === lastOrder) return;
     lastOrder = order;
+    if (gp) {
+      const { markup, call } = cupTicker(gp, ordered.map(row => row.id), view === 'race');
+      ticker.innerHTML = markup;
+      cupCall = call;
+    }
     runningOrder.innerHTML = ordered.map((entry, index) => {
       const racer = racers.find((r) => r.id === entry.id);
       if (!racer) return '';
@@ -532,6 +615,7 @@ export function createUI(container: HTMLElement, actions: UIActions) {
 
   function showRace() {
     setView('race');
+    lastOrder = '';
     setSlowMotion(false);
     status.textContent = 'Race started.';
   }
@@ -554,17 +638,35 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     const winner = result[0];
     if (winner.time == null) return;
     const winTime = winner.time;
+    if (gp && refreshProgress()) {
+      raceId = '';
+      return changedElsewhere();
+    }
     standings.record(raceId, result);
+    raceId = '';
     setView('results');
-    panel.innerHTML = `
-      <div class="results-content"><div class="panel-title"><div><div class="result-course">${courses[config.course].title}</div><h1>Race results</h1></div><span class="checker" aria-hidden="true"></span></div>
+    const details = `
       <div class="winner-card" style="--livery:${winner.color}"><div class="winner-marble" aria-hidden="true"><i></i></div><div><span class="small-label">Winner</span><h2>${escapeText(winner.name)}</h2><p>${clock(winner.time)}</p></div></div>
       <div class="table-key"><span>${gates ? 'Race order' : 'Finish order'}</span><span>${gates?.some(gate => gate.cut) ? 'Finish / cut' : 'Time / gap'}</span><span>Points</span></div>
       <ol class="finish-order">${result.map((racer, index) => {
         const timing = racer.cutAt ? 'Out at CP ' + racer.cutAt : clock(racer.time!) + (index ? '<small>+' + (racer.time! - winTime).toFixed(2) + 's</small>' : '');
         return '<li><b>' + (index + 1) + '</b><div class="finish-name">' + colorDot(racer.color) + '<span>' + escapeText(racer.name) + (racer.marked ? '<small>Marked</small>' : '') + '</span></div><div class="finish-time">' + timing + '</div><strong>' + finishPoints(index) + '</strong></li>';
-      }).join('')}</ol>${gates ? checkpointResults(gates) : ''}${resultActions()}</div>`;
+      }).join('')}</ol>${gates ? checkpointResults(gates) : ''}`;
     status.textContent = winner.name + ' wins in ' + clock(winner.time);
+    if (gp) {
+      gp = completeRound(gp, gp.results.length, result.map(r => r.id));
+      const table = rankCup(gp);
+      panel.innerHTML = cupResults(gp, table, details, saveProgress(gp));
+      bindResultsActions();
+      if (gp.results.length === gp.rounds.length) {
+        status.textContent += '. ' + table[0].racer.name + ' wins ' + gp.title + '.';
+        return table[0].racer.symbol;
+      }
+      return;
+    }
+    panel.innerHTML = `
+      <div class="results-content"><div class="panel-title"><div><div class="result-course">${courses[config.course].title}</div><h1>Race results</h1></div><span class="checker" aria-hidden="true"></span></div>
+      ${details}${resultActions()}</div>`;
     bindResultsActions();
   }
 
@@ -586,7 +688,9 @@ export function createUI(container: HTMLElement, actions: UIActions) {
   function setReady(value: boolean) {
     ready = value;
     const button = panel.querySelector<HTMLButtonElement>('.start-button');
-    if (button) button.disabled = !ready;
+    if (button) button.disabled = !ready || !!selectedCup && selectedCup.rounds.length < 2;
+    const resume = panel.querySelector<HTMLButtonElement>('.gp-resume');
+    if (resume) resume.disabled = !ready;
   }
 
   soundButton.addEventListener('click', () => { sound = !sound; writeSetting(soundKey, sound ? 'on' : 'off'); updateSound(); actions.onSound(sound); });
@@ -609,5 +713,6 @@ export function createUI(container: HTMLElement, actions: UIActions) {
 
   return { previewRacers, showSetup, showCountdown, showRace, setSlowMotion, updateRace, showResults, showFailure, setReady,
     sessionForm: () => standings.sessionForm(racers),
+    grandPrixCall: () => cupCall,
     chase: { frame: chaseFrame, show: showChase }, soundEnabled: () => sound, commentaryEnabled: () => commentary };
 }

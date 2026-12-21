@@ -43,7 +43,7 @@ During quieter stretches, Viraj sometimes tells a story from the marble circuit 
 
 On **Midnight Mail**, listen for Viraj to call which marble wins the merge by a whisker. The first two must take different routes and cross within 0.18 seconds of each other. On **Cyberpunk City**, watch the bright chevrons switch sides. Viraj can call a burst of speed when a marble catches the lit lane or a collision when it clips a taxi.
 
-On first use, leave sound and commentary enabled while online to download about 26 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
+On first use, leave sound and commentary enabled while online to download about 27 MB of recordings. Browsers with cache storage can play them offline after the download. Races run without commentary if the clips are unavailable. All calls are selected locally. No player names or race data are sent to ElevenLabs.
 
 When two or more marbles reach the finish neck and neck, the finish-line camera switches to slow motion and the music slows with it. A soft swish marks the approach to the stripe, and a rising cue brings the broadcast back to full speed.
 
@@ -52,6 +52,29 @@ On Afterglow FM, Midnight Mail, Cyberpunk City, Matchbox Motorway, Crux Mountain
 Choose **Race again** to keep the field and draw a fresh starting grid. The results show finish times, gaps, checkpoint eliminations and points. First place earns 3 points, second earns 2 and third earns 1.
 
 Open **Standings** from setup or results to see points and wins across all tracks for each name and color. **All-time** includes previous races saved in this browser, with 3 points for each win from older releases that recorded only the winner. **Session** counts races in the current tab and survives a reload. To start fresh, choose **Reset session** or **Reset all-time** and confirm. The other standings and your race setup stay intact.
+
+## Grand Prix
+
+In **Race setup**, switch from **Single race** to **Grand Prix**. Choose a championship, name your marbles and press **Start Grand Prix**. Tap a track in the schedule to preview it. Round one always starts at the top of the list.
+
+| Championship | Schedule |
+| --- | --- |
+| Sprint Cup | Frostline Rally, Timber Corkscrew, Wireworks Drop, Prism Speedway |
+| Chaos Cup | Breakfast of Champions, Tilt City, Santa's Balls, Cyberpunk City |
+| Midnight Cup | Midnight Orrery, Afterglow FM, Midnight Mail, Cyberpunk City |
+| Knockout Masters | All six checkpoint courses in Knockout |
+| World Championship | All 16 courses in track picker order |
+| Custom | Name your own cup, add 2–16 rounds and use the arrows to change their order |
+
+All presets except Knockout Masters use Endurance on checkpoint tracks. In **Custom**, each checkpoint round has its own format selector. Try racing the same track twice, once with eliminations and once with all gates open. The browser remembers the last custom schedule you started.
+
+The field stays together for the whole cup. Each round shuffles the grid and awards 3, 2 and 1 points for the podium. Knockout eliminations last one round. If points are tied, more wins take precedence, then the better finish in the most recent round. Open the round below the cup table for finish times, gaps and checkpoint splits. Each completed race also counts once in Session and All-time standings.
+
+The final race shows who would win the cup if the current order held. With **Commentary** enabled, Viraj calls the points race and announces the champion, even when someone else wins the last round. The trophy and podium show the final championship order.
+
+Choose **Back to setup** between rounds to play a single race or come back later. **Resume Grand Prix** restores the field and starts the first unfinished round. Reloading mid-race restarts that round when you resume. The browser keeps one cup in progress and asks before replacing it. Resetting either standings table leaves the cup intact.
+
+See [Future features](FUTURE_FEATURES.md) for more game ideas and [Future tracks](FUTURE_TRACKS.md) for course concepts.
 
 ## Development
 
@@ -64,6 +87,8 @@ npm run dev
 
 `npm run build` type-checks the project and produces the GitHub Pages site. `npm run test:physics` exercises all five field sizes on every course headlessly in Rapier, including both formats on every checkpoint course. See [CLAUDE.md](CLAUDE.md) for browser tests and local audio generation, and [ROADMAP.md](ROADMAP.md) for course designs and release criteria.
 
+`npm run test:grand-prix` checks the schedules, scoring, tie-breaks and save format. After building, `npm run test:browser:grand-prix` plays a full Sprint Cup and a custom cup on desktop and phone layouts.
+
 `npm run test:overlaps` checks the initial scenery for overlapping, same-facing triangles with different materials. Use `npm run test:overlaps -- prism` to check a single course. The report gives material colors and a sample position for each possible source of flicker. Check those positions in a moving camera shot, since hidden joints can also trigger the check.
 
 Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLabs instrumental scores and sound effects. Sound begins with player interaction.
@@ -74,7 +99,7 @@ Built with Three.js, Rapier, TypeScript and Vite. The game bundles its ElevenLab
 
 ### Viraj commentary
 
-The game selects complete recordings from 1,078 takes. Edit `tools/commentary-lines.mjs` for race situations, the 48 session openers and the booth pack's 16 stories and five quips. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
+The game selects complete recordings from 1,126 takes. Edit `tools/commentary-lines.mjs` for race situations, the 48 Grand Prix calls, 48 session openers and the booth pack's 16 stories and five quips. Edit `tools/course-commentary.mjs` for section entrances. Use the exact section names and the shared livery labels in `src/liveries.ts`.
 
 - `npm run commentary:generate -- --dry-run` counts new lines and billable characters without making requests.
 - `npm run commentary:generate` reuses unchanged recordings and calls ElevenLabs for missing lines using the local `ELEVENLABS_API_KEY` and FFmpeg. It caches original MP3s in `node_modules/.cache/viraj`. Each file in `public/viraj` contains independent MP3s. Keep those packs and the byte offsets in `src/viraj.json` together.

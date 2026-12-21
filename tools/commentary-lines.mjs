@@ -81,9 +81,45 @@ export const packs = {
     ],
   },
   session: {},
+  grandprix: {
+    cupStart: [
+      "Round one of the Grand Prix, and they're off!",
+      "The Grand Prix is underway! Who'll take the first three points?",
+      "Here we go! The first race of the championship!",
+    ],
+    cupRound: [
+      "We're racing again! Three points for a win!",
+      "Another round of the Grand Prix, another shot at the podium!",
+    ],
+    cupTied: [
+      "Level on points at the top, and away we go!",
+      "A tie at the top of the points table! Who'll break it?",
+    ],
+    cupFinal: [
+      "And they're off! It's the last race of the Grand Prix!",
+      "Final round! They've got the trophy ready down at the finish.",
+      "One last chance to score points! We're racing!",
+    ],
+    cupFinalTied: [
+      "Tied on points at the top, going into the final race!",
+      "What a finale! Our championship leaders are level on points!",
+    ],
+  },
 }
 const colors = liveries.map(livery => livery.label)
 for (const [id, color] of colors.entries()) {
+  packs.grandprix['cupLeader/' + id] = [
+    `${color} leads the championship coming into this race!`,
+    `And they're away! ${color} starts this round on top of the points table.`,
+  ]
+  packs.grandprix['cupProjection/' + id] = [
+    `As it stands, ${color} would take the title!`,
+    `If they finish like this, the trophy goes to ${color}!`,
+  ]
+  packs.grandprix['champion/' + id] = [
+    `And your Grand Prix champion is ${color}!`,
+    `The title goes to ${color}! What a championship!`,
+  ]
   packs.session['defend/' + id] = [
     `And they're off! Can ${color} repeat that last win?`,
     `${color} won the last race. Who's got an answer?`,
