@@ -15,7 +15,7 @@ export interface TrackSample {
 
 export interface Section { name: string; start: number; end: number }
 interface Deflector { s: number; lateral: number; radius: number; height: number }
-export interface CollisionMesh { vertices: Float32Array; indices: Uint32Array; surface: CourseSurface }
+export interface CollisionMesh { vertices: Float32Array; indices: Uint32Array; surface: CourseSurface; obstacle?: boolean }
 export interface CourseTrack {
   readonly id: CourseId
   readonly length: number
@@ -29,6 +29,7 @@ export interface CourseTrack {
   readonly sections: Section[]
   readonly collisions: CollisionMesh[]
   readonly deflectors: Deflector[]
+  readonly takeoffs: readonly number[]
   sample(s: number, lateral?: number): TrackSample
   locate(x: number, z: number, hint?: number, y?: number): { s: number; lateral: number }
   surfaceAt(s: number): CourseSurface
@@ -211,6 +212,9 @@ export function buildCourse(id: CourseId, layout: Layout, makeProfile: (pieces: 
   return {
     id, length, startS, finishS, halfWidth, laneWidth, laneCount, radius, seed: layout.seed,
     sections: layout.sections, deflectors: profile.deflectors, collisions, sample, locate, divider, wallHeight,
+    // A gap between consecutive collision decks is a jump. Material changes
+    // share an edge, so they never create takeoff points.
+    takeoffs: spans.flatMap(({ end }, i) => end < spans[i + 1]?.start ? [end] : []),
     surfaceAt(s) { return (spans.find(span => s < span.end) ?? spans[spans.length - 1]).surface },
   }
 }

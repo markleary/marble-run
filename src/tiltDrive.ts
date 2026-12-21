@@ -83,5 +83,5 @@ export function attachTiltDrive(world: RAPIER.World, track: CourseTrack, seed: n
     const across = speed < 1.2 ? -Math.sign(lateral) * 6.2 * dt : 0
     body.applyImpulse({ x: tx * along + rx * across, y: 0, z: tz * along + rz * across }, true)
   }
-  return { hits, contact, advance, drive }
+  return { hits, contact, advance, drive, isObstacle: (handle: number) => byCollider.has(handle) }
 }

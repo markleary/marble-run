@@ -10,6 +10,7 @@
     "test:physics": "node --import tsx tools/soak.ts",
     "test:browser": "node tools/playtest.mjs",
     "test:grand-prix": "node --import tsx tools/test-grand-prix.ts",
+    "test:awards": "node --import tsx tools/test-awards.ts",
     "test:browser:grand-prix": "node tools/playtest-grand-prix.mjs",
     "test:browser:commentary": "node tools/playtest-commentary.mjs",
     "test:overlaps": "node tools/check-overlaps.mjs",

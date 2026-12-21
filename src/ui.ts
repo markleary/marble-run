@@ -9,6 +9,7 @@ import './style.css';
 import { colorDot, escapeText, icon } from './uiKit';
 import { completeRound, parseGrandPrix, rankCup, type Cup, type GrandPrix, type Round } from './grandPrix';
 import { cupPicker, cupResults, cupTicker, resumeButton } from './grandPrixUI';
+import type { RaceAward } from './awards';
 import type { GrandPrixCall } from './commentary';
 import { setupInstall } from './install';
 import { liveries } from './liveries';
@@ -629,7 +630,23 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     return '<div class="panel-bottom"><button class="primary-button rematch-button">' + icon('replay') + '<span>Race again</span>' + icon('arrow') + '</button><button class="secondary-button setup-button">Change setup</button></div>';
   }
 
-  function showResults(ordered: RaceRow[], gates?: readonly RaceCheckpoint[]) {
+  function raceAwards(awards: readonly RaceAward[], round?: number) {
+    if (!awards.length) return '';
+    const label = round ? 'Round ' + round : 'Race';
+    return `<section class="race-awards"><h2 class="small-label">${label} awards</h2>
+      <ul>${awards.map(({ kind, id, title, detail }) => {
+        const racer = racers[id];
+        return `<li class="race-award" data-kind="${kind}" data-livery="${racer.symbol}">
+          <span class="award-medal">${icon(kind)}</span>
+          <div><strong class="award-title">${escapeText(title)}</strong>
+            <p><span class="award-name">${colorDot(racer.color)}${escapeText(racer.name)}</span>
+              <span class="award-detail">${escapeText(detail)}</span></p>
+          </div>
+        </li>`;
+      }).join('')}</ul></section>`;
+  }
+
+  function showResults(ordered: RaceRow[], gates: readonly RaceCheckpoint[] | undefined, awards: readonly RaceAward[]): string[] | undefined {
     const result = ordered.flatMap((row) => {
       const racer = racers.find((item) => item.id === row.id);
       return racer && (row.finishTime != null || row.cutAt) ? [{ ...racer, time: row.finishTime, cutAt: row.cutAt }] : [];
@@ -640,7 +657,8 @@ export function createUI(container: HTMLElement, actions: UIActions) {
     const winTime = winner.time;
     if (gp && refreshProgress()) {
       raceId = '';
-      return changedElsewhere();
+      changedElsewhere();
+      return;
     }
     standings.record(raceId, result);
     raceId = '';
@@ -651,23 +669,27 @@ export function createUI(container: HTMLElement, actions: UIActions) {
       <ol class="finish-order">${result.map((racer, index) => {
         const timing = racer.cutAt ? 'Out at CP ' + racer.cutAt : clock(racer.time!) + (index ? '<small>+' + (racer.time! - winTime).toFixed(2) + 's</small>' : '');
         return '<li><b>' + (index + 1) + '</b><div class="finish-name">' + colorDot(racer.color) + '<span>' + escapeText(racer.name) + (racer.marked ? '<small>Marked</small>' : '') + '</span></div><div class="finish-time">' + timing + '</div><strong>' + finishPoints(index) + '</strong></li>';
-      }).join('')}</ol>${gates ? checkpointResults(gates) : ''}`;
+      }).join('')}</ol>`;
+    const splits = gates ? checkpointResults(gates) : '';
+    const calls: string[] = [];
     status.textContent = winner.name + ' wins in ' + clock(winner.time);
     if (gp) {
       gp = completeRound(gp, gp.results.length, result.map(r => r.id));
       const table = rankCup(gp);
-      panel.innerHTML = cupResults(gp, table, details, saveProgress(gp));
-      bindResultsActions();
+      panel.innerHTML = cupResults(gp, table, details + splits, raceAwards(awards, gp.results.length), saveProgress(gp));
       if (gp.results.length === gp.rounds.length) {
         status.textContent += '. ' + table[0].racer.name + ' wins ' + gp.title + '.';
-        return table[0].racer.symbol;
+        calls.push('champion/' + table[0].racer.symbol);
       }
-      return;
+    } else {
+      panel.innerHTML = `
+        <div class="results-content"><div class="panel-title"><div><div class="result-course">${courses[config.course].title}</div><h1>Race results</h1></div><span class="checker" aria-hidden="true"></span></div>
+        ${details}${raceAwards(awards)}${splits}${resultActions()}</div>`;
     }
-    panel.innerHTML = `
-      <div class="results-content"><div class="panel-title"><div><div class="result-course">${courses[config.course].title}</div><h1>Race results</h1></div><span class="checker" aria-hidden="true"></span></div>
-      ${details}${resultActions()}</div>`;
     bindResultsActions();
+    const first = awards[0];
+    if (first) calls.push(`award/${first.kind}/${racers[first.id].symbol}`);
+    return calls;
   }
 
   function checkpointResults(gates: readonly RaceCheckpoint[]) {

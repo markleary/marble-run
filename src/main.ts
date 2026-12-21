@@ -290,8 +290,9 @@ async function boot() {
         racingState = 'results'; settling = 2;
         void syncScreenLock();
         sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
-        const champion = ui.showResults(ordered(), heat.competition?.gates);
-        if (champion !== undefined && ui.commentaryEnabled()) sound.announce('champion/' + champion);
+        const gates = heat.competition?.gates;
+        const calls = ui.showResults(ordered(), gates, heat.awards.highlights(gates));
+        if (calls && ui.commentaryEnabled()) for (const call of calls) sound.announce(call);
       }
     } else if (racingState === 'results' && settling > 0) {
       settling -= dt;

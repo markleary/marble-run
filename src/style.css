@@ -200,6 +200,19 @@ body .top-actions .commentary-button[aria-pressed=true] { color: var(--paper); b
 .finish-time { text-align: right; font: 500 11px/1.5 var(--mono); }
 .finish-time small { color: var(--muted); font: 500 9px/1.2 var(--mono); }
 .finish-order li > strong { text-align: right; font-variant-numeric: tabular-nums; }
+.race-awards { margin-top: 16px; }
+.race-awards ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin-top: 10px; padding: 0; list-style: none; }
+.race-award { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; overflow-wrap: anywhere; }
+.award-medal {
+  display: grid; place-items: center; width: 34px; height: 34px; color: #65410d;
+  border-radius: 50%; border: 1px solid #c69031; box-shadow: inset 0 0 0 2px #fff2bb, 0 2px 0 #ac7728;
+  background: linear-gradient(130deg, #f9bc46, #fff2b1 42%, #ffdd77 43%, #efae3c);
+}
+.award-medal svg { width: 21px; height: 21px; }
+.award-title { display: block; font: 700 19px/1.1 var(--display); }
+.race-award p { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 9px; margin-top: 2px; font-size: 14px; }
+.award-name { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+.award-detail { color: var(--muted); font-variant-numeric: tabular-nums; }
 .failure-message { margin-top: 24px; }
 .standings-dialog, .reset-dialog, .install-dialog { position: fixed; inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); margin: auto; padding: 24px; width: min(420px, calc(100vw - var(--safe-left) - var(--safe-right) - 32px)); max-height: min(77dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px)); color: var(--ink); background: var(--paper); border: 1px solid #cbd0bf; border-radius: 7px; box-shadow: 0 20px 70px #15242444; pointer-events: auto; overscroll-behavior: contain; }
 .standings-dialog::backdrop, .reset-dialog::backdrop, .install-dialog::backdrop { background: #18252070; }

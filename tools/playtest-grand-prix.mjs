@@ -34,6 +34,26 @@ async function play(mobile) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
       [...document.querySelectorAll('.side-panel, .race-hud')].every(el => el.scrollWidth <= el.clientWidth + 1)), 'Horizontal overflow at ' + name)
   }
+  const checkAwards = async (racers, name) => {
+    const awards = page.locator('.race-award')
+    const rows = await awards.all()
+    assert(rows.length === 1 || rows.length === 2)
+    for (const row of rows) {
+      assert(await row.isVisible(), 'Awards must be visible without opening round details')
+      const livery = await row.getAttribute('data-livery')
+      const racer = racers.find(r => String(r.symbol) === livery)
+      assert(racer, 'Award must belong to the current field')
+      assert.equal(await row.locator('.award-name').textContent(), racer.name)
+      assert.equal(await row.locator('.identity-dot').evaluate(dot => dot.style.getPropertyValue('--livery')), racer.color)
+      assert((await row.locator('.award-title').innerText()).trim())
+      assert((await row.locator('.award-detail').innerText()).trim())
+    }
+    if (name) {
+      await awards.first().evaluate(row => row.scrollIntoView({ block: 'center' }))
+      await capture(name + '-awards')
+      await page.evaluate(() => document.querySelector('.side-panel').scrollTop = document.documentElement.scrollTop = 0)
+    }
+  }
   await page.goto(url)
   await click('Grand Prix')
   await page.locator('.start-button:enabled').waitFor()
@@ -112,6 +132,7 @@ async function play(mobile) {
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('marble-run:finish:v1:')).length), i + 1)
     await page.waitForTimeout(800)
     await capture(final ? 'champion' : 'round-' + (i + 1))
+    await checkAwards(gp.racers, final ? 'final' : i === 0 ? 'round' : undefined)
     if (mobile && !i) {
       await page.locator('.gp-round-result > summary').click()
       await page.getByText('Checkpoint splits').click()
@@ -140,10 +161,6 @@ async function play(mobile) {
     assert.equal(await page.getByLabel('Championship name').inputValue(), 'Cup <4 & Friends')
     assert.equal(await page.getByLabel('Round 1 format').inputValue(), 'knockout')
     await click('Single race')
-    await click('Start race')
-    await page.locator('body[data-view=race]').waitFor()
-    assert(await page.locator('.gp-ticker').isHidden())
-    await button('Race again').waitFor({ timeout: 90000 })
   } else {
     await click('Race cup again')
     const replay = await save()
@@ -153,6 +170,7 @@ async function play(mobile) {
     replay.results.push(replay.racers.map(r => r.id))
     await page.evaluate(([key, gp]) => localStorage.setItem(key, JSON.stringify(gp)), [key, replay])
     await page.getByText(/Another tab changed/).waitFor()
+    assert.equal(await page.locator('.race-award').count(), 0)
     assert.deepEqual(await save(), replay)
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('marble-run:finish:v1:')).length), 4)
     await click('Grand Prix')
@@ -160,7 +178,22 @@ async function play(mobile) {
     await click('Replace')
     await page.locator('body[data-view=countdown]').waitFor()
     assert.notEqual((await save()).id, replay.id)
+    await page.reload()
+    await page.locator('.track-picker [data-course="orrery"]').click()
   }
+  const cup = await save()
+  const field = await page.locator('.entrant-row:visible').evaluateAll(rows => rows.map(row => ({
+    symbol: +row.querySelector('select').value,
+    color: row.style.getPropertyValue('--livery'),
+    name: row.querySelector('input').value,
+  })))
+  await click('Start race')
+  await page.locator('body[data-view=race]').waitFor()
+  assert(await page.locator('.gp-ticker').isHidden())
+  await button('Race again').waitFor({ timeout: 90000 })
+  await checkAwards(field, 'single')
+  assert.deepEqual(await page.locator('.finish-order li > strong').allTextContents(), ['3', '2', '1', '0', '0', '0'])
+  assert.deepEqual(await save(), cup)
   assert.deepEqual(errors, [])
   await page.close()
 }

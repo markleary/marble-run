@@ -19,6 +19,7 @@ import { attachCheckpointRacks } from './checkpointRackDrive';
 import { checkpointStations } from './courses/checkpoints';
 import { createCheckpointRace, type CheckpointFormat } from './checkpointRace';
 import { crossingTime } from './raceTiming';
+import { RaceAwards } from './awards';
 
 export const FIXED_DT = 1 / 60;
 const GRAVITY = 5.4;
@@ -67,6 +68,12 @@ export interface Impact {
   obstacle?: Obstacle;
 }
 
+function supportsMarble(manifold: RAPIER.TempContactManifold, flipped: boolean) {
+  // Point the normal toward the marble, whichever collider Rapier placed
+  // first. A vertical guard supplies no lift.
+  return manifold.numSolverContacts() > 0 && manifold.normal().y * (flipped ? 1 : -1) >= 0.5;
+}
+
 function seededRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
@@ -88,6 +95,7 @@ function startingSlots(count: number, random: () => number): number[] {
 
 export class RaceSimulation {
   readonly marbles: MarbleState[];
+  readonly awards: RaceAwards;
   elapsed = 0;
   finished = false;
   failure: string | null = null;
@@ -96,7 +104,8 @@ export class RaceSimulation {
   private readonly events: RAPIER.EventQueue;
   private readonly bodies: RAPIER.RigidBody[] = [];
   private readonly idByCollider = new Map<number, number>();
-  private readonly obstacleByCollider = new Map<number, Obstacle>();
+  // Static obstacles without a dedicated Viraj hit line are marked null.
+  private readonly obstacleByCollider = new Map<number, Obstacle | null>();
   private readonly surfaceByCollider = new Map<number, CourseSurface>();
   private readonly checkpoints: { distance: number; time: number }[] = [];
   private readonly lastImpact: number[] = [];
@@ -130,7 +139,9 @@ export class RaceSimulation {
         mesh.vertices, mesh.indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES,
       ).setFriction(friction[mesh.surface]).setRestitution(0.08);
       if (mesh.surface === 'ice') collider.setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min);
-      this.surfaceByCollider.set(this.world.createCollider(collider).handle, mesh.surface);
+      const handle = this.world.createCollider(collider).handle;
+      this.surfaceByCollider.set(handle, mesh.surface);
+      if (mesh.obstacle) this.obstacleByCollider.set(handle, null);
     }
     for (const peg of track.deflectors) {
       const floor = track.sample(peg.s, peg.lateral);
@@ -142,7 +153,7 @@ export class RaceSimulation {
       const collider = RAPIER.ColliderDesc.roundCylinder(halfHeight - bevel, peg.radius - bevel, bevel)
         .setTranslation(floor.x, floor.y + halfHeight - buried, floor.z)
         .setFriction(0.22).setRestitution(0.28);
-      this.world.createCollider(collider);
+      this.obstacleByCollider.set(this.world.createCollider(collider).handle, null);
     }
     // Record every part of a moving obstacle, so a nearby wall or marble hit
     // never gets attributed to the obstacle just because it shares a section.
@@ -201,6 +212,7 @@ export class RaceSimulation {
         distance: track.startS, previousDistance: track.startS, progress: 0, speed: 0, finishTime: null,
       };
     });
+    this.awards = new RaceAwards(this.marbles, FIXED_DT, seed, track.takeoffs);
     if (this.competition?.gates.some(gate => gate.cut)) {
       this.driveRacks = attachCheckpointRacks(this.world, track, this.competition.gates, this.bodies);
     }
@@ -236,18 +248,25 @@ export class RaceSimulation {
       const surface = this.surfaceByCollider.get(other.handle);
       if (!surface || result === preferred) return;
       this.world.contactPair(ball, other, (manifold, flipped) => {
-        if (!manifold.numSolverContacts()) return;
-        if (contact === 'support') {
-          // Point the normal from the track toward the marble, whichever
-          // collider Rapier placed first. A vertical guard supplies no lift.
-          const up = manifold.normal().y * (flipped ? 1 : -1);
-          if (up < 0.5) return;
-        }
+        if (contact === 'support' ? !supportsMarble(manifold, flipped) : !manifold.numSolverContacts()) return;
         result = surface;
       });
     });
     return result;
   }
+
+  // Decks, paddles and pins can end a jump. Two marbles can collide in midair.
+  private readonly supported = (marble: MarbleState) => {
+    const ball = this.bodies[marble.id].collider(0);
+    let supported = false;
+    this.world.contactPairsWith(ball, other => {
+      if (supported || this.idByCollider.has(other.handle)) return;
+      this.world.contactPair(ball, other, (manifold, flipped) => {
+        if (supportsMarble(manifold, flipped)) supported = true;
+      });
+    });
+    return supported;
+  };
 
   step(): readonly Impact[] {
     this.impacts.length = 0;
@@ -270,23 +289,31 @@ export class RaceSimulation {
     this.driveRacks?.(this.marbles, this.elapsed, FIXED_DT);
     this.events.drainContactForceEvents(event => {
       const a = event.collider1(), b = event.collider2();
-      const id = this.idByCollider.get(a) ?? this.idByCollider.get(b);
+      const left = this.idByCollider.get(a), right = this.idByCollider.get(b);
+      const id = left ?? right;
       if (id === undefined) return;
       const impulse = event.totalForceMagnitude() * FIXED_DT;
+      const other = left === undefined ? a : b;
       // Never let the sound cooldown suppress an actual pinball switch.
-      const pin = this.tilt?.contact(this.idByCollider.has(a) ? b : a, this.bodies[id], this.elapsed);
-      if (!pin && (this.elapsed - this.lastImpact[id] < 0.12 || impulse < 0.45)) return;
+      const pin = this.tilt?.contact(other, this.bodies[id], this.elapsed);
+      if (!pin && impulse < 0.45) return;
+      // Award the physical impulse before clipping or throttling it for audio.
+      const obstacleHit = this.obstacleByCollider.has(other) || this.tilt?.isObstacle(other);
+      const obstacle = pin?.kind ?? this.obstacleByCollider.get(other);
+      // A glancing edge hit or landing on the retracting plate is not a launch.
+      const paddle = obstacle === 'toaster' || obstacle === 'spatula';
+      const launched = paddle && this.bodies[id].linvel().y > 2;
+      this.awards.impact(this.marbles[id], impulse, this.elapsed, obstacleHit ? other : undefined, launched);
+      if (left !== undefined && right !== undefined) this.awards.impact(this.marbles[right], impulse, this.elapsed);
+      if (!pin && this.elapsed - this.lastImpact[id] < 0.12) return;
       this.lastImpact[id] = this.elapsed;
       const impact: Impact = { id, strength: Math.min(1, impulse / 4) };
       if (pin) impact.switchId = pin.id;
-      const obstacle = pin?.kind ?? this.obstacleByCollider.get(a) ?? this.obstacleByCollider.get(b);
-      // A glancing edge hit or landing on the retracting plate is not a launch.
-      if (obstacle && (!(obstacle === 'toaster' || obstacle === 'spatula') || this.bodies[id].linvel().y > 2)) {
-        impact.obstacle = obstacle;
-      }
+      if (obstacle && (!paddle || launched)) impact.obstacle = obstacle;
       if (obstacle === 'car') impact.motorwayCar = true;
       this.impacts.push(impact);
     });
+    this.awards.observe(this.elapsed, this.supported);
     this.finished = this.marbles.every(marble => marble.finishTime !== null || marble.cutAt !== undefined);
     return this.impacts;
   }

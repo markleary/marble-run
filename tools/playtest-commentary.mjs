@@ -50,7 +50,7 @@ try {
       start.apply(this, args)
       const key = labels.get(this.buffer)
       if (!key) return
-      const call = { key, started: this.context.currentTime }
+      const call = { key, started: this.context.currentTime, duration: this.buffer.duration }
       this.addEventListener('ended', () => { call.end = this.context.currentTime })
       window.calls.push(call)
     }
@@ -62,6 +62,23 @@ try {
   const stopped = async i => {
     await page.waitForFunction(i => window.calls[i].end !== undefined, i, { timeout: 1500 })
     assert(await page.evaluate(i => window.calls[i].end - window.calls[i].started < 1.5, i))
+  }
+  const checkFinish = async (...victories) => {
+    await page.waitForFunction(() => window.calls.some(call => call.key.startsWith('award/')),
+      undefined, { timeout: 90000 })
+    const award = await page.locator('.race-award').first().evaluate(row =>
+      'award/' + row.dataset.kind + '/' + row.dataset.livery)
+    const clips = await page.evaluate(() => window.calls)
+    const results = clips.filter(call => /^(win|narrow|champion|award)\//.test(call.key))
+    assert.deepEqual(results.map(call => call.key), [...victories, award])
+    for (const call of results.slice(0, -1)) {
+      assert(call.end - call.started >= call.duration - .05, call.key + ' must play in full')
+    }
+    for (const call of results) {
+      assert(clips.slice(0, clips.indexOf(call)).every(other => other.end <= call.started), call.key + ' must not overlap')
+    }
+    console.log('Offline results', results)
+    return clips.length - 1
   }
   // Keep the start pack pending until the game plays the early leader from another pack.
   const { promise, resolve } = Promise.withResolvers()
@@ -128,6 +145,7 @@ try {
     await button(seed === 2 ? 'Start race' : 'Race again').tap()
     assert.equal(await page.locator('body[data-view="results"] .winner-card h2').textContent(), 'Skye')
   }
+  assert.deepEqual(await page.evaluate(() => window.calls), [], 'Awards respect commentary being off')
   const reset = async scope => {
     await button('Standings').tap()
     await button(scope).tap()
@@ -152,6 +170,11 @@ try {
   await calls(1)
   assert.match(await page.evaluate(() => window.calls[0].key), /^start(\/2)?$/)
   console.log('Passed offline Azure streak after reload and all-time reset, ordinary opener after session reset')
+  await fastForward()
+  const awardIndex = await checkFinish('win/3')
+  await button('Race again').tap()
+  await stopped(awardIndex)
+  console.log('Passed offline single race award and rematch interruption')
 
   // Skye wins the race, but Lemon's two previous wins secure the title.
   const saveFinale = () => page.evaluate(() => {
@@ -165,7 +188,7 @@ try {
       results: Array(2).fill(['marble-0', 'marble-1']),
     }))
   })
-  for (const seed of [30, 1]) {
+  for (const { seed, mute } of [{ seed: 30 }, { seed: 1 }, { seed: 30, mute: true }]) {
     await saveFinale()
     await page.reload()
     // Seed 30 puts both crossings (35.88 and 36.14) in one frame from
@@ -182,17 +205,26 @@ try {
     await button('Resume Grand Prix').tap()
     await calls(1)
     assert.equal(await page.evaluate(() => window.calls[0].key), 'cupFinal')
-    await page.waitForFunction(() => window.calls.some(call => call.key.startsWith('champion/')),
-      undefined, { timeout: 90000 })
-    const finale = await page.evaluate(() => window.calls)
-    const results = finale.filter(call => /^(win|narrow|champion)\//.test(call.key))
-    assert.deepEqual(results.map(call => call.key), ['win/3', 'champion/1'])
-    assert(finale.slice(0, -1).every(call => call.end <= finale.at(-1).started), 'Champion call must not overlap')
-    console.log('Offline finale', seed, results)
+    if (mute) {
+      // Both follow-up calls are queued when this same-frame win starts.
+      await page.waitForFunction(() => window.calls.some(c => c.key === 'win/3'))
+      await toggle.tap()
+      await page.waitForFunction(() => window.calls.some(c => c.key === 'win/3' && c.end))
+      await toggle.tap()
+      await page.waitForTimeout(500)
+      assert(!await page.evaluate(() => window.calls.some(c => /^(champion|award)\//.test(c.key))))
+    } else {
+      const i = await checkFinish('win/3', 'champion/1')
+      await page.waitForFunction(i => window.calls[i].end, i)
+      assert(await page.evaluate(i => {
+        const call = window.calls[i]
+        return call.end - call.started >= call.duration - .05 && window.calls.length === i + 1
+      }, i), 'One award plays in full after the champion')
+    }
   }
   assert.equal(requests.length, Object.keys(index).length)
   assert.deepEqual(errors, [])
-  console.log('Passed offline Grand Prix finale and Golden yellow championship call')
+  console.log('Passed offline Grand Prix finales, Golden yellow championship and award calls')
 } finally {
   await browser.close()
   await new Promise(resolve => server.httpServer.close(resolve))
