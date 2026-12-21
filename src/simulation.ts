@@ -255,12 +255,13 @@ export class RaceSimulation {
     return result;
   }
 
-  // A paddle, pin or another marble can support a racer off the racing surface.
+  // Decks, paddles and pins can end a jump. Two marbles can collide in midair.
   private readonly supported = (marble: MarbleState) => {
     const ball = this.bodies[marble.id].collider(0);
     let supported = false;
     this.world.contactPairsWith(ball, other => {
-      if (!supported) this.world.contactPair(ball, other, (manifold, flipped) => {
+      if (supported || this.idByCollider.has(other.handle)) return;
+      this.world.contactPair(ball, other, (manifold, flipped) => {
         if (supportsMarble(manifold, flipped)) supported = true;
       });
     });

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { RaceAwards, type RaceAward } from '../src/awards'
+import { cruxJumps } from '../src/courses/crux'
 import { orreryJumps } from '../src/courses/orreryJumps'
 import { liveries } from '../src/liveries'
 import { compareRacePosition } from '../src/raceTiming'
@@ -13,7 +14,8 @@ const seen = new Set<string>()
 function play(course: CourseId, seed: number, knockout = false) {
   const track = buildTrack(course)
   const race = new RaceSimulation(track, 6, seed, knockout ? 'knockout' : 'endurance')
-  const jumps = course === 'orrery' ? watchCourseJumps(track, race, orreryJumps) : undefined
+  const ramps = course === 'orrery' ? orreryJumps : course === 'crux' ? cruxJumps : undefined
+  const jumps = ramps && watchCourseJumps(track, race, ramps)
   try {
     race.release()
     while (!race.finished && !race.failure) {
@@ -38,9 +40,9 @@ function play(course: CourseId, seed: number, knockout = false) {
         assert(award.detail.startsWith((last.finishTime! - order[0].finishTime!).toFixed(2) + ' s'))
       }
       if (award.kind === 'flyer' && jumps) {
-        // Compare with the soak's independent contact measurements, across both ramps.
-        const [first, second] = jumps.seconds()
-        const total = first.map((time, i) => time + second[i])
+        // Compare with the soak's independent contact measurements across every ramp.
+        const times = jumps.seconds()
+        const total = race.marbles.map(m => times.reduce((sum, ramp) => sum + ramp[m.id], 0))
         assert.equal(total[award.id], Math.max(...total))
         assert.equal(award.detail, total[award.id].toFixed(2) + ' s airborne')
       }
@@ -71,6 +73,8 @@ const hit = play('frostline', 1)
 assert.deepEqual(find(hit, 'cannonball'), [0, 'Hardest hit · 17.02 N·s'])
 assert.deepEqual(find(hit, 'front'), [2, 'Led for 23.1 s'])
 assert.equal(find(play('orrery', 30), 'flyer')[0], 3)
+// Two airborne racers collide over a gap. Neither has landed on the deck yet.
+assert.deepEqual(find(play('crux', 30), 'flyer'), [2, '12.60 s airborne'])
 assert.equal(find(play('breakfast', 1), 'flyer')[0], 1)
 assert.equal(find(play('prism', 30), 'late')[0], 2)
 assert.equal(seen.size, 8)
