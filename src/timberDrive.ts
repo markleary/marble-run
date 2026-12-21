@@ -3,7 +3,7 @@ import { clamp, type CourseTrack } from './courseGeometry'
 import { bridgePose, bridgeSpans } from './courses/timber'
 import layout from './courses/timber-layout.json'
 
-const { maxTip } = layout.bridge
+const { maxTip, deckGrade } = layout.bridge
 const arm = (bridgeSpans[1].end - bridgeSpans[1].start) / 2
 
 // Yaw into the straight, then pitch around the local cross-track axle.
@@ -31,24 +31,38 @@ export function attachTimberDrive(world: RAPIER.World, track: CourseTrack, regis
   })
   const deck = plates[1].floor
   const pivot = track.sample(bridgeSpans[1].start + arm)
+  const { tx, tz } = pivot
   let previous = 0, tip = 0, speed = 0
   function advance(dt: number) {
     // Integrate the actual normal impulses about the pivot. Airborne racers
     // exert no torque. Opposite loads cancel, independent of lane or rank.
     let impulse = 0
     world.contactPairsWith(deck, other => {
-      if (!other.parent()?.isDynamic()) return
-      const p = other.translation()
-      const lever = (pivot.x - p.x) * pivot.tx + (pivot.z - p.z) * pivot.tz
+      const body = other.parent()
+      if (!body?.isDynamic()) return
+      let load = 0
       world.contactPair(deck, other, manifold => {
-        for (let i = 0; i < manifold.numContacts(); i++) impulse += lever * manifold.contactImpulse(i)
+        for (let i = 0; i < manifold.numContacts(); i++) load += manifold.contactImpulse(i)
       })
+      if (load <= 0) return
+      const p = other.translation()
+      impulse += ((pivot.x - p.x) * tx + (pivot.z - p.z) * tz) * load
+
+      // Amplify the tilt along the plank. Marbles spend longer on a shallow
+      // slope, so halve the braking force. Fade out below racing speed so
+      // even a group starting from rest can roll clear.
+      const v = body.linvel()
+      const forward = v.x * tx + v.z * tz
+      const rolling = clamp((forward - 2) / 2, 0, 1)
+      const push = -tip * (tip < 0 ? 3.5 : 1.75) * dt * rolling
+      const slope = tip / arm - deckGrade
+      if (push) body.applyImpulse({ x: tx * push, y: slope * push, z: tz * push }, true)
     })
     // A torsion spring restores the unloaded deck. Damping and mechanical
     // stops cap the speed of the tips under a full field.
     previous = tip
-    speed += impulse * arm / 14 - (13 * tip + 5.4 * speed) * dt
-    speed = clamp(speed, -1.35, 1.35)
+    speed += impulse * arm / 12 - (14 * tip + 4 * speed) * dt
+    speed = clamp(speed, -1.8, 1.8)
     tip = clamp(tip + speed * dt, -maxTip, maxTip)
     if (Math.abs(tip) === maxTip) speed = 0
     if (Math.abs(tip) + Math.abs(speed) < .00001) tip = speed = 0

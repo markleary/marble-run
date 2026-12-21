@@ -10,7 +10,7 @@ export const courses = {
   },
   timber: {
     title: 'Timber Corkscrew',
-    averageSeconds: 41.5,
+    averageSeconds: 41.4,
     features: ['Open wooden helix', 'Trestle switchbacks', 'Seesaw bridge'],
   },
   wireworks: {
