@@ -10,6 +10,9 @@ import { courses } from './courses/catalog';
 type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed' | 'mailRoutes'>;
 type Snapshot = { at: number; order: number[]; gap: number };
 
+// Round numbers start at one. Both leaders use the official livery indices.
+export type GrandPrixCall = { round: number; total: number; leader: number; tied: boolean; projected: number };
+
 // Leave the microphone free for impacts even when the order is steady.
 const obstacleSections = new Set([
   'Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim',
@@ -38,11 +41,19 @@ export class RaceCommentary {
   private sections = new Set<string>();
   private gates = new Set<string>();
   private winner = false;
+  private projection?: { color: number; since: number };
+  private lastProjection?: number;
 
   constructor(private track: CourseTrack, private colors: number[], private booth = { lastAside: -Infinity }) {}
 
-  start(seed: number, previous?: SessionForm) {
+  start(seed: number, previous?: SessionForm, cup?: GrandPrixCall) {
     this.lastCall = 0;
+    if (cup) {
+      if (cup.round === 1) return 'cupStart';
+      if (cup.round === cup.total) return cup.tied ? 'cupFinalTied' : 'cupFinal';
+      if (cup.tied) return 'cupTied';
+      return seed % 4 === 0 ? 'cupRound' : 'cupLeader/' + cup.leader;
+    }
     // Use one opener at release. Give a returning streak more airtime than
     // an ordinary rematch without crowding out the first live race calls.
     if (previous) {
@@ -106,7 +117,7 @@ export class RaceCommentary {
     return quip ? 'quip' : 'story';
   }
 
-  update(race: RaceState, photo: boolean, speaking: boolean): string | undefined {
+  update(race: RaceState, photo: boolean, speaking: boolean, cup?: GrandPrixCall): string | undefined {
     if (this.winner) return;
     const { elapsed: now, competition } = race;
     if (speaking) this.lastSpeech = now;
@@ -133,6 +144,7 @@ export class RaceCommentary {
       if (gate.phase === 'loading') {
         // Don't announce artificial overtakes while the conveyors sort the pads.
         this.leader = this.candidate = -1;
+        this.projection = undefined;
         this.history.length = 0;
         this.leaders.clear();
         this.changes.length = 0;
@@ -152,6 +164,10 @@ export class RaceCommentary {
         this.gates.add('split' + gate.number);
         return say('split', 'split/' + this.colors[arrival.id]);
       }
+    }
+
+    if (cup && cup.round === cup.total && cup.projected !== this.projection?.color) {
+      this.projection = { color: cup.projected, since: now };
     }
 
     // A fleeting lead on a bank is often gone before the color is spoken.
@@ -233,6 +249,14 @@ export class RaceCommentary {
     if (this.track.id === 'cyber' && rest > 3 && age('pulse') > 20) {
       const boosted = field.find(m => m.pulseBoost);
       if (boosted) return say('pulse', 'pulse/' + this.colors[boosted.id]);
+    }
+    // The title can hinge on a pass behind the race leader. Wait for the
+    // projected standings to settle, and keep the finish clear for race calls.
+    if (this.projection && this.projection.color !== this.lastProjection &&
+        now - this.projection.since >= 1.5 && now >= 8 && seconds > 7 && !photo &&
+        rest > 3.8 && age('cupProjection') > 16) {
+      this.lastProjection = this.projection.color;
+      return say('cupProjection', 'cupProjection/' + this.lastProjection);
     }
     // On some grids give the first landmark priority over the opening order.
     const featureStart = race.seed % 3 === 0 && now < 6.5;

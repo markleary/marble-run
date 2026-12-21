@@ -70,7 +70,7 @@ export class Viraj {
     const choice = choices[Math.floor(Math.random() * choices.length)];
     const [offset, length] = takes[choice] as [number, number, string];
     const request = ++this.request;
-    const winner = key.startsWith('win/') || key.startsWith('narrow/');
+    const winner = key.startsWith('win/') || key.startsWith('narrow/') || key.startsWith('champion/');
     const requested = context.currentTime;
     const expired = () => request !== this.request || context.currentTime - requested > (winner ? 3 : .8);
     try {
@@ -80,7 +80,7 @@ export class Viraj {
       this.pending = true;
       const clip = await context.decodeAudioData(bytes.slice(offset, offset + length));
       if (expired()) return;
-      // Leave a photo finish call intact even if the clocks resolve mid-sentence.
+      // Let a photo finish or race victory call play out before the next result.
       if (winner && this.current) {
         await new Promise(resolve => this.current!.addEventListener('ended', resolve, { once: true }));
         if (request !== this.request) return;

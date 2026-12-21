@@ -56,6 +56,48 @@ function checkSessionCalls() {
 }
 checkSessionCalls()
 
+function checkGrandPrixCalls() {
+  const track = buildTrack('prism')
+  const race = new RaceSimulation(track, colors.length, 1)
+  const cup = { round: 4, total: 4, leader: 5, tied: false, projected: 5 }
+  const booth = new RaceCommentary(track, colors)
+  // Even a returning streak must give way to the championship opener.
+  const previous = { winner: 1, streak: 3 }
+  function opener(round: number, tied = false, seed = 1) {
+    const key = booth.start(seed, previous, { ...cup, round, tied })
+    assert(lines.has(key), 'Missing cup opener ' + key)
+    return key
+  }
+  try {
+    assert.equal(opener(1, true), 'cupStart')
+    assert.equal(opener(2), 'cupLeader/5')
+    assert.equal(opener(2, false, 4), 'cupRound')
+    assert.equal(opener(3, true), 'cupTied')
+    // Feed the booth a changing title projection, independent of who leads
+    // on track. Ignore brief changes, repeat calls and non-final rounds.
+    const sample = (elapsed: number, projected: number, speaking: boolean, round = 4) =>
+      booth.update({ seed: 1, elapsed, marbles: race.marbles, mailRoutes: undefined },
+        false, speaking, { ...cup, round, projected })
+    sample(6, 1, true, 3)
+    assert(!sample(9, 1, false, 3)?.startsWith('cupProjection/'))
+    assert.equal(opener(4, true), 'cupFinalTied')
+    assert.equal(opener(4), 'cupFinal')
+    sample(6, 1, true)
+    sample(7, 5, true)
+    assert.equal(sample(8, 5, true), undefined)
+    assert.equal(sample(9, 5, false), 'cupProjection/5')
+    sample(10, 3, true)
+    assert(!sample(12, 3, false)?.startsWith('cupProjection/'))
+    assert.equal(sample(26, 3, false), 'cupProjection/3')
+    assert(!sample(44, 3, false)?.startsWith('cupProjection/'))
+    for (const color of colors) {
+      assert(lines.has('cupProjection/' + color))
+      assert(lines.has('champion/' + color))
+    }
+  } finally { race.dispose() }
+}
+checkGrandPrixCalls()
+
 function run(id: CourseId, seed: number, count: number, knockout = false, toggleAt = Infinity) {
   const track = buildTrack(id)
   const race = new RaceSimulation(track, count, seed, knockout ? 'knockout' : 'endurance')

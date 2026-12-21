@@ -1,8 +1,12 @@
 # Marble Run course roadmap
 
-See [Future tracks](FUTURE_TRACKS.md) for the two unbuilt concepts, proposed obstacles, camera coverage and sample Viraj calls.
+See [Future tracks](FUTURE_TRACKS.md) for the two unbuilt concepts, proposed obstacles, camera coverage and sample Viraj calls. [Future features](FUTURE_FEATURES.md) collects ideas for new formats, party games and broadcast options.
 
 All sixteen courses support two to six named racers and use fixed, pre-generated layouts. Each race has its own shuffled grid. Each course has a distinct instrumental soundtrack that loops during the heat.
+
+Grand Prix runs the same races in a [preset or custom schedule](README.md#grand-prix). Keep the field, names, colors and marker fixed across rounds and restore them on resume. Test a full Sprint Cup and a custom cup with both a Knockout and a standard track. A restart or reload must leave completed rounds untouched. A racer cut from one round returns at the next grid. Verify one standings entry per completed round and award the trophy by points, then wins, then last-round place. Apply the same order to the projected champion during the final race. Check the podium on a phone and desktop, including with reduced motion.
+
+Check Viraj with a tied final and a settled lead. In a two-marble Grand Prix with Golden yellow and Azure in that order, give Golden yellow two wins and run Prism seed 1 as the last round. Azure wins the race and Golden yellow takes the cup. Listen for the champion's color after an offline resume and verify that the two victory calls never overlap.
 
 Optional Viraj commentary follows the live running order. Verify that the microphone starts off, survives a reload and toggles independently of master mute. Check swapped colors and custom names, obstacle impacts, checkpoint cuts and restarts, and a close race for first. Only the recorded winner gets a victory call, including when a later group triggers slow motion. For Santa seed 1 with the six liveries in palette order, Violet hits the pinwheel at 9.13 seconds and Rose wins at 72.02 seconds. Confirm commentary stops on restart and plays at normal speed through photo finishes. After enabling it online, check an offline relaunch and make sure a missing voice pack cannot block a race.
 

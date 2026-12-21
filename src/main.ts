@@ -39,8 +39,13 @@ let selectedCourse: CourseId = 'prism';
 let changeCourse: ((id: CourseId) => void) | undefined;
 
 const ui = createUI(document.querySelector('#ui')!, {
-  onStart(field, format) {
+  onStart(field, { course, format }) {
     sound.unlock();
+    if (selectedCourse !== course) {
+      selectedCourse = course;
+      changeCourse?.(course);
+    }
+    previewKey = '';
     stageHeat?.(field, format);
   },
   onSetup() {
@@ -215,7 +220,7 @@ async function boot() {
       if (countdownRemaining <= 0) {
         racingState = 'race'; heat.release(); ui.showRace(); broadcast!.race();
         sound.play(track.id === 'motorway' ? 'motorway-launch' : 'gate');
-        if (commentary) sound.announce(commentary.start(heat.seed, ui.sessionForm()));
+        if (commentary) sound.announce(commentary.start(heat.seed, ui.sessionForm(), ui.grandPrixCall()));
       } else if (before !== after) ui.showCountdown(after);
       broadcast!.update(heat.marbles, 1, dt, 0, heat.competition?.gates);
       return;
@@ -261,7 +266,7 @@ async function boot() {
       }
       if (heat.elapsed - lastHUD >= 0.08 || (heat.finished && heat.elapsed !== lastHUD)) {
         lastHUD = heat.elapsed; ui.updateRace(heat.elapsed, ordered(), heat.competition?.gates);
-        const line = commentary?.update(heat, !!photoFinish, sound.speaking);
+        const line = commentary?.update(heat, !!photoFinish, sound.speaking, ui.grandPrixCall());
         if (line) sound.announce(line);
         const active = heat.marbles.filter(m => m.finishTime === null && !m.cutAt);
         const surfaces = { lacquer: 0, wood: 0, ice: 0, wire: 0, glass: 0, alloy: 0 };
@@ -284,7 +289,9 @@ async function boot() {
       if (heat.finished && !photoFinish) {
         racingState = 'results'; settling = 2;
         void syncScreenLock();
-        ui.showResults(ordered(), heat.competition?.gates); sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
+        sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
+        const champion = ui.showResults(ordered(), heat.competition?.gates);
+        if (champion !== undefined && ui.commentaryEnabled()) sound.announce('champion/' + champion);
       }
     } else if (racingState === 'results' && settling > 0) {
       settling -= dt;
