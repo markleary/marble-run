@@ -284,7 +284,7 @@ async function boot() {
       }
       const alpha = Math.min(1, accumulator / FIXED_DT);
       const sceneTime = heat.elapsed + coastTime;
-      broadcast!.update(heat.marbles, alpha, dt, sceneTime, heat.competition?.gates, photoFinish?.racers, heat.tiltHits);
+      broadcast!.update(heat.marbles, alpha, dt, sceneTime, heat.competition?.gates, photoFinish?.racers, heat);
       updatePhotoFinish(heat, sceneTime - (1 - alpha) * FIXED_DT);
       if (heat.finished && !photoFinish) {
         racingState = 'results'; settling = 2;
@@ -298,7 +298,8 @@ async function boot() {
       settling -= dt;
       accumulator += dt;
       while (accumulator >= FIXED_DT) { heat.coast(); accumulator -= FIXED_DT; }
-      broadcast!.update(heat.marbles, accumulator / FIXED_DT, dt, heat.elapsed + coastTime, heat.competition?.gates, undefined, heat.tiltHits);
+      const alpha = accumulator / FIXED_DT;
+      broadcast!.update(heat.marbles, alpha, dt, heat.elapsed + coastTime, heat.competition?.gates, undefined, heat);
     }
   }
   // Static menus and finished podiums need another frame only after an interaction or resize.

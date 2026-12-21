@@ -14,9 +14,9 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 
 | Track | Race highlights | Soundtrack |
 | --- | --- | --- |
-| Wireworks Drop | Six pairs of steel rails, two routes around a tower and a banked reunion | Pulsing organ and a mechanical synth groove |
+| Wireworks Drop | Two routes around a tower, a three-seat elevator, banked wire rails and sliding bobbins on a wooden finish | Pulsing organ and a mechanical synth groove |
 | Prism Speedway | Six lacquered lanes, a rainbow hairpin and a shared wooden finish | Electric piano and syncopated synth-funk |
-| Timber Corkscrew | A descending wooden helix around a maple drum, trestle switchbacks and a felt catch tray | Fingerpicked guitar, pizzicato bass and marimba |
+| Timber Corkscrew | A descending maple helix and trestle switchbacks lead to a seesaw that tips under the pack | Fingerpicked guitar, pizzicato bass and marimba |
 | Frostline Rally | A steep ice descent, timber rollers, a ten-post slalom and two sliding curling stones before the finish bridge | Felt piano, strings and clarinet |
 | Tideglass Conservatory | A botanical glasshouse with a winding half-pipe and twin sea-glass sluices | Alto flute and nylon-string guitar in a bossa nova |
 | Midnight Orrery | Three swinging pendulums, an orbital underpass and two ramp jumps across open gaps | Celesta, bass clarinet and viola in a clockwork ostinato |
@@ -32,6 +32,8 @@ To play from your home screen, choose **Install game** in race setup. On iPhone 
 | Spectral Relay | A vertical drop onto a banked approach, an eight-blade fan that catches marbles and spins them to the far exit, five timed checkpoints, and a magnetic sprint into two opposing banks | “Chromatic Slipstream,” an ElevenLabs electro-breaks instrumental with a descending glass-synth hook |
 
 Each track has its own instrumental loop. The music sits underneath the rolling marbles, starting gate and finish bell. The speaker button mutes or restores the full mix.
+
+On **Wireworks Drop**, the first marble onto the striped loading deck starts a 2.2-second boarding window. Up to three can ride together. Later arrivals wait for the car to return. The lanes rejoin on the wooden deck, where two moving bobbins can still cost a leader the race.
 
 On **Tilt City**, all marbles stay in the race until the stripe. The illuminated switch counter shows how many of the cabinet's 40 obstacles the field has hit. Finishing order alone decides the podium. Try a full field with commentary to hear Viraj spot a comeback from last place or call a run up the Jackpot Ramp.
 

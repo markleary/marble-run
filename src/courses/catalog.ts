@@ -10,13 +10,13 @@ export const courses = {
   },
   timber: {
     title: 'Timber Corkscrew',
-    averageSeconds: 37.3,
-    features: ['Open wooden helix', 'Trestle switchbacks', 'Felt finish'],
+    averageSeconds: 41.5,
+    features: ['Open wooden helix', 'Trestle switchbacks', 'Seesaw bridge'],
   },
   wireworks: {
     title: 'Wireworks Drop',
-    averageSeconds: 37.5,
-    features: ['Paired wire rails', 'Twin routes', 'Banked reunion'],
+    averageSeconds: 71.3,
+    features: ['Twin routes', 'Three-seat lift', 'Wire banks', 'Moving bobbins'],
   },
   frostline: {
     title: 'Frostline Rally',

@@ -63,6 +63,8 @@ const scenery = {
 }
 
 export type CourseScenery = THREE.Group & {
+  updateLift?(fraction: number): void
+  updateTimber?(tip: number): void
   updateTilt?(hits: readonly number[], seconds: number): void
   setRaceTime?(seconds: number): void
   frameCamera?(camera: THREE.Camera): void

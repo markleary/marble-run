@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import type { CourseTrack } from './track'
+import type { CourseScenery } from './scenery'
+import { addSeesawBridge } from './timberBridgeScenery'
 import { SceneryBatch, axisY, canvasTexture, lifted, lowestDeckY, material, signBoard, woodTexture, type Material } from './sceneryKit'
 import layout from './courses/timber-layout.json'
 
@@ -89,21 +91,21 @@ function addBench(batch: SceneryBatch, oak: Material, walnut: Material, brass: M
   const iron = material('#494d46', .60, .24)
   const floor = material('#c3b6a1', .91)
   batch.box(floor, point(0, -5.1, 0), [520, .2, 520])
-  batch.box(apron, point(7, -.85, 4.3), [75.1, 1.55, 56.6])
+  batch.box(apron, point(12.5, -.85, 13), [86.1, 1.55, 74.1])
   // A sage linoleum worktop, wooden face vise and two rows of bench dogs.
-  for (let i = 0; i < 13; i++) {
-    batch.box(bench, point(7, -.13, -23.84 + (i + .5) * 4.33), [75, .24, 4.315])
+  for (let i = 0; i < 17; i++) {
+    batch.box(bench, point(12.5, -.13, -23.84 + (i + .5) * 4.33), [86, .24, 4.315])
   }
-  for (const x of [-28, 42]) for (const z of [-21, 30]) batch.box(apron, point(x, -3.2, z), [2.9, 4.2, 2.9])
-  for (let x = -26; x <= 41; x += 3.35) {
-    for (const z of [-21.4, 29.75]) {
+  for (const x of [-28, 53]) for (const z of [-21, 47]) batch.box(apron, point(x, -3.2, z), [2.9, 4.2, 2.9])
+  for (let x = -26; x <= 53; x += 3.35) {
+    for (const z of [-21.4, 47.2]) {
       batch.rod(walnut, point(x, .001, z), point(x, .012, z), .145, 12)
     }
   }
-  batch.box(green, point(7, -.72, 32.9), [7.2, 1.45, 1.2])
-  for (const x of [4.3, 9.7]) batch.rod(iron, point(x, -.79, 32.5), point(x, -.79, 34.1), .23)
-  batch.rod(brass, point(7, -.79, 32.5), point(7, -.79, 34.6), .32, 14)
-  batch.rod(walnut, point(6.52, -1.94, 34.57), point(7.54, .5, 34.57), .13, 12)
+  batch.box(green, point(7, -.72, 50.3), [7.2, 1.45, 1.2])
+  for (const x of [4.3, 9.7]) batch.rod(iron, point(x, -.79, 49.9), point(x, -.79, 51.5), .23)
+  batch.rod(brass, point(7, -.79, 49.9), point(7, -.79, 52), .32, 14)
+  batch.rod(walnut, point(6.52, -1.94, 51.97), point(7.54, .5, 51.97), .13, 12)
 
   // A brass-and-rosewood try square and low metal block plane sit beside the raceway.
   batch.box(walnut, point(15, .21, -12), [1.05, .40, 5.0], -.15)
@@ -117,6 +119,25 @@ function addBench(batch: SceneryBatch, oak: Material, walnut: Material, brass: M
   batch.box(brass, point(-20.2, .96, 18.14), [1.7, .14, 1.51], -.17)
   batch.rod(oak, point(-23.1, .84, 17.66), point(-23.1, 1.6, 17.66), .46, 16)
   batch.rod(walnut, point(-19.43, .89, 18.25), point(-19.04, 2.05, 18.35), .27, 12)
+
+  // A stack of offcuts and a turned joiner's mallet behind the balance dial.
+  for (let i = 0; i < 5; i++) {
+    const odd = i % 2
+    batch.box(odd ? walnut : oak, point(24 + .42 * odd, .26 + i * .54, 35 - .3 * odd),
+      [13 - .48 * i, .516, 3.2 + .18 * odd], -.95 - .09 * Math.sin(i * 2))
+  }
+  const handle = (t: number) => point(14.3 + t * .8, 1.14 - t * .085, 21.2 + t * .6)
+  const head = (t: number) => point(14.3 + t * .6, 1.14, 21.2 - t * .8)
+  batch.rod(walnut, handle(-1.48), handle(9.3), .37, 20)
+  batch.rod(oak, handle(1.22), handle(5.25), .385, 20)
+  batch.rod(brass, handle(5.23), handle(5.55), .436, 20)
+  batch.rod(green, handle(5.51), handle(9.16), .45, 20)
+  batch.rod(brass, handle(8.69), handle(8.83), .47, 20)
+  batch.rod(oak, head(-2.6), head(2.6), 1.1, 32)
+  for (const side of [-1, 1]) {
+    batch.rod(brass, head(side * 1.93), head(side * 2.32), 1.16, 32)
+    batch.rod(walnut, head(side * 2.56), head(side * 2.87), 1.08, 32)
+  }
 
   // Rolled plane shavings are tapered ribbons with a readable curl in profile.
   for (let i = 0; i < 5; i++) {
@@ -168,8 +189,8 @@ function addBench(batch: SceneryBatch, oak: Material, walnut: Material, brass: M
   }
 }
 
-export function createTimberScenery(track: CourseTrack): THREE.Group {
-  const group = new THREE.Group()
+export function createTimberScenery(track: CourseTrack): CourseScenery {
+  const group: CourseScenery = new THREE.Group()
   group.name = 'Timber Corkscrew'
   const batch = new SceneryBatch()
   const grain = woodTexture()
@@ -194,13 +215,38 @@ export function createTimberScenery(track: CourseTrack): THREE.Group {
 
   addBench(batch, maple[1], walnut, brass, green)
   addDrum(track, batch, maple[0], walnut, brass, green)
-  // Glued tapered laminations follow the drum tangents; every plank is a sampled racing surface.
-  for (let i = 0; i < 12; i++) {
-    const a = -w + 2 * w * i / 12, b = -w + 2 * w * (i + 1) / 12
-    batch.surface(maple[i % 4], 0, len, (s, t) => track.sample(s, a + t * (b - a)), b - a, 5)
-    if (i) strip(edging, 0, track.finishS, a - .007, a + .007, .012)
-    for (let s = 3.2 + (i % 3) * 1.65; s < track.finishS; s += 7.8) strip(edging, s, s + .016, a, b, .014)
-    strip(walnut, 0, len, a, b, -.38)
+  const bridge = track.sections[5]
+  group.updateTimber = addSeesawBridge(track, group, { maple, brass, green, walnut, ivory, glazing })
+  for (const [start, end] of [[0, bridge.start], [bridge.end, len]]) {
+    // Glued tapered laminations follow the drum tangents; every plank is a sampled racing surface.
+    for (let i = 0; i < 12; i++) {
+      const a = -w + 2 * w * i / 12, b = -w + 2 * w * (i + 1) / 12
+      batch.surface(maple[i % 4], start, end, (s, t) => track.sample(s, a + t * (b - a)), b - a, 5)
+      if (i) strip(edging, start, Math.min(track.finishS, end), a - .007, a + .007, .012)
+      for (let s = 3.2 + (i % 3) * 1.65; s < Math.min(track.finishS, end) - .016; s += 7.8) {
+        if (s > start) strip(edging, s, s + .016, a, b, .014)
+      }
+      strip(walnut, start, end, a, b, -.38)
+    }
+    for (const side of [-1, 1]) {
+      const l = side * w
+      // The continuous clear guard spans a bent plywood toe board and brass stanchions.
+      // Even a racer pressed against the outside of the helix remains visible through it.
+      batch.strip(walnut, start, end, (s, k) => at(s, l, k ? .12 : -.39), .51)
+      for (const h of [-.29, -.18, .018]) {
+        batch.strip(veneer, start, end, (s, k) => at(s, side * (w + .014), h + (k ? .038 : 0)), .038)
+      }
+      batch.strip(glazing, start, end, (s, k) => at(s, l, k ? track.wallHeight(s) - .035 : .12), 1)
+      batch.strip(green, start, end, (s, k) => at(s, side * (w + .022), track.wallHeight(s) - (k ? 0 : .048)), .048)
+      batch.strip(green, start, end, (s, k) => at(s, side * (w + (k ? .045 : -.024)), track.wallHeight(s) + .004), .069)
+      for (let s = .4; s < end; s += 2.5) {
+        if (s < start) continue
+        const base = at(s, side * (w + .035), -.03)
+        const cap = at(s, side * (w + .035), track.wallHeight(s) + .025)
+        batch.rod(brass, base.clone().addScaledVector(axisY, .1), cap, .044, 8)
+        batch.rod(green, base, base.clone().addScaledVector(axisY, .19), .074)
+      }
+    }
   }
   // The dividers also rise gently across the reeded exit and fade before the timing stripe.
   for (let lane = 1; lane < track.laneCount; lane++) {
@@ -212,27 +258,10 @@ export function createTimberScenery(track: CourseTrack): THREE.Group {
       }, .21)
     }
   }
-  for (const side of [-1, 1]) {
-    const l = side * w
-    // The continuous clear guard spans a bent plywood toe board and brass stanchions.
-    // Even a racer pressed against the outside of the helix remains visible through it.
-    batch.strip(walnut, 0, len, (s, k) => at(s, l, k ? .12 : -.39), .51)
-    for (const h of [-.29, -.18, .018]) {
-      batch.strip(veneer, 0, len, (s, k) => at(s, side * (w + .014), h + (k ? .038 : 0)), .038)
-    }
-    batch.strip(glazing, 0, len, (s, k) => at(s, l, k ? track.wallHeight(s) - .035 : .12), 1)
-    batch.strip(green, 0, len, (s, k) => at(s, side * (w + .022), track.wallHeight(s) - (k ? 0 : .048)), .048)
-    batch.strip(green, 0, len, (s, k) => at(s, side * (w + (k ? .045 : -.024)), track.wallHeight(s) + .004), .069)
-    for (let s = .4; s < len; s += 2.5) {
-      const base = at(s, side * (w + .035), -.03)
-      const cap = at(s, side * (w + .035), track.wallHeight(s) + .025)
-      batch.rod(brass, base.clone().addScaledVector(axisY, .1), cap, .044, 8)
-      batch.rod(green, base, base.clone().addScaledVector(axisY, .19), .074)
-    }
-  }
   // Cross members under the approach, switchbacks and runout. The helix has its own brackets.
   for (let s = .85; s < len; s += 4.65) {
     if (s > 4 && s < track.sections[2].end + 6.5) continue
+    if (s > bridge.start - .6 && s < bridge.end + .6) continue
     const p = track.sample(s), yaw = -Math.atan2(p.tz, p.tx)
     const a = at(s, -w + .32, -.39), b = at(s, w - .32, -.39), y = lowestDeckY(track, s) - .64
     const beamA = a.clone(); beamA.y = y

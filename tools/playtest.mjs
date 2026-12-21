@@ -129,6 +129,7 @@ async function landmarkTimes(id, seed, sections, format = 'endurance', count = 6
     marks.sort((a, b) => a[1] - b[1]);
     heat.release();
     const featureShots = {};
+    if (id === 'wireworks') featureShots['Freight Elevator'] = () => heat.wireworks.height(1) >= .5;
     if (id === 'motorway') {
       for (const name of ['Cross Traffic', 'Bumper Run']) {
         const section = track.sections.find(section => section.name === name);
@@ -656,7 +657,9 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { timber: 22, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2, mail: 5, cyber: 1 };
+  const seeds = { timber: 22, wireworks: 1, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2, mail: 5, cyber: 1 };
+  const timber = await landmarkTimes('timber', seeds.timber, ['Seesaw Bridge']);
+  const wireworks = await landmarkTimes('wireworks', seeds.wireworks, ['Quarter Turn', 'Freight Elevator', 'High Wire', 'Reverse Banks', 'Bobbin Run']);
   const mail = await landmarkTimes('mail', seeds.mail, ['Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim']);
   const cyber = await landmarkTimes('cyber', seeds.cyber, ['Pulse Boulevard', 'Skycab Slalom', 'Reactor Loop', 'Wind Tunnel', 'Rush Hour', 'Overdrive']);
   const breakfast = await landmarkTimes('breakfast', seeds.breakfast, [
@@ -681,8 +684,9 @@ try {
     ['Breakfast of Champions', 'breakfast', Object.entries(breakfast).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ['Tilt City', 'tilt', Object.entries(tilt).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
     ["Santa's Balls", 'santa', Object.entries(santa).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])],
-    ['Timber Corkscrew', 'timber', [['0:13.00', 'racing'], ['0:29.00', 'switchbacks']]],
-    ['Wireworks Drop', 'wireworks', [['0:07.00', 'rails'], ['0:25.00', 'racing']]],
+    ['Timber Corkscrew', 'timber', [['0:13.00', 'racing'], ['0:29.00', 'switchbacks'], [clock(timber['Seesaw Bridge']), 'seesaw']]],
+    ['Wireworks Drop', 'wireworks', [['0:07.00', 'rails'], ['0:25.00', 'racing'],
+      ...Object.entries(wireworks).map(([name, time]) => [clock(time), name.toLowerCase().replaceAll(' ', '-')])]],
     ['Midnight Orrery', 'orrery', [
       [clock(orrery['Escapement Gallery']), 'escapement'],
       [clock(orrery['Ecliptic Underpass']), 'underpass'],
@@ -773,7 +777,7 @@ try {
       await page.evaluate(() => { delete window.playtestActionShot; });
     }
     for (const [time, shot] of shots) {
-      const freeze = id === 'mail' || id === 'cyber' || id === 'spectral' || id === 'motorway' || id === 'tilt' || id === 'breakfast' || time === jumpShots[id]
+      const freeze = id === 'wireworks' || shot === 'seesaw' || id === 'mail' || id === 'cyber' || id === 'spectral' || id === 'motorway' || id === 'tilt' || id === 'breakfast' || time === jumpShots[id]
         || ['chase-camera', 'peppermint-pinwheels', 'side-pocket', 'qualification-rack', 'gate-release'].includes(shot);
       if (freeze) {
         const approach = clock(Math.max(0, clockSeconds(time) - 1));

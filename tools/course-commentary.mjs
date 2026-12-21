@@ -112,6 +112,10 @@ export const courseCalls = {
       'From one bank straight into the other!',
       'Watch the high sides through these bends!',
     ],
+    'Seesaw Bridge': [
+      'The leader gets first crack at the seesaw!',
+      'Watch the deck tip as they roll across!',
+    ],
   },
   wireworks: {
     'Wire Drop': [
@@ -133,6 +137,18 @@ export const courseCalls = {
       'Both routes feed into the same bank!',
       'Back to a single track at the bend!',
       'Here comes the reunion at the bottom!',
+    ],
+    'Freight Elevator': [
+      'Just three places on the elevator!',
+      'Miss this lift and you’ll have to wait!',
+    ],
+    'High Wire': [
+      'Back on the wire, high above the workshop!',
+      'Down from the top floor on twin rails!',
+    ],
+    'Bobbin Run': [
+      'Back on wood, with two bobbins to dodge!',
+      'Can they slip past both bobbins?',
     ],
   },
   frostline: {

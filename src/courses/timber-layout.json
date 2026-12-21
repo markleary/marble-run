@@ -8,17 +8,23 @@
   "laneCount": 6,
   "halfWidth": 3.69,
   "startS": 1.1,
-  "finishS": 128.74531773342738,
+  "finishS": 152.74531773342738,
   "drumRadius": 7.804193540196866,
   "turnDrop": 5.5668271107366305,
   "launchTrims": [
-    2.5,
+    2.8,
     2.1,
     1.5,
     1,
     0.65,
-    0
+    -0.08
   ],
+  "bridge": {
+    "apron": 5,
+    "apronGrade": 0.18,
+    "deckGrade": 0.16,
+    "maxTip": 0.7
+  },
   "runs": [
     {
       "length": 12,
@@ -61,7 +67,15 @@
       "curvature": 0.14925373134328357
     },
     {
-      "length": 17,
+      "length": 9,
+      "curvature": 0
+    },
+    {
+      "length": 20,
+      "curvature": 0
+    },
+    {
+      "length": 12,
       "curvature": 0
     }
   ],
@@ -89,12 +103,17 @@
     {
       "name": "Reeding Run",
       "start": 114.94531773342739,
-      "end": 123.94531773342737
+      "end": 123.94531773342739
+    },
+    {
+      "name": "Seesaw Bridge",
+      "start": 123.94531773342739,
+      "end": 143.94531773342737
     },
     {
       "name": "Felt Finish",
-      "start": 123.94531773342737,
-      "end": 131.94531773342737
+      "start": 143.94531773342737,
+      "end": 155.94531773342737
     }
   ]
 }

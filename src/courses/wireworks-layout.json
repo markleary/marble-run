@@ -8,12 +8,16 @@
   "laneCount": 6,
   "halfWidth": 4.02,
   "startS": 1.05,
-  "finishS": 113.5939495167143,
+  "finishS": 221.42580258851015,
   "railGauge": 0.54,
   "railRadius": 0.088,
   "railEnd": 33.63495408493621,
   "forkStart": 40.63495408493621,
   "forkEnd": 68.63495408493621,
+  "liftStart": 139.54350543825305,
+  "liftEnd": 143.54350543825305,
+  "liftRise": 9,
+  "upperEnd": 198.52580258851015,
   "branches": [
     {
       "swell": 2.572941721323877,
@@ -226,8 +230,15 @@
       ]
     }
   ],
-  "gateHeightStagger": 0.63,
-  "outerBankRise": 0.65,
+  "launchTrims": [
+    0.44,
+    0.29,
+    0.1,
+    -0.1,
+    -0.34,
+    -0.38
+  ],
+  "outerBankRise": 0.5,
   "sections": [
     {
       "name": "Rivet Gate",
@@ -255,9 +266,34 @@
       "end": 87.6939495167143
     },
     {
-      "name": "Timing Straight",
+      "name": "Foundry Straight",
       "start": 87.6939495167143,
-      "end": 117.6939495167143
+      "end": 111.6939495167143
+    },
+    {
+      "name": "Quarter Turn",
+      "start": 111.6939495167143,
+      "end": 130.54350543825305
+    },
+    {
+      "name": "Freight Elevator",
+      "start": 130.54350543825305,
+      "end": 143.54350543825305
+    },
+    {
+      "name": "High Wire",
+      "start": 143.54350543825305,
+      "end": 160.53907972581732
+    },
+    {
+      "name": "Reverse Banks",
+      "start": 160.53907972581732,
+      "end": 198.52580258851015
+    },
+    {
+      "name": "Bobbin Run",
+      "start": 198.52580258851015,
+      "end": 225.52580258851015
     }
   ],
   "runs": [
@@ -286,7 +322,43 @@
       "curvature": 0.09523809523809523
     },
     {
-      "length": 30,
+      "length": 24,
+      "curvature": 0
+    },
+    {
+      "length": 18.84955592153876,
+      "curvature": 0.08333333333333333
+    },
+    {
+      "length": 9,
+      "curvature": 0
+    },
+    {
+      "length": 4,
+      "curvature": 0
+    },
+    {
+      "length": 6,
+      "curvature": 0
+    },
+    {
+      "length": 10.995574287564276,
+      "curvature": -0.07142857142857142
+    },
+    {
+      "length": 21.991148575128552,
+      "curvature": 0.07142857142857142
+    },
+    {
+      "length": 10.995574287564276,
+      "curvature": -0.07142857142857142
+    },
+    {
+      "length": 5,
+      "curvature": 0
+    },
+    {
+      "length": 27,
       "curvature": 0
     }
   ]

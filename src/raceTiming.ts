@@ -14,5 +14,7 @@ export function compareRacePosition(a: MarbleState, b: MarbleState) {
   if (a.finishTime !== null || b.finishTime !== null) return (a.finishTime ?? Infinity) - (b.finishTime ?? Infinity)
   // The timing beam fixes qualifying order while the conveyor fans racers into their seats.
   if (a.stagingAt !== undefined || b.stagingAt !== undefined) return (a.rackSlot ?? Infinity) - (b.rackSlot ?? Infinity)
+  // Keep the inlet order through loading and ascent, when all pockets are level.
+  if (a.liftOrder !== undefined && b.liftOrder !== undefined) return a.liftOrder - b.liftOrder
   return b.distance - a.distance
 }

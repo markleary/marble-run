@@ -212,7 +212,7 @@ function run(id: CourseId, seed: number, count: number, knockout = false, toggle
       assert(reaction > 0)
       assert.equal(calls[reaction + 1], 'advantage/' + colors[3])
     }
-    if (['breakfast', 'mail', 'cyber'].includes(id) && seed === 1 && count === 6) {
+    if (['breakfast', 'mail', 'cyber', 'wireworks', 'timber'].includes(id) && seed === 1 && count === 6) {
       const silent = new RaceSimulation(track, count, seed, knockout ? 'knockout' : 'endurance')
       try {
         silent.release()
@@ -240,6 +240,11 @@ for (const id of checkpointCourseIds) run(id, 1, 6, true)
 // Pin the opener and overtake variants so their different durations cannot
 // move this particular coverage fixture into the next call's time slot.
 const take = mock.method(Math, 'random', () => .2)
+assert(run('timber', 12, 6).includes('course/timber/Seesaw Bridge'))
+const lift = run('wireworks', 99, 6)
+assert(lift.includes('course/wireworks/Freight Elevator'))
+assert(lift.includes('hit/bobbin/' + colors[1]))
+assert(run('wireworks', 6, 6).includes('course/wireworks/Bobbin Run'))
 const pinball = run('tilt', 22, 6)
 const rail = run('mail', 42, 6)
 for (const key of ['express/1', 'siding/3', 'merge/1']) assert(rail.includes(key), 'Missing Midnight Mail call ' + key)
