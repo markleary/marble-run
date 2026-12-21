@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { bridgeSpans } from '../src/courses/timber'
 import layout from '../src/courses/timber-layout.json'
 import type { CourseTrack } from '../src/courseGeometry'
-import { RaceSimulation } from '../src/simulation'
+import { FIXED_DT, RaceSimulation } from '../src/simulation'
 
 // Dropping a stationary pack on either side isolates the effect of the
 // applied load. The entrance must still drain when all six hold it down.
@@ -30,10 +30,15 @@ function checkLoadedDeck(track: CourseTrack) {
 export function watchTimber(track: CourseTrack) {
   checkLoadedDeck(track)
   const deck = bridgeSpans[1]
+  // Time two equal stretches centered on the quarter points. Keep the hinge
+  // impacts out of the measurement and average over more than one tick.
+  const marks = [1, 3, 5, 7].map(i => deck.start + (deck.end - deck.start) * i / 8)
   let tippedBothWays = 0, leadChanges = 0, crossings = 0
+  let faster = 0, slower = 0
   return {
     watch() {
       const supported = new Set<number>()
+      const times = Array.from({ length: track.laneCount }, () => [] as number[])
       let first = -1, high = 0, low = 0
       return {
         observe(race: RaceSimulation) {
@@ -50,11 +55,22 @@ export function watchTimber(track: CourseTrack) {
           high = Math.max(high, tip)
           low = Math.min(low, tip)
           for (const m of race.marbles) {
+            const samples = times[m.id], next = marks[samples.length]
+            if (next !== undefined && m.previousDistance < next && m.distance >= next) {
+              samples.push(race.elapsed - FIXED_DT * (m.distance - next) / (m.distance - m.previousDistance))
+            }
             if (supported.has(m.id) || m.distance < deck.start + track.radius || m.distance > deck.end - track.radius) continue
             if (race.rollingSurface(m, 'support') === 'wood') supported.add(m.id)
           }
         },
         finish(race: RaceSimulation) {
+          for (const samples of times) {
+            assert.equal(samples.length, marks.length)
+            const [a, b, c, d] = samples
+            const speedRatio = (b - a) / (d - c)
+            if (speedRatio >= 1.1) faster++
+            if (speedRatio <= .9) slower++
+          }
           if (high > .15 && low < -.15) tippedBothWays++
           if (race.marbles.some(m => m.finishTime! < race.marbles[first].finishTime!)) leadChanges++
           crossings += supported.size
@@ -66,8 +82,10 @@ export function watchTimber(track: CourseTrack) {
       if (heats >= 100) {
         assert.ok(tippedBothWays >= .9 * heats, 'The bridge should tip in both directions in most heats.')
         assert.ok(leadChanges > 0, 'It should be possible to overtake after reaching the bridge.')
+        assert.ok(Math.min(faster, slower) >= .1 * heats * track.laneCount,
+          'At least 10% of racers should gain 10% speed and at least 10% should lose 10% on the plank.')
       }
-      return { crossings, tippedBothWays, leadChanges }
+      return { crossings, tippedBothWays, leadChanges, faster, slower }
     },
   }
 }
