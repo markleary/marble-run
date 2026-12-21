@@ -67,7 +67,7 @@ export class RaceHighlights {
   }
 
   impact(m: MarbleState, time: number, impulse: number, obstacle?: Obstacle, other?: MarbleState) {
-    if (impulse < 1.5 || impulse <= this.impulse || !racing(m) || (other && !racing(other))) return
+    if (impulse <= 2 || impulse <= this.impulse || !racing(m) || (other && !racing(other))) return
     this.impulse = impulse
     this.collision = { kind: 'collision', time, id: m.id, other: other?.id, obstacle, detail: impulse.toFixed(2) + ' N·s' }
   }

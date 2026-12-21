@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { orreryJumps } from '../src/courses/orreryJumps'
-import type { HighlightKind } from '../src/highlights'
+import { RaceHighlights, type HighlightKind } from '../src/highlights'
 import { RaceRecording } from '../src/raceRecording'
 import { ReplayClip, replayCall } from '../src/replay'
 import { packs } from './commentary-lines.mjs'
@@ -120,6 +120,21 @@ function play(course: CourseId, seed: number, count = 6, knockout = false) {
     race.dispose()
   }
 }
+
+// Apply the strict cutoff to the raw impulse, before rounding for display.
+const track = buildTrack('prism')
+const grid = new RaceSimulation(track, 2, 1)
+for (const impulse of [1.99, 2, 2.001]) {
+  const field = grid.marbles.map(m => ({ ...m }))
+  const moments = new RaceHighlights(field, track.radius, FIXED_DT)
+  moments.impact(field[0], 5, impulse, undefined, field[1])
+  field[0].finishTime = 35
+  field[1].finishTime = 36
+  assert.equal(moments.select().some(c => c.kind === 'collision'), impulse > 2)
+}
+grid.dispose()
+assert(!play('prism', 1).some(c => c.kind === 'collision'), 'Skip the 1.97 N·s opening bump')
+assert.equal(play('prism', 4).find(c => c.kind === 'collision')?.detail, '2.03 N·s')
 
 const rally = play('frostline', 2)
 // Guard curated takes against changes in the recording scripts. An overtake
