@@ -181,6 +181,8 @@ export class RaceCommentary {
       if (this.leader >= 0 && now > 4) this.changes.push(now);
       this.leader = a;
     }
+    // Don't count switching from boarding order to rail order as a surge.
+    if (first.liftOrder !== undefined) this.history.length = 0;
     const snapshot = { at: now, order: field.map(m => this.colors[m.id]), gap };
     this.history.push(snapshot);
     while (this.history.length > 1 && now - this.history[1].at > 2.5) this.history.shift();
@@ -200,14 +202,13 @@ export class RaceCommentary {
     if (photo && !this.lastByTopic.has('photo') && seconds > .45) return say('photo');
     if (seconds < 3 || remaining < 4) return;
     // The seesaw and bobbins start close enough to the stripe for a generic
-    // sprint call to mask the landmark. Keep the lift transfer free of pass calls.
+    // sprint call to mask the landmark.
     if (this.track.id === 'timber' || this.track.id === 'wireworks') {
       const section = this.track.sections.find(s => first.distance >= s.start && first.distance < s.end);
       if (section && obstacleSections.has(section.name) && rest > 2.7) {
         const key = this.landmark(first.distance, first.speed, race.seed);
         if (key) return say('course', key);
       }
-      if (first.liftOrder !== undefined) return;
     }
     if (seconds < 5 && remaining < 40 && rest > 3 && !this.lastByTopic.has('sprint')) return say('sprint');
 
@@ -257,6 +258,8 @@ export class RaceCommentary {
       if (scrambled !== undefined) this.scramble = { color: scrambled, at };
       return say('hit', key);
     }
+    // Keep the transfer free of pass calls, but allow actual gate impacts.
+    if (first.liftOrder !== undefined) return;
     if (this.track.id === 'cyber' && rest > 3 && age('pulse') > 20) {
       const boosted = field.find(m => m.pulseBoost);
       if (boosted) return say('pulse', 'pulse/' + this.colors[boosted.id]);

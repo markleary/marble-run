@@ -129,7 +129,17 @@ async function landmarkTimes(id, seed, sections, format = 'endurance', count = 6
     marks.sort((a, b) => a[1] - b[1]);
     heat.release();
     const featureShots = {};
-    if (id === 'wireworks') featureShots['Freight Elevator'] = () => heat.wireworks.height(1) >= .5;
+    if (id === 'wireworks') {
+      const lift = heat.wireworks;
+      const highWire = marks.findIndex(([name]) => name === 'High Wire');
+      marks.splice(highWire, 0, ['Spring winding'], ['Spring launch']);
+      featureShots['Freight Elevator'] = () => lift.height(1) >= .5 && lift.barrier(1) === 1;
+      featureShots['Spring winding'] = () => lift.charge(1) >= .5;
+      featureShots['Spring launch'] = () => lift.charge(1) === 1 && lift.height(1) >= .85;
+      // The close-up ends when the second load rolls onto the upper wires.
+      const exit = track.sections.find(section => section.name === 'High Wire').start;
+      featureShots['High Wire'] = () => lift.tickets.every(t => heat.marbles[t.id].distance > exit + 1);
+    }
     if (id === 'motorway') {
       for (const name of ['Cross Traffic', 'Bumper Run']) {
         const section = track.sections.find(section => section.name === name);
@@ -657,7 +667,7 @@ try {
   await verifyResults('Frostline Rally', frostField, frostField - 1);
   assert.equal(await tally(), 3);
   await page.getByRole('button', { name: 'Change setup' }).click();
-  const seeds = { timber: 22, wireworks: 1, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2, mail: 5, cyber: 1 };
+  const seeds = { timber: 22, wireworks: 429, orrery: 82, tideglass: 58, kepler: 23, crux: 23, spectral: 23, afterglow: 23, santa: 25, motorway: 23, tilt: 22, breakfast: 2, mail: 5, cyber: 1 };
   const timber = await landmarkTimes('timber', seeds.timber, ['Seesaw Bridge']);
   const wireworks = await landmarkTimes('wireworks', seeds.wireworks, ['Quarter Turn', 'Freight Elevator', 'High Wire', 'Reverse Banks', 'Bobbin Run']);
   const mail = await landmarkTimes('mail', seeds.mail, ['Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim']);

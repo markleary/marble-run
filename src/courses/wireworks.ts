@@ -18,6 +18,8 @@ const noseRadius = .29
 const sides = [-1, 1] as const
 export const receivingDeck = railEnd - 1.2
 export const liftInlet = liftStart - 5.5
+// Relative to the landing edge. The retracted bar clears the running surface.
+export const liftBarrier = { x: -.11, radius: .11, halfSpan: 2.9, down: -.15, up: .51 }
 export const upperLanes = [-1.6, 0, 1.6] as const
 export const bobbinTravel = 1.50
 export const bobbins = [

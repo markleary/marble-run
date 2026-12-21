@@ -141,6 +141,7 @@ export const courseCalls = {
     'Freight Elevator': [
       'Just three places on the elevator!',
       'Miss this lift and you’ll have to wait!',
+      'The lift winds a spring on the way down!',
     ],
     'High Wire': [
       'Back on the wire, high above the workshop!',

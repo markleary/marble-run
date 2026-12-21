@@ -58,7 +58,7 @@ export interface MarbleState {
 }
 
 export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan' | TiltKind
-  | 'bobbin' | 'skyCab'
+  | 'bobbin' | 'liftGate' | 'skyCab'
   | 'points' | 'train' | 'turntable' | 'suitcase'
   | 'eggbeater' | 'rollingPin' | 'toaster' | 'spatula';
 export type RegisterObstacle = (body: RAPIER.RigidBody, obstacle: Obstacle) => void;

@@ -3,6 +3,8 @@ import type { CourseTrack } from './courseGeometry'
 import { upperLanes } from './courses/wireworks'
 import design from './courses/wireworks-layout.json'
 import { canvasTexture, material, SceneryBatch } from './sceneryKit'
+import { addLiftBarrier } from './wireworksBarrier'
+import { addSpringDrive } from './wireworksSpring'
 
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 
@@ -37,7 +39,9 @@ export function queueDeck(start: number, width: number) {
       ctx.restore()
     }
     ctx.fillStyle = '#f1ba4b'
-    ctx.fillRect(length - .16, .1, .09, width - .2)
+    ctx.fillRect(length - .325, .1, .09, width - .2)
+    ctx.fillStyle = '#0e1e24'
+    ctx.fillRect(length - .235, width / 2 - 3, .235, 6)
   })
   map.repeat.set(4 / length, 1.6 / width)
   map.offset.x = -start / length
@@ -78,30 +82,34 @@ export function addWireworksLift(group: THREE.Group, track: CourseTrack, bed: nu
   tower.rotation.y = -Math.atan2(origin.tz, origin.tx)
   tower.add(platform, ballast)
   group.add(tower)
+  const updateBarrier = addLiftBarrier(tower)
   const fixed = new SceneryBatch(), car = new SceneryBatch(), weights = new SceneryBatch()
   const steel = material('#bfd9da', .26, .72), oil = material('#1a3037', .46, .36)
   const enamel = material('#23646b', .37, .28), red = material('#d44524', .42, .29)
   const brass = material('#f5b43c', .29, .47), cream = material('#fff1ca', .52, .16)
+  const { arrows, wind } = addSpringDrive(platform, center, { oil, enamel, brass, steel, red })
   const signal = material('#ffffff', .3)
   signal.emissiveIntensity = .75
 
   // The car has an open front at both landings. Recessed runners and three
   // brass rings line up with the transfer seats in the simulation.
-  car.box(red, v(center, -.33, 0), [length - .04, .58, 6.16])
-  car.box(oil, v(center, -.072, 0), [length - .025, .122, 6.12])
+  // Leave room for the projecting amber collars on the entrance bar.
+  const front = .04
+  car.box(red, v(center + front / 2, -.33, 0), [length - front - .04, .58, 6.16])
+  car.box(oil, v(center + front / 2, -.072, 0), [length - front - .025, .122, 6.12])
   for (const lane of upperLanes) {
-    car.box(enamel, v(center, -.015, lane), [length - .03, .03, 1.46])
+    car.box(enamel, v(center + front / 2, -.015, lane), [length - front - .03, .03, 1.46])
     car.add(brass, new THREE.TorusGeometry(.47, .043, 6, 32),
       new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(center, -.01, lane))
     for (const sign of [-1, 1]) {
-      car.rod(steel, v(.035, .002, lane + sign * .67), v(length - .035, .002, lane + sign * .67), .055)
+      car.rod(steel, v(front + .035, .002, lane + sign * .67), v(length - .035, .002, lane + sign * .67), .055)
       for (const x of [.44, .85, length - .85, length - .44]) {
-        car.rod(cream, v(x - .13, .011, lane + sign * .28), v(x + .075, .011, lane), .031, 5)
+        car.rod(arrows, v(x - .13, .011, lane + sign * .28), v(x + .075, .011, lane), .031, 5)
       }
     }
   }
   car.add(liftPlate(), new THREE.PlaneGeometry(5.53, .48),
-    new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(.003, -.34, 0))
+    new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(front + .003, -.34, 0))
   const axleY = liftRise + 1.45, radius = .59
   const pulleys: THREE.Group[] = []
   // Both ends of each cable ride over one sheave. Scaling the two straight
@@ -167,15 +175,17 @@ export function addWireworksLift(group: THREE.Group, track: CourseTrack, bed: nu
   up.position.y = down.position.y = axleY
   cables[0].finish(up)
   cables[1].finish(down)
-  const updateLift = (fraction: number) => {
+  const updateLift = (fraction: number, charge: number, barrier: number) => {
+    updateBarrier(barrier)
+    wind(charge)
     platform.position.y = liftRise * fraction
-    signal.color.set(fraction === 0 ? '#48fd9c' : '#ff552b')
+    signal.color.set(barrier === 0 && fraction === 0 ? '#48fd9c' : '#ff552b')
     signal.emissive.copy(signal.color)
     ballast.position.y = liftRise - platform.position.y
     up.scale.y = axleY - platform.position.y - .23
     down.scale.y = axleY - ballast.position.y - .5
     for (const pulley of pulleys) pulley.rotation.z = -platform.position.y / radius
   }
-  updateLift(0)
+  updateLift(0, 0, 0)
   return updateLift
 }
