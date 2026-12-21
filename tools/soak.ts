@@ -10,11 +10,13 @@ import { watchPace } from './check-pace';
 import { checkPrismBanks } from './check-prism';
 import { checkFrostline, watchCurlingStones } from './check-frostline';
 import { checkMotorway } from './check-motorway';
+import { checkCyber, watchCyber } from './check-cyber';
 import { motorwayCars, motorwayJumps } from '../src/courses/motorway';
 import { checkAfterglow } from './check-afterglow';
 import { checkSantaObstacles } from './check-santa';
 import { watchBreakfast } from './check-breakfast';
 import { watchTilt } from './check-tilt';
+import { watchMail } from './check-mail';
 import { checkCheckpointKnockouts } from './check-checkpoints';
 import { checkpointCount } from '../src/courses/checkpoints';
 import { cruxJumps } from '../src/courses/crux';
@@ -102,6 +104,8 @@ function exerciseField(track: CourseTrack, count: number) {
   const fullField = count === track.laneCount;
   const breakfast = fullField && track.id === 'breakfast' ? watchBreakfast(track) : undefined;
   const tilt = fullField && track.id === 'tilt' ? watchTilt(track) : undefined;
+  const mail = fullField && track.id === 'mail' ? watchMail(track) : undefined;
+  const cyber = fullField && track.id === 'cyber' ? watchCyber(track) : undefined;
   const pace = fullField ? watchPace(track) : undefined;
   const curling = fullField && track.id === 'frostline' ? watchCurlingStones(track) : undefined;
   const ramps = !fullField ? undefined : track.id === 'motorway' ? motorwayJumps : track.id === 'orrery' ? orreryJumps : undefined;
@@ -128,7 +132,7 @@ function exerciseField(track: CourseTrack, count: number) {
       const fan = track.id === 'spectral' ? watchSpectralFan(track, race) : undefined;
       const jumps = ramps ? watchCourseJumps(track, race, ramps) : undefined;
       const speedBefore = Array<number>(count).fill(0);
-      const showcase = (tilt ?? breakfast)?.watch();
+      const showcase = (tilt ?? breakfast ?? cyber ?? mail)?.watch();
       let firstShedExit: number | undefined;
       let held = 0;
       while (!race.finished && !race.failure) {
@@ -264,6 +268,13 @@ function exerciseField(track: CourseTrack, count: number) {
     assert.ok(meanSeconds !== null && meanSeconds >= 105 && meanSeconds <= 135,
       `Motorway with ${count} marbles averaged ${meanSeconds}s. A heat should take about two minutes.`);
   }
+  if (track.id === 'cyber' && repetitions >= 100) {
+    assert.ok(meanSeconds !== null && meanSeconds >= 95 && meanSeconds <= 130,
+      `Cyberpunk City with ${count} marbles averaged ${meanSeconds}s. Target 95–130 seconds.`);
+  }
+  if (track.id === 'mail' && repetitions >= 100) {
+    assert.ok(meanSeconds !== null && meanSeconds >= 100 && meanSeconds <= 130, 'Midnight Mail should average 100–130 seconds.');
+  }
   const finishGapSeconds = summarizeFinishGaps(finishGaps);
   if (finishGapSeconds && repetitions >= 100 && finishGapSeconds.fractionWithin15s < .90) {
     const percent = (100 * finishGapSeconds.fractionWithin15s).toFixed(1);
@@ -278,6 +289,8 @@ function exerciseField(track: CourseTrack, count: number) {
     ...(pace && { pace: pace.report(repetitions) }),
     ...(breakfast && { breakfast: breakfast.report(repetitions) }),
     ...(tilt && { tilt: tilt.report(repetitions) }),
+    ...(mail && { mail: mail.report(repetitions) }),
+    ...(cyber && { cyber: cyber.report(repetitions) }),
     ...curling?.report(repetitions),
     ...(flights && { carHits, jumps: flights.map(times => ({
       landings: times.length, airSeconds: [Math.min(...times), Math.max(...times)].map(s => +s.toFixed(2)),
@@ -362,10 +375,11 @@ for (const id of courseIds) {
   if (id === 'afterglow') checkAfterglow(track);
   if (id === 'santa') checkSantaObstacles(track);
   if (id === 'motorway') checkMotorway(track);
+  if (id === 'cyber') checkCyber(track);
   if (id === 'kepler') checkKeplerReceiver(track);
   if (checkpointCount(id)) checkCheckpointKnockouts(track, firstSeed, repetitions);
   if (id === 'crux') checkCourseJumps(track, firstSeed, cruxJumps);
-  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'spectral', 'afterglow', 'santa', 'motorway', 'tilt', 'breakfast'].includes(id)) checkSectionStarts(track);
+  if (['frostline', 'timber', 'orrery', 'tideglass', 'kepler', 'crux', 'cyber', 'spectral', 'afterglow', 'santa', 'motorway', 'tilt', 'breakfast', 'mail'].includes(id)) checkSectionStarts(track);
   if (id === 'spectral') checkSpectralMechanics(track, firstSeed);
   if (id === 'timber') checkTimberLevels(track);
   if (id === 'wireworks') checkWireworksContacts(track);

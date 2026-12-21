@@ -9,9 +9,17 @@ const freeRunning: Record<string, number> = {
   'Skating Turn': .5,
   'Standing Wave Gallery': 2,
   'Solar Orbit': 1,
+  'Semaphore Bend': .3,
+  'Boiler Curve': .3,
+  'Sorting Loop': .3,
   'Comet Skips': .3,
   'Induction Gallery': .2,
   'Polarity Inverter': .2,
+  'Neon Narrows': .3,
+  'Reactor Loop': .3,
+  'Wind Tunnel': .3,
+  'Circuit Switchbacks': .3,
+  'Satellite Bend': .3,
 }
 
 // Phase and contact vary more around moving obstacles. Check recovery
@@ -21,10 +29,15 @@ const slowSeconds: Record<string, number> = {
   'Snowcap Slalom': 1,
   'Curling Run': .6,
   'Escapement Gallery': .6,
+  'Flying Switch': 1,
+  'Turntable': 1.2,
+  'Baggage Claim': 1.5,
   'Crossfader Alley': 1.3,
   'Peppermint Pinwheels': 1,
   'Pop-Up Parcel Works': 1.5,
   'Bumper Run': 1.6,
+  'Skycab Slalom': 1.2,
+  'Rush Hour': 1.2,
   'Eggbeater Alley': 1.5,
   'The Rolling Pin': 1.2,
 }

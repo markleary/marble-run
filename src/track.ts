@@ -12,6 +12,8 @@ import { buildMotorwayTrack } from './courses/motorway'
 import { buildSantaTrack } from './courses/santa'
 import { buildBreakfastTrack } from './courses/breakfast'
 import { buildTiltTrack } from './courses/tilt'
+import { buildMailTrack } from './courses/mail'
+import { buildCyberTrack } from './courses/cyber'
 import type { CourseId } from './courses/catalog'
 
 import { bankAt, buildCourse, ease, launchTrim } from './courseGeometry'
@@ -42,6 +44,7 @@ function prismProfile(pieces: PathPiece[]): Profile {
 export const buildPrismTrack = () => buildCourse('prism', prism, prismProfile)
 export { buildFrostlineTrack }
 const builders = {
+  cyber: buildCyberTrack, mail: buildMailTrack,
   prism: buildPrismTrack, frostline: buildFrostlineTrack, timber: buildTimberTrack,
   wireworks: buildWireworksTrack, orrery: buildOrreryTrack, tideglass: buildTideglassTrack,
   kepler: buildKeplerTrack, crux: buildCruxTrack, spectral: buildSpectralTrack, afterglow: buildAfterglowTrack,

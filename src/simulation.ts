@@ -5,7 +5,9 @@ import { spectralFields, spectralOffset, spectralPolarity } from './courses/spec
 import { attachFrostlineDrive } from './frostlineDrive';
 import { attachOrreryDrive } from './orreryDrive';
 import { attachAfterglowDrive } from './afterglowDrive';
+import { attachCyberDrive } from './cyberDrive';
 import { attachMotorwayDrive } from './motorwayDrive';
+import { attachMailDrive, mailSensors } from './mailDrive';
 import { courseBelts, type Belt } from './courses/belts';
 import { attachSantaDrive } from './santaDrive';
 import { attachBreakfastDrive } from './breakfastDrive';
@@ -48,9 +50,12 @@ export interface MarbleState {
   cutAt?: number;
   stagingAt?: number;
   rackSlot?: number;
+  pulseBoost?: boolean;
 }
 
 export type Obstacle = 'pinwheel' | 'parcel' | 'stone' | 'pendulum' | 'puck' | 'car' | 'fan' | TiltKind
+  | 'skyCab'
+  | 'points' | 'train' | 'turntable' | 'suitcase'
   | 'eggbeater' | 'rollingPin' | 'toaster' | 'spatula';
 export type RegisterObstacle = (body: RAPIER.RigidBody, obstacle: Obstacle) => void;
 
@@ -99,8 +104,11 @@ export class RaceSimulation {
   private readonly impacts: Impact[] = [];
   private readonly belts: readonly Belt[];
   private readonly advanceDrive?: (seconds: number) => void;
+  private readonly mail?: ReturnType<typeof mailSensors>;
+  get mailRoutes() { return this.mail?.routes; }
   private readonly breakfast?: ReturnType<typeof attachBreakfastDrive>;
   private readonly tilt?: ReturnType<typeof attachTiltDrive>;
+  private readonly cyber?: ReturnType<typeof attachCyberDrive>;
   get tiltHits(): readonly number[] | undefined { return this.tilt?.hits; }
   private readonly driveRacks?: ReturnType<typeof attachCheckpointRacks>;
   readonly competition?: ReturnType<typeof createCheckpointRace>;
@@ -144,12 +152,17 @@ export class RaceSimulation {
       }
     };
     if (track.id === 'motorway') this.advanceDrive = attachMotorwayDrive(this.world, track, seed, register);
+    if (track.id === 'mail') {
+      this.advanceDrive = attachMailDrive(this.world, track, seed, register);
+      this.mail = mailSensors(track);
+    }
     if (track.id === 'frostline') this.advanceDrive = attachFrostlineDrive(this.world, track, seed, register);
     if (track.id === 'orrery') this.advanceDrive = attachOrreryDrive(this.world, track, register);
     if (track.id === 'afterglow') this.advanceDrive = attachAfterglowDrive(this.world, track, seed, register);
     if (track.id === 'santa') this.advanceDrive = attachSantaDrive(this.world, track, seed, register);
     if (track.id === 'breakfast') this.breakfast = attachBreakfastDrive(this.world, track, seed, register);
     if (track.id === 'tilt') this.tilt = attachTiltDrive(this.world, track, seed);
+    if (track.id === 'cyber') this.cyber = attachCyberDrive(this.world, track, seed, register);
     this.finishLine = track.sample(track.finishS);
     const stations = checkpointStations(track.id, track.sections);
     if (stations.length) this.competition = createCheckpointRace(track, entrantCount, stations, format);
@@ -240,7 +253,7 @@ export class RaceSimulation {
     this.impacts.length = 0;
     if (!this.racing || this.disposed || this.finished || this.failure) return this.impacts;
     this.advanceDrive?.((this.tick + 1) * FIXED_DT);
-    const machinery = this.tilt ?? this.breakfast;
+    const machinery = this.tilt ?? this.breakfast ?? this.cyber;
     if (machinery) {
       machinery.advance((this.tick + 1) * FIXED_DT);
       for (const m of this.marbles) {
@@ -296,7 +309,12 @@ export class RaceSimulation {
   private driveCourseBelts() {
     for (const marble of this.marbles) {
       if (marble.cutAt !== undefined || marble.stagingAt !== undefined || marble.finishTime !== null) continue;
-      const belt = this.belts.find(b => marble.distance >= b.start && marble.distance < b.end);
+      const belt = this.belts.find(b => {
+        if (marble.distance < b.start || marble.distance >= b.end) return false;
+        if (!b.side) return true;
+        const { x, z, rx, rz } = this.track.sample(marble.distance);
+        return b.side * ((marble.position.x - x) * rx + (marble.position.z - z) * rz) > 0;
+      });
       if (!belt) continue;
       // A grounded marble picks up the belt's forward motion. Sideways deflections
       // from the machinery and airborne motion still come entirely from contact.
@@ -366,7 +384,7 @@ export class RaceSimulation {
       if (!this.finished && marble.finishTime === null) this.updateProgress(marble);
       // The receiving bed damps both translation and roll after the entire
       // sphere has cleared the timing stripe. The result is already locked.
-      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt' || this.track.id === 'breakfast') && marble.finishTime !== null && body.linearDamping() < 2.4) {
+      if ((this.track.id === 'crux' || this.track.id === 'spectral' || this.track.id === 'tilt' || this.track.id === 'breakfast' || this.track.id === 'cyber' || this.track.id === 'mail') && marble.finishTime !== null && body.linearDamping() < 2.4) {
         const line = this.finishLine;
         const depth = (marble.position.x - line.x) * line.tx + (marble.position.z - line.z) * line.tz - 1.1;
         if (depth > 0) {
@@ -383,6 +401,7 @@ export class RaceSimulation {
     const p = marble.position;
     const nearest = track.locate(p.x, p.z, marble.distance, p.y);
     marble.distance = nearest.s;
+    this.mail?.observe(marble, this.elapsed, FIXED_DT);
     marble.progress = Math.max(0, Math.min(1, (nearest.s - track.startS) / (track.finishS - track.startS)));
 
     // Count the leading edge of the sphere at the finish, even when two racers cross in one tick.

@@ -7,11 +7,13 @@ import { onJackpot } from './courses/tiltObstacles';
 import { beaters } from './courses/breakfastObstacles';
 import { courses } from './courses/catalog';
 
-type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed'>;
+type RaceState = Pick<RaceSimulation, 'elapsed' | 'marbles' | 'competition' | 'seed' | 'mailRoutes'>;
 type Snapshot = { at: number; order: number[]; gap: number };
 
 // Leave the microphone free for impacts even when the order is steady.
 const obstacleSections = new Set([
+  'Flying Switch', 'Railroad Crossing', 'Turntable', 'Express Line', 'Baggage Claim',
+  'Pulse Boulevard', 'Skycab Slalom', 'Wind Tunnel', 'Rush Hour', 'Overdrive',
   'Curling Run', 'Escapement Gallery', 'Halo Carousel', 'Crossfader Alley', 'Sign-Off Sprint',
   'Peppermint Pinwheels', 'Pop-Up Parcel Works', 'Cross Traffic', 'Bumper Run',
   'The Toaster', 'Eggbeater Alley', 'The Rolling Pin', 'The Spatula',
@@ -182,6 +184,25 @@ export class RaceCommentary {
     if (seconds < 3 || remaining < 4) return;
     if (seconds < 5 && remaining < 40 && rest > 3 && !this.lastByTopic.has('sprint')) return say('sprint');
 
+    if (race.mailRoutes?.length && !this.lastByTopic.has('merge')) {
+      // Compare the first two physical crossings, even if the lead changes
+      // on the straight before the next HUD update.
+      const [one, two] = race.mailRoutes.flatMap(r => r?.mergedAt === undefined ? [] : [{ ...r, time: r.mergedAt }])
+        .sort((a, b) => a.time - b.time);
+      if (two && one.route !== two.route && two.time > one.time && two.time - one.time <= .18 && now - two.time < .9) {
+        return say('merge', 'merge/' + this.colors[one.id]);
+      }
+      if (!one && rest > 2.6) {
+        for (const { id } of field) {
+          const r = race.mailRoutes[id];
+          if (r && now - r.enteredAt < 3.6 && !this.lastByTopic.has(r.route)) {
+            return say(r.route, r.route + '/' + this.colors[id]);
+          }
+        }
+      }
+      // Leave the microphone open for a tight merge.
+      if (one && now - one.time <= .3) return;
+    }
     if (pinball && rest > 2.7) {
       if (!this.lastByTopic.has('jackpot')) {
         const ramp = field.find(m => onJackpot(this.track, m.distance, m.position));
@@ -208,6 +229,10 @@ export class RaceCommentary {
       const { scrambled, at, key } = this.hit;
       if (scrambled !== undefined) this.scramble = { color: scrambled, at };
       return say('hit', key);
+    }
+    if (this.track.id === 'cyber' && rest > 3 && age('pulse') > 20) {
+      const boosted = field.find(m => m.pulseBoost);
+      if (boosted) return say('pulse', 'pulse/' + this.colors[boosted.id]);
     }
     // On some grids give the first landmark priority over the opening order.
     const featureStart = race.seed % 3 === 0 && now < 6.5;

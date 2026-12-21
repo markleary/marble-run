@@ -53,6 +53,16 @@ export const courses = {
     averageSeconds: 106.7,
     features: ['Pinball bumpers', 'Drop targets', 'Jackpot ramp', 'Twin flippers'],
   },
+  mail: {
+    title: 'Midnight Mail',
+    averageSeconds: 105.3,
+    features: ['Flying switch', 'Freight crossing', 'Express line', 'Knockout gates'],
+  },
+  cyber: {
+    title: 'Cyberpunk City',
+    averageSeconds: 110.6,
+    features: ['Flying taxis', 'Pulse lanes', 'Crosswinds', 'Knockout gates'],
+  },
   spectral: {
     title: 'Spectral Relay',
     averageSeconds: 157.6,

@@ -135,6 +135,20 @@ function run(id: CourseId, seed: number, count: number, knockout = false, toggle
           assert.notEqual(hit, 'hit/eggbeater/' + a)
           assert.equal(Number(a), colors[order[0].id])
         }
+        if (topic === 'pulse') assert(race.marbles[colors.indexOf(Number(a))].pulseBoost)
+        if (topic === 'express' || topic === 'siding') {
+          const route = race.mailRoutes![colors.indexOf(Number(a))]!
+          assert.equal(route.route, topic)
+          assert(route.enteredAt <= race.elapsed && route.mergedAt === undefined)
+        }
+        if (topic === 'merge') {
+          const [first, second] = race.mailRoutes!.filter(r => r?.mergedAt !== undefined)
+            .sort((a, b) => a!.mergedAt! - b!.mergedAt!)
+          assert.equal(colors[first!.id], Number(a))
+          assert.notEqual(first!.route, second!.route)
+          const gap = second!.mergedAt! - first!.mergedAt!
+          assert(gap > 0 && gap <= .18)
+        }
         if (topic === 'jackpot') {
           const m = race.marbles[colors.indexOf(Number(a))]
           assert(m.distance > jackpot.start && m.distance < jackpot.end)
@@ -155,12 +169,15 @@ function run(id: CourseId, seed: number, count: number, knockout = false, toggle
       const reaction = calls.indexOf('hit/eggbeater/' + colors[5])
       assert(reaction > 0)
       assert.equal(calls[reaction + 1], 'advantage/' + colors[3])
-      const silent = new RaceSimulation(track, count, seed, 'endurance')
+    }
+    if (['breakfast', 'mail', 'cyber'].includes(id) && seed === 1 && count === 6) {
+      const silent = new RaceSimulation(track, count, seed, knockout ? 'knockout' : 'endurance')
       try {
         silent.release()
         while (!silent.finished && !silent.failure) silent.step()
         assert.equal(silent.failure, race.failure)
         assert.deepEqual(silent.marbles.map(m => m.finishTime), race.marbles.map(m => m.finishTime))
+        assert.deepEqual(silent.marbles.map(m => m.cutAt), race.marbles.map(m => m.cutAt))
       } finally { silent.dispose() }
     }
     if (knockout) assert(calls.some(s => s.startsWith('cut/')))
@@ -182,6 +199,12 @@ for (const id of checkpointCourseIds) run(id, 1, 6, true)
 // move this particular coverage fixture into the next call's time slot.
 const take = mock.method(Math, 'random', () => .2)
 const pinball = run('tilt', 22, 6)
+const rail = run('mail', 42, 6)
+for (const key of ['express/1', 'siding/3', 'merge/1']) assert(rail.includes(key), 'Missing Midnight Mail call ' + key)
+const city = run('cyber', 1, 6)
+for (const key of ['hit/skyCab/', 'pulse/', 'course/cyber/']) {
+  assert(city.some(line => line.startsWith(key)), 'Missing Cyberpunk City call ' + key)
+}
 take.mock.restore()
 for (const key of ['hit/bumper/', 'hit/target/', 'hit/sling/', 'hit/flipper/', 'comeback/', 'jackpot/', 'course/tilt/']) {
   assert(pinball.some(line => line.startsWith(key)), 'Missing Tilt City call ' + key)

@@ -4,6 +4,7 @@ import { faders } from './afterglow'
 import { motorwayBoosts, motorwayCars } from './motorway'
 import { pendulums } from './orrery'
 import { santaBelts } from './santaObstacles'
+import { express, points, train, turntable, suitcases } from './mail'
 
 export interface Belt {
   start: number
@@ -11,6 +12,7 @@ export interface Belt {
   targetSpeed: number
   traction: number
   brake?: boolean
+  side?: -1 | 1
 }
 
 // Extend slightly uphill of the first obstacle to catch a rebounding marble.
@@ -22,6 +24,16 @@ function recovery(first: number, last: number): Belt {
 export function courseBelts(track: CourseTrack): readonly Belt[] {
   switch (track.id) {
     case 'frostline': return frostlineBelts
+    case 'mail': return [
+      recovery(points.s - 3, points.s + 8),
+      { ...recovery(train.s - 7, train.s + 5), targetSpeed: 4.6 },
+      { ...recovery(turntable.s - 3, turntable.s + 11), targetSpeed: 4.7 },
+      // A low-speed feeder clears the low side of the bank as it unwinds.
+      { start: express.entry - 21, end: express.entry + 4, targetSpeed: 2.8, traction: 3.3 },
+      { start: express.entry + 4, end: express.merge - 6, side: -1, targetSpeed: 9.1, traction: 2.1 },
+      { start: express.merge - 14, end: express.merge - 2, side: 1, targetSpeed: 5.1, traction: 2, brake: true },
+      { ...recovery(suitcases[0].s, suitcases.at(-1)!.s + 6), targetSpeed: 5.8, traction: 5.5 },
+    ]
     case 'orrery': return [recovery(pendulums[0].s, pendulums.at(-1)!.s)]
     case 'afterglow': return [recovery(faders[0].s, faders[2].s)]
     case 'motorway': return [

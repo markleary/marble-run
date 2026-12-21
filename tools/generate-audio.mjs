@@ -7,7 +7,7 @@ import { santaMusicBoxes, santaTineFormat, santaTitle } from './santa-score.mjs'
 
 const directory = new URL('../public/audio/', import.meta.url);
 // Remaster an individual recording from the local source cache.
-const scoreOnly = ['crux', 'santa', 'tilt', 'breakfast'].find(id => process.argv.includes('--' + id));
+const scoreOnly = ['crux', 'santa', 'tilt', 'breakfast', 'mail', 'cyber'].find(id => process.argv.includes('--' + id));
 function elevenLabsKey() {
   if (!process.env.ELEVENLABS_API_KEY) throw new Error('Set ELEVENLABS_API_KEY in the local .env file.');
   return process.env.ELEVENLABS_API_KEY;
@@ -42,6 +42,8 @@ for (const [name, duration, loop, prompt] of scoreOnly ? [] : clips) {
   console.log('Generated ' + name);
 }
 const scores = [
+  ['mail', 140, 'Last Dispatch, an original miniature railway chase for a nocturnal steam train. Warm cinematic chamber jazz, G minor, 4/4. Soft snare train beat with a double tap at the end of each bar. Thumping pizzicato double bass and chugging viola spiccato. A sly bass clarinet melody climbs a minor sixth and tumbles down the scale. Muted cornet answers like a distant whistle. Four sixteen-bar strains. Pass the theme to the strings, detour through a luminous B flat major bridge with small glints of celesta, return to the woody clarinet theme in counterpoint. Nimble, nostalgic, full of forward motion. Airy mix leaving space for a commentator.', 64],
+  ['cyber', 168, 'Ion Drift, an original futuristic liquid drum and bass instrumental racing between neon towers above a rainy city. F sharp minor, 4/4, supple syncopated two step breakbeat, deep legato sub bass, wide luminous suspended chords. A glassy plucked FM synth plays a memorable rising five note hook with dotted delays answered by a low gliding vocoder-like synthesizer. Five sixteen-bar phrases. Introduce the hook, invert it over a rolling bass variation, open into a soaring half time melody over constant fast drums, bring in interlocking sequencers, then reprise the first hook. Atmospheric and fast, spacious restrained top end for race commentary.', 80],
   ['breakfast', 152, 'Sunny Side Swing, an original jazz quintet instrumental for a morning race across a sunny kitchen. F major, swinging 4/4. A warm upright piano plays a cheeky three-note pickup into a bouncing melody. A muted trumpet answers with two short dips. Walking double bass, brushed snare and a quiet acoustic guitar mark the four beats. Two 32-bar AABA choruses. Trade the melody from piano to trumpet on the bridge, turn it upside down for the second chorus, then bring both players together for a jaunty last eight. Light on its feet, dry intimate sound with space between the phrases for sports commentary.', 64],
   ['prism', 120, 'Sunny lacquered toy speedway. Lean 1970s instrumental synth-funk in D major, a rounded electric piano playing short syncopated chords, walking muted electric bass and brushed kick. A little playful detuned analog lead answers the keys.'],
   ['timber', 100, 'Warm cabinetmaker workshop. An acoustic chamber-folk ostinato in 4/4, fingerpicked nylon guitar, pizzicato upright bass, mellow viola and warm woody marimba phrases, with a gently loping pulse as the marbles spiral.'],
@@ -155,7 +157,7 @@ for (const [id, bpm, brief, loopBars = 8] of scores) {
         '-filter_complex', '[0:a][1:a]amix=inputs=2:duration=first:normalize=0', '-c:a', 'pcm_f32le', mix]);
       masterLoop(id, ['-i', mix], mastered, santaTitle);
     } else {
-      const title = { crux: cruxScore.title, motorway: 'Axle Hop', tilt: 'Quarter After Midnight', breakfast: 'Sunny Side Swing' }[id];
+      const title = { mail: 'Last Dispatch', cyber: 'Ion Drift', crux: cruxScore.title, motorway: 'Axle Hop', tilt: 'Quarter After Midnight', breakfast: 'Sunny Side Swing' }[id];
       masterLoop(id, ['-i', loop], mastered, title);
     }
     await rename(mastered, output);
