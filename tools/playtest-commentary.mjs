@@ -153,9 +153,8 @@ try {
   assert.match(await page.evaluate(() => window.calls[0].key), /^start(\/2)?$/)
   console.log('Passed offline Azure streak after reload and all-time reset, ordinary opener after session reset')
 
-  // Seed 1 gives Skye the race, but Lemon's two previous wins secure the title.
-  // Listen for the actual champion recording after an offline resume.
-  await page.evaluate(() => {
+  // Skye wins the race, but Lemon's two previous wins secure the title.
+  const saveFinale = () => page.evaluate(() => {
     localStorage.setItem('marble-run:grand-prix:v1', JSON.stringify({
       id: 'test-123', title: 'My Cup',
       racers: [
@@ -166,16 +165,31 @@ try {
       results: Array(2).fill(['marble-0', 'marble-1']),
     }))
   })
-  await page.reload()
-  await fastForward()
-  await button('Resume Grand Prix').tap()
-  await calls(1)
-  assert.equal(await page.evaluate(() => window.calls[0].key), 'cupFinal')
-  await page.waitForFunction(() => window.calls.some(call => call.key.startsWith('champion/')),
-    undefined, { timeout: 90000 })
-  const finale = await page.evaluate(() => window.calls)
-  assert.deepEqual(finale.filter(call => call.key.startsWith('champion/')).map(call => call.key), ['champion/1'])
-  assert(finale.slice(0, -1).every(call => call.end <= finale.at(-1).started), 'Champion call must not overlap')
+  for (const seed of [30, 1]) {
+    await saveFinale()
+    await page.reload()
+    // Seed 30 puts both crossings (35.88 and 36.14) in one frame from
+    // 35.805 to 36.190. Seed 1 separates the crossings by 4.75 seconds.
+    await page.evaluate(seed => {
+      window.seed = seed
+      const frame = window.requestAnimationFrame.bind(window)
+      let last, now = 0
+      window.requestAnimationFrame = callback => frame(t => {
+        if (t !== last) { last = t; now += 385 }
+        callback(now)
+      })
+    }, seed)
+    await button('Resume Grand Prix').tap()
+    await calls(1)
+    assert.equal(await page.evaluate(() => window.calls[0].key), 'cupFinal')
+    await page.waitForFunction(() => window.calls.some(call => call.key.startsWith('champion/')),
+      undefined, { timeout: 90000 })
+    const finale = await page.evaluate(() => window.calls)
+    const results = finale.filter(call => /^(win|narrow|champion)\//.test(call.key))
+    assert.deepEqual(results.map(call => call.key), ['win/3', 'champion/1'])
+    assert(finale.slice(0, -1).every(call => call.end <= finale.at(-1).started), 'Champion call must not overlap')
+    console.log('Offline finale', seed, results)
+  }
   assert.equal(requests.length, Object.keys(index).length)
   assert.deepEqual(errors, [])
   console.log('Passed offline Grand Prix finale and Golden yellow championship call')
