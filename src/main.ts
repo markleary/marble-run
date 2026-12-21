@@ -9,6 +9,9 @@ import type { RaceSimulation } from './simulation';
 import type { CheckpointFormat } from './checkpointRace';
 import { compareRacePosition } from './raceTiming';
 import { finishContenders } from './finishContenders';
+import type { Highlight } from './highlights';
+import type { RaceRecording } from './raceRecording';
+import { ReplayClip, replayCall } from './replay';
 
 const PHOTO_FINISH_RATE = 0.3;
 const STRIPE_HOLD_SECONDS = 0.22;
@@ -16,11 +19,14 @@ const STRIPE_HOLD_SECONDS = 0.22;
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!;
 const sound = new RaceSound();
 let heat: RaceSimulation | undefined;
+let recording: RaceRecording | undefined;
+let highlights: Highlight[] = [];
+let replay: ReplayClip | undefined;
 let commentary: RaceCommentary | undefined;
 let syncCommentary: (() => void) | undefined;
 let broadcast: RaceBroadcast | undefined;
 let entrants: Racer[] = [];
-let racingState: 'setup' | 'countdown' | 'race' | 'results' | 'failure' = 'setup';
+let racingState: 'setup' | 'countdown' | 'race' | 'results' | 'replay' | 'failure' = 'setup';
 let stageHeat: ((field: Racer[], format: CheckpointFormat) => void) | undefined;
 let requestFrame: (() => void) | undefined;
 let countdownRemaining = 0;
@@ -51,10 +57,28 @@ const ui = createUI(document.querySelector('#ui')!, {
   onSetup() {
     racingState = 'setup';
     heat?.dispose(); heat = undefined;
+    recording = undefined;
+    highlights = [];
     syncCommentary?.();
     sound.stopRolling(); sound.stopMusic(); broadcast?.preview();
     broadcast?.entrants(ui.previewRacers());
     requestFrame?.();
+  },
+  onWatchHighlights() {
+    if (racingState === 'results' && highlights.length) playHighlight(0);
+  },
+  onReplayAction(action) {
+    if (!replay) return;
+    if (action === 'exit') return endReplay();
+    if (action === 'pause') {
+      replay.paused = !replay.paused;
+      const { progress, rate, trailing } = replay.current();
+      ui.updateReplay(progress, replay.paused, rate, trailing);
+      syncActivity();
+      return;
+    }
+    const index = typeof action === 'number' ? action : replay.index + (action === 'previous' ? -1 : 1);
+    if (highlights[index]) playHighlight(index);
   },
   onSound(enabled) {
     sound.enable(enabled);
@@ -80,6 +104,57 @@ const ui = createUI(document.querySelector('#ui')!, {
 });
 sound.enable(ui.soundEnabled());
 
+function playHighlight(index: number) {
+  sound.stopCommentary();
+  if (!replay) sound.startMusic(selectedCourse);
+  racingState = 'replay';
+  replay = new ReplayClip(index, highlights[index], recording!.duration);
+  ui.showReplay(index);
+  const { rate, trailing } = replay.current();
+  ui.updateReplay(0, false, rate, trailing);
+  broadcast!.replay();
+  syncActivity();
+}
+
+function endReplay() {
+  replay = undefined;
+  sound.stopCommentary();
+  sound.stopMusic();
+  racingState = 'results';
+  broadcast!.podium();
+  ui.hideReplay();
+  // Restore the original catch tray, even when it had finished settling.
+  settling = Math.max(settling, .01);
+  syncActivity();
+}
+
+function replayFrame(clip: ReplayClip, dt: number) {
+  const before = clip.elapsed;
+  if (!clip.paused) clip.elapsed += dt;
+  if (!clip.paused && clip.elapsed >= clip.duration && (!sound.speaking || clip.elapsed > clip.duration + 2)) {
+    if (clip.index + 1 < highlights.length) playHighlight(clip.index + 1);
+    else endReplay();
+    return;
+  }
+  const { moment } = clip;
+  const { time, rate, progress, trailing } = clip.current();
+  if (before < clip.reaction && clip.elapsed >= clip.reaction) {
+    if (moment.kind === 'collision') {
+      sound.play(moment.obstacle === 'car' ? 'motorway-bump' : 'contact');
+      if (selectedCourse === 'tilt' && moment.obstacle) sound.chime(moment.obstacle);
+    }
+    if (moment.kind === 'photo') sound.play('bell');
+    if (ui.commentaryEnabled()) {
+      const call = replayCall(moment, entrants);
+      sound.announce(call.key, call.take);
+    }
+  }
+  const { marbles, alpha, elapsed, gates, drive } = recording!.sample(time);
+  broadcast!.update(marbles, alpha, dt, elapsed, gates, undefined, drive,
+    trailing ? { ...moment, other: undefined } : moment);
+  ui.updateReplay(progress, clip.paused, rate, trailing);
+}
+
 function ordered(): RaceRow[] {
   if (!heat) return [];
   return [...heat.marbles].sort(compareRacePosition)
@@ -91,7 +166,7 @@ function isSuspended() {
 }
 
 function watchingHeat() {
-  return !isSuspended() && (racingState === 'countdown' || racingState === 'race');
+  return !isSuspended() && (racingState === 'countdown' || racingState === 'race' || (!!replay && !replay.paused));
 }
 
 // A spectator may watch a two-minute heat without touching the screen.
@@ -124,8 +199,8 @@ function announceProblem(message: string) {
 }
 
 async function boot() {
-  const [{ buildTrack }, { RaceBroadcast }, { RaceSimulation, initPhysics, FIXED_DT }, { motorwayBoosts }] = await Promise.all([
-    import('./track'), import('./broadcast'), import('./simulation'), import('./courses/motorway')
+  const [{ buildTrack }, { RaceBroadcast }, { RaceSimulation, initPhysics, FIXED_DT }, { motorwayBoosts }, { RaceRecording }] = await Promise.all([
+    import('./track'), import('./broadcast'), import('./simulation'), import('./courses/motorway'), import('./raceRecording')
   ]);
   let track = buildTrack(selectedCourse);
   let photoFinish: { racers: number[]; startedAt: number } | undefined;
@@ -158,6 +233,8 @@ async function boot() {
     booth.lastAside = -Infinity;
     entrants = field;
     heat = new RaceSimulation(track, entrants.length, crypto.getRandomValues(new Uint32Array(1))[0], format);
+    recording = new RaceRecording(heat);
+    highlights = [];
     broadcast!.setHeatSeed(heat.seed);
     sound.startMusic(track.id);
     broadcast!.entrants(entrants);
@@ -206,13 +283,17 @@ async function boot() {
   }
 
   function frame(now: number) {
-    const dt = lastTimestamp ? Math.min((now - lastTimestamp) / 1000, 0.4) : 0;
+    const dt = lastTimestamp ? Math.max(0, Math.min((now - lastTimestamp) / 1000, 0.4)) : 0;
     lastTimestamp = now;
     if (racingState === 'setup') {
       broadcast!.update([], 1, 1, 0);
       return;
     }
     if (!heat) return;
+    if (replay) {
+      replayFrame(replay, dt);
+      return;
+    }
     if (racingState === 'countdown') {
       const before = Math.ceil(countdownRemaining);
       countdownRemaining -= dt;
@@ -229,6 +310,7 @@ async function boot() {
       accumulator += dt * (photoFinish ? PHOTO_FINISH_RATE : 1);
       while (accumulator >= FIXED_DT && !heat.finished && !heat.failure) {
         const impacts = heat.step();
+        recording!.record(heat);
         for (const impact of impacts) {
           commentary?.contact(impact, heat);
           if (track.id === 'tilt' && impact.obstacle) sound.chime(impact.obstacle);
@@ -243,6 +325,7 @@ async function boot() {
       // Show the entire crossing even when the contenders are the last racers.
       while (photoFinish && heat.finished && accumulator >= FIXED_DT) {
         heat.coast();
+        recording!.record(heat);
         coastTime += FIXED_DT;
         accumulator -= FIXED_DT;
       }
@@ -291,13 +374,18 @@ async function boot() {
         void syncScreenLock();
         sound.stopRolling(); sound.stopMusic(); broadcast!.podium();
         const gates = heat.competition?.gates;
-        const calls = ui.showResults(ordered(), gates, heat.awards.highlights(gates));
+        highlights = heat.highlights();
+        const calls = ui.showResults(ordered(), gates, heat.awards.highlights(gates), highlights);
         if (calls && ui.commentaryEnabled()) for (const call of calls) sound.announce(call);
       }
     } else if (racingState === 'results' && settling > 0) {
       settling -= dt;
       accumulator += dt;
-      while (accumulator >= FIXED_DT) { heat.coast(); accumulator -= FIXED_DT; }
+      while (accumulator >= FIXED_DT) {
+        heat.coast();
+        if (recording!.duration < heat.elapsed + 1.5) recording!.record(heat);
+        accumulator -= FIXED_DT;
+      }
       const alpha = accumulator / FIXED_DT;
       broadcast!.update(heat.marbles, alpha, dt, heat.elapsed + coastTime, heat.competition?.gates, undefined, heat);
     }
@@ -311,7 +399,7 @@ async function boot() {
       framePending = false;
       if (isSuspended()) return;
       frame(now);
-      if (racingState === 'countdown' || racingState === 'race' || (racingState === 'results' && settling > 0)) schedule();
+      if (watchingHeat() || (racingState === 'results' && settling > 0)) schedule();
     });
   };
   requestFrame = schedule;
@@ -320,7 +408,7 @@ async function boot() {
 function syncActivity() {
   lastTimestamp = 0;
   const paused = isSuspended();
-  sound.setPaused(paused);
+  sound.setPaused(paused || !!replay?.paused);
   void syncScreenLock();
   if (!paused) requestFrame?.();
 }

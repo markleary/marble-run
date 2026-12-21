@@ -6,11 +6,10 @@ These ideas are open for discussion. See [Grand Prix](README.md#grand-prix) for 
 
 | Priority | Idea | First version to try | Relative effort |
 | --- | --- | --- | --- |
-| 1 | [Instant replays](#instant-replays-and-highlights) | Watch a close finish again from the side | Medium |
-| 2 | [Team racing](#race-formats) | Pair six racers into three teams and combine their points | Small |
-| 3 | [Track roulette](#party-games) | Spin for a course the group hasn't played yet | Small |
-| 4 | [Multi-lap racing](#track-mechanisms) | Return the field to the top by lift for a second lap | Large |
-| 5 | [Interactive racing](#optional-interactive-racing) | Try a single timed launch on one course | Large |
+| 1 | [Team racing](#race-formats) | Pair six racers into three teams and combine their points | Small |
+| 2 | [Track roulette](#party-games) | Spin for a course the group hasn't played yet | Small |
+| 3 | [Multi-lap racing](#track-mechanisms) | Return the field to the top by lift for a second lap | Large |
+| 4 | [Interactive racing](#optional-interactive-racing) | Try a single timed launch on one course | Large |
 
 Effort estimates cover the first version of each idea. The order favors features that give everyone something to talk about after a race, including players who missed the podium.
 
@@ -20,9 +19,7 @@ All eight [post-race awards](README.md#post-race-awards) are playable in single 
 
 ## Instant replays and highlights
 
-Close finishes already trigger live slow motion. Add **Watch again** to the results so players can see the same crossing from a side-on camera, freeze the frame at the winner's nose crossing and compare the gap with the official times. A replay would leave the recorded result and standings untouched.
-
-Expand that into a short highlight reel with the closest pass, a collision that changed the order, the biggest jump, a narrow escape from elimination or the cut itself, a comeback and the deciding pass. On Midnight Mail, show both routes before the merge so viewers can see how the express racer caught up.
+[Watch Highlights](README.md#instant-replays-and-highlights) now includes slow-motion clips and an overhead photo finish. A future Midnight Mail replay could show both routes before the merge so viewers can see how the express racer caught up.
 
 ## Race formats
 

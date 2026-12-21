@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Racer } from './ui';
+import type { Highlight } from './highlights';
 import type { MarbleState, RaceSimulation } from './simulation';
 import { FIXED_DT } from './simulation';
 import type { CourseTrack } from './track';
@@ -325,6 +326,16 @@ function pickMarker() {
   return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false, toneMapped: false }));
 }
 
+/** The moving parts that depend on the pack instead of just the race clock. */
+export interface BroadcastDrive extends Partial<Pick<RaceSimulation, 'tiltHits' | 'timberTilt'>> {
+  wireworks?: {
+    height(alpha: number): number;
+    charge(alpha: number): number;
+    barrier(alpha: number): number;
+    tickets?: readonly { trip: number; id: number }[];
+  };
+}
+
 export class RaceBroadcast {
   private renderer: THREE.WebGLRenderer;
   private studioLighting?: THREE.WebGLRenderTarget;
@@ -355,7 +366,7 @@ export class RaceBroadcast {
   private sightLine = new THREE.Vector3();
   private relative = new THREE.Vector3();
   private gateRaised = false;
-  private mode: 'preview' | 'grid' | 'race' | 'podium' = 'preview';
+  private mode: 'preview' | 'grid' | 'race' | 'replay' | 'podium' = 'preview';
   private shot = -1;
   private previousCut = -10;
   private featureShot = '';
@@ -725,18 +736,33 @@ export class RaceBroadcast {
       : this.track.id === 'tilt' ? tiltCue(seed) : this.track.id === 'breakfast' ? breakfastCue(seed) : 0;
   }
   race() { this.mode = 'race'; this.gateRaised = true; }
-  podium() { this.mode = 'podium'; }
+  replay() {
+    this.mode = 'replay';
+    this.chase.reset();
+    this.inset.show([]);
+    this.trails?.reset([]);
+  }
+  podium() {
+    if (this.mode === 'replay') {
+      this.trails?.reset([]);
+      this.camera.near = .5;
+      this.camera.updateProjectionMatrix();
+      this.podiumShot();
+      this.snap();
+    }
+    this.mode = 'podium';
+  }
 
   get isFinishLineView() {
     return this.mode === 'race' && (this.featureShot === 'finish-line' || this.featureShot === 'photo-finish');
   }
 
   update(marbles: MarbleState[], alpha: number, dt: number, elapsed: number,
-    gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[], heat?: Pick<RaceSimulation, 'tiltHits' | 'timberTilt' | 'wireworks'>) {
-    const displayTime = this.mode === 'race' ? Math.max(0, elapsed - (1 - alpha) * FIXED_DT) : elapsed;
+    gates?: readonly RaceCheckpoint[], contenderIds?: readonly number[], heat?: BroadcastDrive, highlight?: Highlight) {
+    const displayTime = this.mode === 'race' || this.mode === 'replay' ? Math.max(0, elapsed - (1 - alpha) * FIXED_DT) : elapsed;
     this.scenery?.updateStations?.(gates, displayTime);
     this.scenery?.updateTilt?.(heat?.tiltHits ?? [], displayTime);
-    this.scenery?.updateTimber?.(heat?.timberTilt(alpha) ?? 0);
+    this.scenery?.updateTimber?.(heat?.timberTilt?.(alpha) ?? 0);
     const lift = heat?.wireworks, liftHeight = lift?.height(alpha) ?? 0;
     this.scenery?.updateLift?.(liftHeight, lift?.charge(alpha) ?? 0, lift?.barrier(alpha) ?? 0);
     this.scenery?.setRaceTime?.(displayTime + this.sceneryCue);
@@ -755,22 +781,21 @@ export class RaceBroadcast {
     }
     let pack: MarbleState[] | undefined;
     if (this.mode === 'race') {
-      const secondLoad = lift?.tickets.some(t => t.trip === 1 && this.displayDistances[t.id] < wireworks.liftEnd);
+      const secondLoad = lift?.tickets?.some(t => t.trip === 1 && this.displayDistances[t.id] < wireworks.liftEnd);
       pack = this.racingShot(marbles, elapsed, secondLoad ? liftHeight : undefined, gates, contenderIds);
-      this.trails?.update(marbles, this.balls, displayTime);
+    } else if (this.mode === 'replay' && highlight) {
+      this.replayShot(highlight, displayTime);
+    } else if (this.mode === 'podium') {
+      this.podiumShot();
     }
-    if (this.mode === 'podium') {
-      const end = this.track.sample(this.track.finishS + 1.9);
-      this.focusGoal.set(end.x, end.y + 0.35, end.z);
-      const upstream = this.track.id === 'tilt' || this.track.id === 'breakfast';
-      if (upstream) this.focusGoal.y += 1;
-      const view = upstream ? new THREE.Vector3(12, 6.4, 3) : new THREE.Vector3(5.8, 5.2, 8);
-      this.positionGoal.copy(this.focusGoal).add(view.multiplyScalar(Math.max(1, 1.05 / this.camera.aspect)));
+    if (this.mode === 'race' || this.mode === 'replay') {
+      this.trails?.update(marbles, this.balls, displayTime);
     }
     if (this.track.id === 'spectral') {
       this.gate.position.x = THREE.MathUtils.damp(this.gate.position.x, this.gateRaised ? -1.04 : 0, 24, dt);
     } else this.gate.position.y = THREE.MathUtils.damp(this.gate.position.y, this.gateRaised ? -0.55 : 0, 12, dt);
-    const smooth = 1 - Math.exp(-dt * 5);
+    // Replay shots already track the interpolated bodies. A cut can span the entire course.
+    const smooth = this.mode === 'replay' ? 1 : 1 - Math.exp(-dt * 5);
     this.eyes.lerp(this.positionGoal, smooth); this.focus.lerp(this.focusGoal, smooth);
     this.camera.position.copy(this.eyes); this.camera.lookAt(this.focus);
     if (this.track.id === 'crux' && this.mode === 'preview') {
@@ -804,6 +829,76 @@ export class RaceBroadcast {
     this.renderer.render(this.scene, this.camera);
     if (this.camera.view?.enabled) this.camera.clearViewOffset();
     if (inset) this.renderChase(inset);
+  }
+
+  private podiumShot() {
+    const end = this.track.sample(this.track.finishS + 1.9);
+    this.focusGoal.set(end.x, end.y + 0.35, end.z);
+    const upstream = this.track.id === 'tilt' || this.track.id === 'breakfast';
+    if (upstream) this.focusGoal.y += 1;
+    const view = upstream ? new THREE.Vector3(12, 6.4, 3) : new THREE.Vector3(5.8, 5.2, 8);
+    this.positionGoal.copy(this.focusGoal).add(view.multiplyScalar(Math.max(1, 1.05 / this.camera.aspect)));
+  }
+
+  private replayShot({ kind, id, other, time, start, obstacle }: Highlight, now: number) {
+    const { track, camera, focusGoal: focus, sightLine } = this;
+    const subjects = [this.balls[id].position];
+    focus.copy(subjects[0]);
+    if (other !== undefined) {
+      subjects.push(this.balls[other].position);
+      focus.lerp(subjects[1], .5);
+    }
+    const s = this.displayDistances[id];
+    const p = track.sample(kind === 'photo' ? track.finishS : s);
+    const section = track.sections.find(section => s < section.end);
+    const lateral = (focus.x - p.x) * p.rx + (focus.z - p.z) * p.rz;
+    const portrait = camera.aspect < .8;
+    // Aim back across the lane from inside the near guard. Give a pass enough
+    // elevation to see both marbles when they run shoulder to shoulder.
+    const side = track.id === 'timber' ? .2 - .9 * THREE.MathUtils.smoothstep(lateral / track.halfWidth, -.9, .35)
+      : .67 - THREE.MathUtils.smoothstep(lateral, 0, track.halfWidth);
+    let forward = -1, up = 1, across = side, distance = 4.8;
+    if (kind === 'photo') {
+      // Judge the noses from directly across the stripe. The near plane sits
+      // below the overhead gantry so neither its sign nor a rail covers the line.
+      forward = 0; up = 1; across = .035;
+      const approach = (focus.x - p.x) * p.tx + (focus.z - p.z) * p.tz;
+      const hold = THREE.MathUtils.clamp(approach, -.8, .8);
+      focus.x -= p.tx * hold;
+      focus.z -= p.tz * hold;
+    } else if (kind === 'elimination') {
+      forward = 1; up = 1.8; across = portrait ? -.2 : -.85;
+      distance = 6;
+    } else if (obstacle === 'fan' || (track.id === 'spectral' && s > spectralFan.startS - 3 && s < spectralFan.endS + 3)) {
+      // The carousel's tall moving blades hide their own riders from the side.
+      forward = spectralFan.grade; up = 1; across = 0; distance = 9;
+    } else if (section?.name === 'Mono Bridge' || section?.name === 'Ecliptic Underpass') {
+      forward = 1; up = .28; across = 0;
+    } else if (kind === 'jump') {
+      // Move from the side of the launch to a rear three-quarter landing view.
+      const flight = THREE.MathUtils.smoothstep(now, start ?? time - 1, time);
+      const shoulder = THREE.MathUtils.smoothstep(lateral, 0, track.halfWidth);
+      forward = (portrait ? -.35 : .2 - .7 * shoulder) - flight;
+      across = 1 - shoulder; up = .57 + .25 * flight; distance = 7;
+    } else if (kind === 'collision') {
+      // Drop down onto the ice behind the racer, then rise with the rebound.
+      const rise = THREE.MathUtils.smoothstep(now - time, 0, .8);
+      up = (obstacle === 'stone' ? .38 : .68) + .52 * rise;
+      distance = (portrait && obstacle ? 9 : 4.2) + rise;
+      focus.x += p.tx * .3; focus.z += p.tz * .3;
+    } else if (kind === 'comeback' && other === undefined) {
+      // Look past the eventual winner at the racers they have to catch.
+      focus.x += p.tx * 1.3; focus.z += p.tz * 1.3;
+      distance = 8;
+    }
+    sightLine.set(forward * p.tx + across * p.rx, up, forward * p.tz + across * p.rz).normalize();
+    const { x: w, y: h } = this.viewSize;
+    // Leave the lower third free for the replay controls, including a pair
+    // running on opposite sides of the deck in the overhead photo.
+    const fit = fitDistance(camera, focus, sightLine, subjects, track.radius * 1.2, distance, h < 500 ? 1.65 : 1.4);
+    this.positionGoal.copy(focus).addScaledVector(sightLine, fit);
+    camera.near = kind === 'photo' ? fit - 1 : .5;
+    camera.setViewOffset(w, h, 0, h * .06, w, h);
   }
 
   private keepPackClear(pack: MarbleState[] | undefined, inset: DOMRect | undefined, dt: number) {

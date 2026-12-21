@@ -22,6 +22,7 @@ import { checkpointStations } from './courses/checkpoints';
 import { createCheckpointRace, type CheckpointFormat } from './checkpointRace';
 import { crossingTime } from './raceTiming';
 import { RaceAwards } from './awards';
+import { RaceHighlights } from './highlights';
 
 export const FIXED_DT = 1 / 60;
 const GRAVITY = 5.4;
@@ -99,6 +100,7 @@ function startingSlots(count: number, random: () => number): number[] {
 export class RaceSimulation {
   readonly marbles: MarbleState[];
   readonly awards: RaceAwards;
+  private readonly moments: RaceHighlights;
   elapsed = 0;
   finished = false;
   failure: string | null = null;
@@ -223,6 +225,7 @@ export class RaceSimulation {
       };
     });
     this.awards = new RaceAwards(this.marbles, FIXED_DT, seed, track.takeoffs);
+    this.moments = new RaceHighlights(this.marbles, track.radius, FIXED_DT);
     if (this.competition?.gates.some(gate => gate.cut)) {
       this.driveRacks = attachCheckpointRacks(this.world, track, this.competition.gates, this.bodies);
     }
@@ -230,6 +233,10 @@ export class RaceSimulation {
 
   release(): void {
     this.racing = true;
+  }
+
+  highlights() {
+    return this.finished ? this.moments.select(this.competition?.gates) : [];
   }
 
   /** A positive contact impulse distinguishes a physical hit from a nearby kinematic collider. */
@@ -315,17 +322,22 @@ export class RaceSimulation {
       // A glancing edge hit or landing on the retracting plate is not a launch.
       const paddle = obstacle === 'toaster' || obstacle === 'spatula';
       const launched = paddle && this.bodies[id].linvel().y > 2;
+      // Only racers and registered obstacles count. A hard landing on
+      // the track belongs to the jump replay.
+      const rival = left !== undefined && right !== undefined ? this.marbles[right] : undefined;
+      const reaction = obstacle && (!paddle || launched) ? obstacle : undefined;
+      if (obstacleHit || rival) this.moments.impact(this.marbles[id], this.elapsed, impulse, reaction, rival);
       this.awards.impact(this.marbles[id], impulse, this.elapsed, obstacleHit ? other : undefined, launched);
-      if (left !== undefined && right !== undefined) this.awards.impact(this.marbles[right], impulse, this.elapsed);
+      if (rival) this.awards.impact(rival, impulse, this.elapsed);
       if (!pin && this.elapsed - this.lastImpact[id] < 0.12) return;
       this.lastImpact[id] = this.elapsed;
       const impact: Impact = { id, strength: Math.min(1, impulse / 4) };
       if (pin) impact.switchId = pin.id;
-      if (obstacle && (!paddle || launched)) impact.obstacle = obstacle;
+      if (reaction) impact.obstacle = reaction;
       if (obstacle === 'car') impact.motorwayCar = true;
       this.impacts.push(impact);
     });
-    this.awards.observe(this.elapsed, this.supported);
+    this.awards.observe(this.elapsed, this.supported, this.moments);
     this.finished = this.marbles.every(marble => marble.finishTime !== null || marble.cutAt !== undefined);
     return this.impacts;
   }

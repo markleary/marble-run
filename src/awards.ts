@@ -1,4 +1,5 @@
 import type { RaceCheckpoint } from './checkpointRace'
+import type { RaceHighlights } from './highlights'
 import { compareRacePosition } from './raceTiming'
 import type { MarbleState } from './simulation'
 
@@ -16,8 +17,20 @@ export interface RaceAward {
   detail: string
 }
 
-const racing = (m: MarbleState) =>
+export const racing = (m: MarbleState) =>
   m.finishTime === null && m.cutAt === undefined && m.stagingAt === undefined
+
+export function closestCut(gates: readonly RaceCheckpoint[]) {
+  let closest: { gate: RaceCheckpoint; margin: number } | undefined
+  for (const gate of gates) {
+    if (!gate.cut || gate.arrivals.length !== gate.field) continue
+    const margin = gate.arrivals.at(-1)!.time - gate.arrivals.at(-2)!.time
+    if (margin > 0 && margin <= .25 && margin < (closest?.margin ?? Infinity)) closest = { gate, margin }
+  }
+  return closest
+}
+
+export const formatMargin = (gap: number) => gap < .001 ? '<1 ms' : gap.toFixed(3) + ' s'
 
 /** Fixed-step observations for one heat. Never reorder the simulation field. */
 export class RaceAwards {
@@ -49,8 +62,9 @@ export class RaceAwards {
     stats.contacts.set(obstacle, now)
   }
 
-  observe(now: number, supported: (m: MarbleState) => boolean) {
+  observe(now: number, supported: (m: MarbleState) => boolean, moments?: RaceHighlights) {
     const order = this.order.sort((a, b) => compareRacePosition(a, b) || a.id - b.id)
+    moments?.observe(order, now)
     const loading = order[0].stagingAt !== undefined
     for (let index = 0; index < order.length; index++) {
       const m = order[index]
@@ -79,7 +93,10 @@ export class RaceAwards {
         if (rise < -.002) stats.falling = true
         stats.flight++
       } else {
-        if (stats.falling && stats.flight * this.dt >= .3) stats.airtime += stats.flight
+        if (stats.falling && stats.flight * this.dt >= .3) {
+          stats.airtime += stats.flight
+          moments?.land(m.id, now, stats.flight * this.dt)
+        }
         stats.flight = 0
       }
     }
@@ -112,20 +129,9 @@ export class RaceAwards {
     const gap = last.finishTime! - winner.finishTime!
 
     // A photo cut or a late change for the win takes priority over routine stats.
-    let closest = Infinity
-    let escape: RaceCheckpoint | undefined
-    for (const gate of gates) {
-      if (!gate.cut || gate.arrivals.length !== gate.field) continue
-      const margin = gate.arrivals.at(-1)!.time - gate.arrivals.at(-2)!.time
-      if (margin > 0 && margin <= .25 && margin < closest) {
-        closest = margin
-        escape = gate
-      }
-    }
-    if (escape) {
-      const margin = closest < .001 ? '<1 ms' : closest.toFixed(3) + ' s'
-      add('whisker', escape.arrivals.at(-2)!.id, margin + ' clear at CP ' + escape.number)
-    }
+    const escape = closestCut(gates)
+    if (escape) add('whisker', escape.gate.arrivals.at(-2)!.id,
+      formatMargin(escape.margin) + ' clear at CP ' + escape.gate.number)
     if (this.lostLead && this.lostLead.id !== winner.id) {
       add('heartbreaker', this.lostLead.id, 'Lost the lead at ' + Math.floor(this.lostLead.progress * 100) + '%')
     }

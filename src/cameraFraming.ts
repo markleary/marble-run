@@ -13,14 +13,14 @@ const relative = new THREE.Vector3();
 
 /** Find the nearest camera position along a unit sight line that leaves room around every subject. */
 export function fitDistance(camera: THREE.PerspectiveCamera, focus: THREE.Vector3, sightLine: THREE.Vector3,
-  subjects: readonly THREE.Vector3[], radius: number, distance: number) {
+  subjects: readonly THREE.Vector3[], radius: number, distance: number, verticalScale = 1) {
   right.crossVectors(camera.up, sightLine).normalize();
   up.crossVectors(sightLine, right);
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
   for (const subject of subjects) {
     relative.copy(subject).sub(focus);
     const width = (Math.abs(relative.dot(right)) + radius * 1.6) / camera.aspect;
-    const height = Math.abs(relative.dot(up)) + radius * 2.0;
+    const height = Math.abs(relative.dot(up)) * verticalScale + radius * 2.0;
     distance = Math.max(distance, relative.dot(sightLine) + Math.max(width, height) / (tan * 0.86));
   }
   return distance;
